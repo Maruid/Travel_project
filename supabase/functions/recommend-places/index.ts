@@ -111,10 +111,10 @@ async function callGemini(key: string, prompt: string, grounded: boolean, attemp
     }
     if (res.ok) {
       const data = await res.json();
-      const { searched: _s, ...diag } = diagnose(data);
+      const { searched, ...diag } = diagnose(data);
       attempts.push({ model, grounded, status: 200, ...diag });
       console.log(JSON.stringify({ gemini: 'ok', model, grounded, ...diag }));
-      return { data, model };
+      return { data, model, searched };
     }
     const quota = summarizeError(await res.text());
     attempts.push({ model, grounded, status: res.status, quota });
@@ -172,15 +172,20 @@ type Ctx = {
   keyword: string; destination: string | null; scope: 'anchor' | 'all';
   anchor: { name: string; lat: number | null; lng: number | null } | null;
   count: number; dates: string | null; existing: string[]; currency: string | null; cats: Cat[];
+  area: string | null;   // 검색 지역 이름 (예: 난바). 가게 · 호텔 이름보다 검색이 잘 됨
 };
 
-function researchPrompt(c: Ctx) {
+// retry: 첫 검색이 안 됐을 때. 호텔 이름 · 좌표 · 거리 조건을 빼고 지역 이름으로만 다시 찾음
+function researchPrompt(c: Ctx, retry = false) {
   const coords = c.anchor?.lat != null && c.anchor?.lng != null ? `, 좌표 ${c.anchor.lat.toFixed(4)}, ${c.anchor.lng.toFixed(4)}` : '';
-  const where = c.scope === 'anchor' && c.anchor
-    ? `${c.destination || ''} ${c.anchor.name} 주변 (걸어서 15분 안팎${coords})`
-    : `${c.destination || '여행지'} 전체`;
+  const where = c.scope !== 'anchor' || !c.anchor
+    ? `${c.destination || '여행지'} 전체`
+    : c.area
+      ? retry ? `${c.destination || ''} ${c.area} 일대`
+        : `${c.destination || ''} ${c.area} 일대 (가능하면 "${c.anchor.name}"에서 가까운 곳 우선${coords})`
+      : `${c.destination || ''} ${c.anchor.name} 주변 (걸어서 15분 안팎${coords})`;
   const avoid = c.existing.length ? `\n이미 일정에 있는 곳(추천에서 제외): ${c.existing.slice(0, 80).join(', ')}` : '';
-  return `여행 장소를 찾고 있어요. Google 에서 검색해서 아래 조건에 맞는 장소 ${c.count + 3}곳을 한국어로 정리해줘.
+  return `여행 장소를 찾고 있어요. 반드시 Google 검색을 실행해서(기억만으로 답하지 말 것) 아래 조건에 맞는 장소 ${c.count + 3}곳을 한국어로 정리해줘.
 
 - 지역: ${where}${c.dates ? `\n- 여행 시기: ${c.dates}` : ''}
 - 찾는 것: "${c.keyword}"
@@ -261,6 +266,7 @@ async function run(req: Request, send: (o: unknown) => void) {
     destination: str(body.destination, 80),
     scope: anchor ? 'anchor' : 'all',
     anchor,
+    area: anchor ? str(body.area, 40) : null,
     count: 10,   // 앱은 10곳으로 고정 (2026-11-15)
     dates: str(body.dates, 40),
     existing: Array.isArray(body.existing) ? body.existing.map((x: unknown) => str(x, 60)).filter(Boolean).slice(0, 150) as string[] : [],
@@ -269,7 +275,7 @@ async function run(req: Request, send: (o: unknown) => void) {
   };
   // 기준점은 이름 + 대략 좌표(약 1km 단위)로 구분 → "내 위치"처럼 이름이 같아도 위치가 다르면 새로 추천
   const anchorKey = anchor ? `${norm(anchor.name)}@${anchor.lat != null ? anchor.lat.toFixed(2) : ''},${anchor.lng != null ? anchor.lng.toFixed(2) : ''}` : '';
-  const cacheKey = [norm(keyword), ctx.scope, anchorKey, ctx.count].join('|');
+  const cacheKey = [norm(keyword), ctx.scope, anchorKey, ctx.count, ...(ctx.area ? [norm(ctx.area)] : [])].join('|');
 
   // 저장된 결과 (24시간) → 한도 안 씀
   if (!body.force) {
@@ -300,37 +306,50 @@ async function run(req: Request, send: (o: unknown) => void) {
   const attempts: Attempt[] = [];
   const textOf = (r: { data: any } | null) =>
     (r?.data?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim();
-  let research: { data: any; model: string } | null = null;
+  let research: { data: any; model: string; searched: boolean } | null = null;
   let result: { data: any; model: string } | null = null;
-  try {
-    const tSearch = Date.now();
-    stage('search', 'start');
-    research = await callGemini(key, researchPrompt(ctx), true, attempts);
-    if (research) addUsage(usage, research.data);
-    stage('search', 'done', tSearch);
-    if (research && textOf(research)) {
-      const tExtract = Date.now();
-      stage('extract', 'start');
-      result = await callGemini(key, extractPrompt(ctx, textOf(research)), false, attempts);
-      if (result) { addUsage(usage, result.data); stage('extract', 'done', tExtract); }
+  let raw: any = {};
+  let noSearch = false;   // 검색도 안 하고 결과도 없음 → 한도에서 빼고 다른 안내
+  // 첫 시도에서 검색이 안 되고 결과도 없으면, 지역 이름 중심 조건으로 한 번 더
+  for (const retry of [false, true]) {
+    try {
+      const tSearch = Date.now();
+      stage('search', 'start');
+      research = await callGemini(key, researchPrompt(ctx, retry), true, attempts);
+      if (research) addUsage(usage, research.data);
+      stage('search', 'done', tSearch);
+      result = null;
+      if (research && textOf(research)) {
+        const tExtract = Date.now();
+        stage('extract', 'start');
+        result = await callGemini(key, extractPrompt(ctx, textOf(research)), false, attempts);
+        if (result) { addUsage(usage, result.data); stage('extract', 'done', tExtract); }
+      }
+    } catch (e) {
+      console.error('gemini fetch failed', e);
+      await finish(false, null);
+      return fail('AI_FAILED', { attempts });
     }
-  } catch (e) {
-    console.error('gemini fetch failed', e);
-    await finish(false, null);
-    return fail('AI_FAILED', { attempts });
+    if (!result) {
+      // 검색은 못 했는데 답도 비어 있으면 한 번 더
+      if (!retry && research && !research.searched && !textOf(research)) continue;
+      await finish(false, research?.model ?? null);
+      return fail(attempts.some((a) => a.status === 429) ? 'AI_BUSY' : 'AI_FAILED', { attempts });
+    }
+    const text = textOf(result);
+    const match = text.match(/```json\s*([\s\S]*?)```/) || text.match(/(\{[\s\S]*\})/);
+    try { raw = JSON.parse(match?.[1] || '{}'); } catch {
+      console.error('parse failed', text.slice(0, 500));
+      await finish(false, result.model);
+      return fail('AI_PARSE', { attempts });
+    }
+    noSearch = !research!.searched && !(Array.isArray(raw.items) && raw.items.length);
+    if (!noSearch) break;
+    console.warn(JSON.stringify({ recommend: 'no_search', retry, memo: textOf(research).slice(0, 200) }));
   }
   if (!result) {
     await finish(false, research?.model ?? null);
-    return fail(attempts.some((a) => a.status === 429) ? 'AI_BUSY' : 'AI_FAILED', { attempts });
-  }
-
-  const text = textOf(result);
-  const match = text.match(/```json\s*([\s\S]*?)```/) || text.match(/(\{[\s\S]*\})/);
-  let raw: any = {};
-  try { raw = JSON.parse(match?.[1] || '{}'); } catch {
-    console.error('parse failed', text.slice(0, 500));
-    await finish(false, result.model);
-    return fail('AI_PARSE', { attempts });
+    return fail('AI_FAILED', { attempts });
   }
 
   // 정리: 이름 없는 것·이미 있는 곳·중복 제거
@@ -370,13 +389,14 @@ async function run(req: Request, send: (o: unknown) => void) {
   const payload = {
     keyword, scope: ctx.scope, anchor: anchor?.name || null, count: ctx.count,
     items, sources, queries, model: result.model, timings, created_at: new Date().toISOString(),
+    area: ctx.area, no_search: noSearch,
   };
-  await finish(true, result.model);
+  await finish(!noSearch, result.model);
   // 결과 저장 (빈 결과는 저장하지 않음)
   if (items.length) {
     await supabase.rpc('save_recommend_cache', {
       p_trip: tripId, p_key: cacheKey, p_keyword: keyword,
-      p_scope: anchor ? `${anchor.name} 근처` : '여행지 전체', p_result: payload,
+      p_scope: anchor ? `${ctx.area || anchor.name} 근처` : '여행지 전체', p_result: payload,
     }).then(() => {}, () => {});
   }
   send({ t: 'result', cached: false, key: cacheKey, remaining, usage, attempts, ...payload });

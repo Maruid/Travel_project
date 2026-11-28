@@ -4,6 +4,8 @@
 //   filter: { method: [], payer: [], share: [], cat: [] }  — 비어 있으면 그 조건은 없음
 //     share: 그 사람 몫이 들어간 지출 (나눌 사람을 안 고른 지출은 전원 몫)
 // =====================================================================
+import { validParts } from './settle.js';
+
 export const EXPENSE_CATS = ['음식', '교통', '쇼핑', '카페', '관광', '숙박', '기타'];
 export const CAT_ICON = {
   음식: 'fa-utensils', 교통: 'fa-train-subway', 쇼핑: 'fa-bag-shopping', 카페: 'fa-mug-hot',
@@ -23,7 +25,11 @@ export function parseExpenseFilter(s) {
 }
 export const expenseFilterCount = (f) => f.method.length + f.payer.length + f.share.length + f.cat.length;
 
-export const sharesOf = (e, memberIds) => (e.split_with?.length ? e.split_with : memberIds);
+export const sharesOf = (e, memberIds) => {
+  const split = e.split_with?.length ? e.split_with : memberIds;
+  const p = validParts(e);   // 나눠 적기: 함께 쓴 금액이 있으면 나누는 사람 + 개인 금액이 있는 사람
+  return p ? [...new Set([...(p.shared ? split : []), ...p.own.map(([id]) => id)])] : split;
+};
 
 // "어디서 냈나" 필터 값: 공금 지갑이면 w:<id>, 개인 돈이면 결제 수단(cash · card · other)
 export const sourceKey = (e) => (e.wallet_id ? `w:${e.wallet_id}` : e.method || 'other');

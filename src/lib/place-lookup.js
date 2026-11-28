@@ -65,6 +65,15 @@ export async function geocode(query, { near } = {}) {
   }));
 }
 
+// 좌표 → 동네 이름 (AI 추천의 "검색 지역" 채우기). 버튼 · 창 열 때 한 번만 호출
+export async function reverseArea({ lat, lng }) {
+  const params = new URLSearchParams({ format: 'jsonv2', lat: String(lat), lon: String(lng), zoom: '16', 'accept-language': 'ko' });
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`);
+  if (!res.ok) return '';
+  const a = (await res.json())?.address || {};
+  return String(a.neighbourhood || a.quarter || a.suburb || a.city_district || a.town || a.city || '').slice(0, 40);
+}
+
 export function currentPosition() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('이 브라우저는 위치 정보를 지원하지 않습니다.'));

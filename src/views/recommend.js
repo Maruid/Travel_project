@@ -43,6 +43,12 @@ const ago = (s) => {
 const mapsSearch = (it, destination) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
   [it.local_name || it.name, it.zone, destination].filter(Boolean).join(' '))}`;
 
+function anchorZone(store, anchor) {
+  if (anchor?.lat == null) return '';
+  const p = store.list('places').find((x) => x.name === anchor.name && x.lat === anchor.lat && x.lng === anchor.lng);
+  return (p?.zone || '').slice(0, 40);
+}
+
 export async function openRecommend(store, { anchor = null } = {}) {
   if (!navigator.onLine) { toast('온라인 상태에서만 쓸 수 있어요.', 'error'); return; }
   let access;
@@ -51,6 +57,8 @@ export async function openRecommend(store, { anchor = null } = {}) {
   const state = {
     keyword: '',
     scope: anchor ? 'anchor' : 'all',
+    // 검색 지역: 가게 · 호텔 이름보다 동네 이름(난바)으로 찾아야 잘 나옴. 기준점의 지역으로 미리 채우고 고칠 수 있음
+    area: anchorZone(store, anchor),
     count: 10,   // 5곳과 토큰 차이가 크지 않아 10곳으로 고정 (2026-11-15)
     busy: false,
     result: lastResult.get(store.tripId) || null,
@@ -115,6 +123,9 @@ export async function openRecommend(store, { anchor = null } = {}) {
             <span class="flex-1"></span>
             <span class="text-[10px] text-slate-500">10곳 추천</span>
           </div>
+          ${anchor ? html`<label id="rc-area-box" class="${state.scope === 'anchor' ? 'flex' : 'hidden'} items-center gap-2 text-[11px] text-slate-300">
+            <span class="flex-shrink-0">검색 지역</span>
+            <input id="rc-area" class="input !py-1.5" maxlength="40" placeholder="동네 · 역 이름 (예: 난바)" value="${state.area}"></label>` : ''}
         </div>`;
     }
 
@@ -174,7 +185,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
       const nSel = cands.filter(({ i }) => state.selected.has(i)).length;
       return html`
         <div class="flex items-center justify-between mb-1.5">
-          <p class="text-[11px] text-slate-300"><b class="text-white">"${r.keyword}"</b> · ${r.scope === 'anchor' && r.anchor ? `${r.anchor} 근처` : '여행지 전체'}</p>
+          <p class="text-[11px] text-slate-300"><b class="text-white">"${r.keyword}"</b> · ${r.scope === 'anchor' && (r.area || r.anchor) ? `${r.area || r.anchor} 근처` : '여행지 전체'}</p>
           ${r.cached ? html`<span class="text-[10px] text-slate-500">저장된 결과 · ${ago(r.created_at)}</span>` : ''}
         </div>
         ${cands.length > 1 ? html`
@@ -201,7 +212,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
               ${it.reason ? html`<p class="text-[11px] text-slate-300 mt-1">${it.reason}</p>` : ''}
               ${itemActions(it, i)}
             </div>`;
-        })}</div>` : emptyCard('조건에 맞는 장소를 찾지 못했어요. 키워드를 바꿔 보세요.')}
+        })}</div>` : emptyCard(r.no_search ? 'AI 가 검색을 하지 못했어요. 검색 지역을 동네 · 역 이름(예: 난바)으로 바꿔 다시 시도해 주세요.' : '조건에 맞는 장소를 찾지 못했어요. 키워드를 바꿔 보세요.')}
         <div class="mt-2 p-2.5 rounded-xl bg-purple-500/10 border border-purple-400/30 text-[10px] text-purple-100 space-y-1.5" id="rc-evidence"></div>
         ${r.cached && access.allowed ? html`<button data-action="rerun" class="w-full mt-2 py-2 text-[11px] text-slate-400"><i class="fa-solid fa-rotate mr-1"></i>새로 추천받기 (횟수 사용)</button>` : ''}
         <p class="text-[10px] text-slate-500 mt-1">[추가]를 누르면 구글 지도에서 실제 장소를 확인해 바로 저장해요. 이름이 다르면 ⚠️로 알려드려요.</p>`;
@@ -335,6 +346,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
       if (!keyword) { toast('찾고 싶은 것을 입력해 주세요.', 'error'); return; }
       state.keyword = keyword;
       state.scope = el.querySelector('input[name="rc-scope"]:checked')?.value || state.scope;
+      state.area = ($('#rc-area', el)?.value ?? state.area).trim();
       state.busy = true;
       const btn = el.querySelector('[data-action="run"]');
       if (btn) btn.disabled = true;
@@ -350,6 +362,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
           keyword,
           scope: state.scope,
           anchor: state.scope === 'anchor' && anchor ? { name: anchor.name || '기준점', lat: anchor.lat, lng: anchor.lng } : null,
+          area: state.scope === 'anchor' ? state.area || null : null,
           count: state.count,
           destination: store.trip.destination || null,
           dates: store.trip.start_date ? `${store.trip.start_date}${store.trip.end_date ? ` ~ ${store.trip.end_date}` : ''}` : null,
@@ -359,11 +372,12 @@ export async function openRecommend(store, { anchor = null } = {}) {
           categories: store.categories().map((c) => ({ id: c.id, name: c.name, kind: c.kind })).slice(0, 40),
           force,
         }, ticker.onEvent);
-        if (!r.cached && access && !access.admin) access.used_today = (access.used_today || 0) + 1;
+        if (!r.cached && !r.no_search && access && !access.admin) access.used_today = (access.used_today || 0) + 1;
         if (!r.cached) state.recent = null;   // 새 결과가 생겼으니 최근 목록 다시 받기
         showResult(r);
         loadRecent();
-        toast(r.cached ? '24시간 안에 같은 추천이 있어서 저장된 결과를 보여드려요.' : `${r.items?.length || 0}곳을 추천받았어요.`);
+        if (r.no_search) toast('이번에는 AI 가 검색을 하지 못했어요 (횟수는 안 줄어요). 검색 지역을 동네 · 역 이름으로 바꿔 다시 눌러 주세요.', 'error');
+        else toast(r.cached ? '24시간 안에 같은 추천이 있어서 저장된 결과를 보여드려요.' : `${r.items?.length || 0}곳을 추천받았어요.`);
       } catch (e) {
         toast(e.message, 'error');
         if (e.code === 'AI_NOT_ALLOWED' || e.code === 'GOOGLE_REQUIRED') { access = await getAccess(true); render(); }
@@ -427,10 +441,34 @@ export async function openRecommend(store, { anchor = null } = {}) {
       renderResult();
     };
     el.addEventListener('change', onSel);
+    // 범위를 바꾸면 지역 칸 보이기 · 숨기기
+    const onScope = (e) => {
+      if (e.target.name !== 'rc-scope') return;
+      state.scope = e.target.value;
+      const box = $('#rc-area-box', el);
+      box?.classList.toggle('hidden', state.scope !== 'anchor');
+      box?.classList.toggle('flex', state.scope === 'anchor');
+    };
+    el.addEventListener('change', onScope);
+    const onArea = (e) => { if (e.target.id === 'rc-area') state.area = e.target.value; };
+    el.addEventListener('input', onArea);
 
     render();
     renderEvidence();
     loadRecent();
-    return () => { off(); el.removeEventListener('keydown', onKey); el.removeEventListener('change', onSel); };
+    // 장소에 지역이 없거나 "내 위치"면 좌표로 동네 이름을 찾아 채움 (이미 적었으면 건드리지 않음)
+    let open = true;
+    if (!state.area && anchor?.lat != null) {
+      import('../lib/place-lookup.js').then((m) => m.reverseArea(anchor)).then((name) => {
+        if (!open || !name || state.area) return;
+        state.area = name;
+        const i = $('#rc-area', el);
+        if (i && !i.value) i.value = name;
+      }).catch(() => { /* 비워 두면 기준점 이름으로 검색 */ });
+    }
+    return () => {
+      open = false; off(); el.removeEventListener('keydown', onKey); el.removeEventListener('change', onSel);
+      el.removeEventListener('change', onScope); el.removeEventListener('input', onArea);
+    };
   });
 }

@@ -1,5 +1,7 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
-import { openSheet, closeSheet, toast, emptyCard, confirmAction } from '../../components/ui.js';
+import { openSheet, closeSheet, toast, emptyCard, removeWithUndo } from '../../components/ui.js';
+import { changedFields } from '../../lib/patch.js';
+import { reorder } from '../../lib/reorder.js';
 import { renderMarkdown, GUIDE_TEMPLATES } from '../../lib/markdown.js';
 import { dateRange, dayLabel } from '../../lib/format.js';
 import { color, icon } from '../../lib/safe.js';
@@ -15,6 +17,9 @@ const FORMAT_BUTTONS = [
   { kind: 'heading', icon: 'fa-heading', label: '제목', title: '소제목 (### )' },
   { kind: 'code', icon: 'fa-language', label: '쇼잉 카드', title: '복사 버튼이 붙은 쇼잉 카드 (```)' },
 ];
+
+const CARD_ICONS = ['fa-lightbulb', 'fa-cloud-sun', 'fa-train-subway', 'fa-plane', 'fa-hotel', 'fa-utensils', 'fa-bag-shopping', 'fa-landmark',
+  'fa-language', 'fa-yen-sign', 'fa-ticket', 'fa-suitcase', 'fa-phone', 'fa-triangle-exclamation', 'fa-map', 'fa-camera'];
 
 const COLORS = ['#00f2fe', '#f43f5e', '#f59e0b', '#10b981', '#38bdf8', '#c084fc', '#fbbf24', '#94a3b8'];
 
@@ -99,7 +104,11 @@ function openGuideEditor(store, id, tpl = null) {
   const g = id ? store.get('guides', id) : {
     title: tpl?.title || '', body_md: tpl?.body || '', color: tpl?.color || COLORS[0], icon: tpl?.icon || 'fa-lightbulb',
   };
-  const days = dateRange(store.trip.start_date, store.trip.end_date);
+  // 여행 기간 + 일정에 추가한 날짜 + 이 카드에 이미 있는 날짜 (목록에 없어서 지워지지 않게)
+  const days = [...new Set([...dateRange(store.trip.start_date, store.trip.end_date),
+    ...store.list('itinerary_days').map((d) => d.day_date), ...store.list('itinerary_items').map((d) => d.day_date), g.day_date].filter(Boolean))].sort();
+  const curIcon = icon(g.icon, 'fa-lightbulb');
+  const icons = CARD_ICONS.includes(curIcon) ? CARD_ICONS : [curIcon, ...CARD_ICONS];
 
   openSheet(html`
     <h3 class="text-base font-black text-white mb-3">${id ? '카드 수정' : '새 카드'}</h3>
@@ -134,6 +143,12 @@ function openGuideEditor(store, id, tpl = null) {
         <div class="flex gap-1.5">${COLORS.map((c) => html`
           <button type="button" data-action="color" data-color="${c}" class="w-7 h-7 rounded-full border-2 ${c === g.color ? 'border-white' : 'border-transparent'}" style="background:${c}"></button>`)}</div>
         <input type="hidden" name="color" value="${color(g.color)}"></div>
+      <details><summary class="label cursor-pointer">아이콘 바꾸기</summary>
+        <div class="flex flex-wrap gap-1.5 pt-1">${icons.map((x) => html`<button type="button" data-action="card-icon" data-icon="${x}" class="w-8 h-8 rounded-lg ${x === curIcon ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}"><i class="fa-solid ${x} text-xs"></i></button>`)}</div></details>
+      <input type="hidden" name="icon" value="${curIcon}">
+      ${id ? html`<div class="flex items-center gap-2"><span class="label !mb-0 flex-1">카드 순서</span>
+        <button type="button" data-action="move-card" data-dir="-1" class="btn-ghost"><i class="fa-solid fa-arrow-up mr-1"></i>위로</button>
+        <button type="button" data-action="move-card" data-dir="1" class="btn-ghost"><i class="fa-solid fa-arrow-down mr-1"></i>아래로</button></div>` : ''}
       <div data-photos></div>
       <button class="btn-primary">${id ? '수정 저장' : '카드 추가'}</button>
       ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
@@ -171,20 +186,34 @@ function openGuideEditor(store, id, tpl = null) {
         el.querySelectorAll('[data-action="color"]').forEach((x) => x.classList.toggle('border-white', x === b));
         el.querySelectorAll('[data-action="color"]').forEach((x) => x.classList.toggle('border-transparent', x !== b));
       },
-      delete: () => {
-        if (!confirmAction('이 카드를 삭제할까요?')) return;
-        store.remove('guides', id); closeSheet(); toast('삭제했습니다.');
+      delete: () => { closeSheet(); removeWithUndo(store, 'guides', id, '카드를 지웠어요.'); },
+      'card-icon': (b) => {
+        form.elements.icon.value = b.dataset.icon;
+        el.querySelectorAll('[data-action="card-icon"]').forEach((x) => {
+          x.className = `w-8 h-8 rounded-lg ${x === b ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}`;
+        });
+      },
+      // 같은 묶음(고정 / 일반) 안에서 한 칸 이동
+      'move-card': (b) => {
+        const cur = store.get('guides', id);
+        const list = store.list('guides').filter((x) => !!x.pinned === !!cur.pinned).sort((a, z) => a.sort_order - z.sort_order);
+        const moved = reorder(list, list.findIndex((x) => x.id === id), Number(b.dataset.dir));
+        if (!moved) { toast('더 옮길 수 없어요.'); return; }
+        moved.forEach(([rowId, sort_order]) => store.update('guides', rowId, { sort_order }));
+        toast('순서를 바꿨어요.');
       },
     });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = formValues(form);
       const data = {
-        title: v.title, body_md: form.elements.body_md.value, color: v.color, icon: icon(g.icon, 'fa-lightbulb'),
+        title: v.title, body_md: form.elements.body_md.value, color: v.color, icon: icon(v.icon, 'fa-lightbulb'),
         day_date: v.day_date, pinned: !!form.elements.pinned.checked,
       };
-      if (id) store.update('guides', id, data);
-      else store.insert('guides', { ...data, id: newId, sort_order: store.nextSortOrder('guides') });
+      if (id) {
+        const patch = changedFields(g, data);
+        if (Object.keys(patch).length) store.update('guides', id, patch);
+      } else store.insert('guides', { ...data, id: newId, sort_order: store.nextSortOrder('guides') });
       closeSheet();
     });
     return () => { off(); offPhotos(); };

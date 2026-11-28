@@ -4,7 +4,8 @@
 //   첫날에 가는 편이 없으면 / 마지막 날에 오는 편이 없으면 [등록] 한 줄
 // =====================================================================
 import { html, delegate, formValues, $ } from '../lib/dom.js';
-import { openSheet, closeSheet, toast, confirmAction } from './ui.js';
+import { openSheet, closeSheet, toast, removeWithUndo } from './ui.js';
+import { changedFields } from '../lib/patch.js';
 import { MODES, DIRECTIONS, modeOf, transportsOn, routeText, titleText } from '../lib/transport.js';
 import { openPicker } from './picker.js';
 import { AIRPORTS } from '../lib/airports.js';
@@ -100,11 +101,12 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
     });
     const off = delegate(el, {
       delete: () => {
-        if (!confirmAction('이 이동편을 삭제할까요?')) return;
-        store.remove('trip_transports', id); closeSheet(); toast('삭제했습니다.');
+        closeSheet();
+        removeWithUndo(store, 'trip_transports', id, paid ? '이동편을 지웠어요. 결제 기록은 가계부에 남아 있어요.' : '이동편을 지웠어요.');
       },
       // 이 이동편의 항공권 값 → 가계부 사전 결제 (있으면 그 기록을 엶)
       'tr-pay': async () => {
+        if (!save()) return;   // 고치던 내용을 먼저 저장한 뒤 결제 창으로
         const { openExpenseEditor } = await import('../views/tabs/budget.js');
         if (paid) { openExpenseEditor(store, paid.id); return; }
         openExpenseEditor(store, null, { prepaid: true, prefill: {
@@ -131,13 +133,19 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
         });
       },
     });
+    function save() {
+      const v = formValues(form);
+      if (!v.dep_name && !v.arr_name && !v.code) { toast('편명이나 출발 · 도착지를 넣어 주세요.', 'error'); return false; }
+      if (v.dep_date && v.arr_date && v.arr_date < v.dep_date) { toast('도착 날짜가 출발 날짜보다 빨라요.', 'error'); return false; }
+      if (id) {
+        const patch = changedFields(t, v);
+        if (Object.keys(patch).length) store.update('trip_transports', id, patch);
+      } else store.insert('trip_transports', { ...v, sort_order: store.nextSortOrder('trip_transports') });
+      return true;
+    }
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const v = formValues(form);
-      if (!v.dep_name && !v.arr_name && !v.code) { toast('편명이나 출발 · 도착지를 넣어 주세요.', 'error'); return; }
-      if (v.dep_date && v.arr_date && v.arr_date < v.dep_date) { toast('도착 날짜가 출발 날짜보다 빨라요.', 'error'); return; }
-      if (id) store.update('trip_transports', id, v);
-      else store.insert('trip_transports', { ...v, sort_order: store.nextSortOrder('trip_transports') });
+      if (!save()) return;
       closeSheet();
       toast(id ? '수정했어요.' : '등록했어요.');
     });

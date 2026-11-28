@@ -68,6 +68,13 @@ window.addEventListener('app:route', () => {
   hideSheet();
 });
 
+// ---------- 지우기 + 되돌리기 ----------
+export function removeWithUndo(store, table, id, msg = '삭제했습니다.', also = []) {
+  const rows = [[table, id], ...also];
+  rows.forEach(([t, i]) => store.remove(t, i));
+  toast(msg, 'info', { action: { label: '되돌리기', onClick: () => rows.forEach(([t, i]) => store.update(t, i, { deleted_at: null })) } });
+}
+
 // ---------- 확인 ----------
 export function confirmAction(message) {
   return window.confirm(message);

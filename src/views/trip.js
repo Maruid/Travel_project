@@ -15,6 +15,8 @@ const TABS = [
   { key: 'schedule', label: '일정',   icon: 'fa-calendar-day',     load: () => import('./tabs/schedule.js') },
   { key: 'guides',   label: '가이드', icon: 'fa-lightbulb',        load: () => import('./tabs/guides.js') },
   { key: 'budget',   label: '가계부', icon: 'fa-wallet',           load: () => import('./tabs/budget.js') },
+  // 아래 메뉴에는 없는 화면: 가계부의 [정산 · 결산]
+  { key: 'settle',   label: '정산',   hidden: true, parent: 'budget', load: () => import('./tabs/settle.js') },
   { key: 'todos',    label: '할 일',  icon: 'fa-list-check',       load: () => import('./tabs/todos.js') },
   { key: 'more',     label: '설정',   icon: 'fa-gear',            load: () => import('./tabs/more.js') },
 ];
@@ -72,7 +74,7 @@ export async function render(app, params) {
     <div id="photo-notice"></div>
     <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(3.5rem + var(--sab))"></section>
     <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-center justify-around px-1 z-40" style="height:calc(3.5rem + var(--sab)); padding-bottom:var(--sab)">
-      ${tabs.map((t) => html`
+      ${tabs.filter((t) => !t.hidden).map((t) => html`
         <button data-action="tab" data-tab="${t.key}" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-slate-400 transition">
           <i class="fa-solid ${t.icon} text-base"></i><span class="text-[10px]">${t.label}</span>
         </button>`)}
@@ -103,7 +105,7 @@ export async function render(app, params) {
   async function showTab(key) {
     const tab = tabs.find((t) => t.key === key) || tabs[0];
     app.querySelectorAll('.tab-btn').forEach((b) => {
-      const on = b.dataset.tab === tab.key;
+      const on = b.dataset.tab === (tab.parent || tab.key);
       b.classList.toggle('text-neon-cyan', on);
       b.classList.toggle('font-bold', on);
       b.classList.toggle('text-slate-400', !on);

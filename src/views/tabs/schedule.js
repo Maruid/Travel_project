@@ -1,5 +1,7 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
-import { openSheet, closeSheet, toast, emptyCard, confirmAction } from '../../components/ui.js';
+import { openSheet, closeSheet, toast, emptyCard, confirmAction, removeWithUndo } from '../../components/ui.js';
+import { changedFields } from '../../lib/patch.js';
+import { reorder } from '../../lib/reorder.js';
 import { dateRange, dayLabel, shortTime, todayIn, distanceKm } from '../../lib/format.js';
 import { openPicker, placeItem } from '../../components/picker.js';
 import { renderMarkdown } from '../../lib/markdown.js';
@@ -408,12 +410,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     'edit-day': () => openDayEditor(store, selected),
     transport: (el) => openTransportEditor(store, el.dataset.id),
     'transport-add': (el) => openTransportEditor(store, null, { direction: el.dataset.dir }),
-    'add-day': () => {
-      const d = prompt('추가할 날짜 (YYYY-MM-DD)');
-      if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-      if (!store.list('itinerary_days').some((x) => x.day_date === d)) store.insert('itinerary_days', { day_date: d });
-      selected = d; update();
-    },
+    'add-day': () => openAddDay(store, selected, (d) => { selected = d; update(); }),
   });
 
   update();
@@ -457,7 +454,34 @@ function stayLine(store, date, readOnly) {
     <i class="fa-solid fa-hotel mr-1"></i>${st.moved ? html`${name(st.start)} <i class="fa-solid fa-arrow-right text-[9px] mx-0.5"></i> ${name(st.end)} <span class="text-[10px] text-slate-400">(숙소 이동)</span>` : name(st.end || st.start)}</p>`;
 }
 
+function openAddDay(store, near, onAdded) {
+  openSheet(html`
+    <h3 class="text-base font-black text-white mb-3">날짜 추가</h3>
+    <form id="add-day-form" class="space-y-2.5">
+      <input type="date" name="day" class="input" required value="${near || todayIn(store.trip.timezone)}">
+      <button class="btn-primary">추가</button>
+    </form>`, (el) => {
+    $('#add-day-form', el).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = formValues(e.target).day;
+      if (!d) return;
+      if (!store.list('itinerary_days').some((x) => x.day_date === d)) store.insert('itinerary_days', { day_date: d });
+      closeSheet();
+      onAdded(d);
+    });
+  });
+}
+
+// 여행 기간 밖으로 추가한 날짜: 옮기기 · 지우기
+function dayRows(store, day) {
+  return {
+    header: store.list('itinerary_days').find((d) => d.day_date === day),
+    items: store.list('itinerary_items').filter((i) => i.day_date === day),
+  };
+}
+
 function openDayEditor(store, day) {
+  const extra = !dateRange(store.trip.start_date, store.trip.end_date).includes(day);
   const cur = store.list('itinerary_days').find((d) => d.day_date === day);
   const stays = stayCandidates(store);
   // 이 날을 비워두면: 마지막 날은 자동 "숙소 없음", 아니면 앞 날 값이 이어짐
@@ -484,9 +508,20 @@ function openDayEditor(store, day) {
         </button>
         <p class="text-[10px] text-slate-500 mt-1">다음 날들도 바꿀 때까지 이어져요. 마지막 날은 비워두면 숙소로 돌아오지 않고, 숙소를 직접 고르면 돌아와요(레이트 체크아웃 등). 동선 지도와 AI 일정 짜기가 이 값을 써요.</p>
       </div>
+      ${extra ? html`<div><label class="label">날짜 (여행 기간 밖에 추가한 날)</label><input type="date" name="new_date" class="input" value="${day}"></div>` : ''}
       <button class="btn-primary">저장</button>
+      ${extra ? html`<button type="button" data-action="delete-day" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">이 날짜 삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#day-form', el);
+    const offDel = delegate(el, {
+      'delete-day': () => {
+        const { header, items } = dayRows(store, day);
+        if (items.length && !confirmAction(`이 날의 일정 ${items.length}개도 함께 지워요. 계속할까요?`)) return;
+        const rows = [...(header ? [['itinerary_days', header.id]] : []), ...items.map((i) => ['itinerary_items', i.id])];
+        closeSheet();
+        if (rows.length) removeWithUndo(store, rows[0][0], rows[0][1], '날짜를 지웠어요.', rows.slice(1));
+      },
+    });
     // 숙소 고르기: 맨 위 "앞 날과 같음(또는 마지막 날 자동)" · "숙소 없음", 아래 숙소 목록
     const offPick = delegate(el, {
       'pick-stay': () => openPicker({
@@ -512,11 +547,21 @@ function openDayEditor(store, day) {
       const v = formValues(e.target);
       v.stay_none = v.stay_place_id === '__none';
       v.stay_place_id = v.stay_none ? null : v.stay_place_id || null;
-      if (cur) store.update('itinerary_days', cur.id, v);
-      else store.insert('itinerary_days', { day_date: day, ...v });
+      const to = v.new_date || day;
+      delete v.new_date;
+      if (to !== day) {
+        if (store.list('itinerary_days').some((d) => d.day_date === to)) { toast('이미 있는 날짜예요.', 'error'); return; }
+        if (dayRows(store, to).items.length) { toast('그 날짜에는 이미 일정이 있어요.', 'error'); return; }
+        const { items } = dayRows(store, day);
+        items.forEach((i) => store.update('itinerary_items', i.id, { day_date: to }));
+      }
+      if (cur) {
+        const patch = changedFields(cur, { ...v, ...(to !== day ? { day_date: to } : {}) });
+        if (Object.keys(patch).length) store.update('itinerary_days', cur.id, patch);
+      } else store.insert('itinerary_days', { day_date: to, ...v });
       closeSheet();
     });
-    return offPick;
+    return () => { offPick(); offDel(); };
   });
 }
 
@@ -585,10 +630,14 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
           <span class="flex-1 truncate ${it.place_id ? 'text-white' : 'text-slate-500'}">${placeName(it.place_id) || '없음 · 눌러서 고르기'}</span>
           <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
         </button></div>
-      <div><label class="label">아이콘</label>
-        <div class="flex flex-wrap gap-1.5" id="icon-pick">
+      <details><summary class="label cursor-pointer">아이콘 <i class="fa-solid ${it.icon || 'fa-location-dot'} text-neon-cyan ml-1" id="icon-now"></i> 바꾸기</summary>
+        <div class="flex flex-wrap gap-1.5 pt-1" id="icon-pick">
           ${ICONS.map((ic) => html`<button type="button" data-action="icon" data-icon="${ic}" class="w-8 h-8 rounded-lg ${ic === it.icon ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}"><i class="fa-solid ${ic} text-xs"></i></button>`)}
-        </div><input type="hidden" name="icon" value="${it.icon || 'fa-location-dot'}"></div>
+        </div></details>
+      <input type="hidden" name="icon" value="${it.icon || 'fa-location-dot'}">
+      ${id ? html`<div class="flex items-center gap-2"><span class="label !mb-0 flex-1">같은 날 안에서 순서</span>
+        <button type="button" data-action="move-item" data-dir="-1" class="btn-ghost"><i class="fa-solid fa-arrow-up mr-1"></i>위로</button>
+        <button type="button" data-action="move-item" data-dir="1" class="btn-ghost"><i class="fa-solid fa-arrow-down mr-1"></i>아래로</button></div>` : ''}
       <div data-photos></div>
       <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
       ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
@@ -609,13 +658,19 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
       }),
       icon: (b) => {
         form.elements.icon.value = b.dataset.icon;
+        $('#icon-now', el).className = `fa-solid ${b.dataset.icon} text-neon-cyan ml-1`;
         el.querySelectorAll('[data-action="icon"]').forEach((x) => {
           x.className = `w-8 h-8 rounded-lg ${x === b ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}`;
         });
       },
-      delete: () => {
-        if (!confirmAction('이 일정을 삭제할까요?')) return;
-        store.remove('itinerary_items', id); closeSheet(); toast('삭제했습니다.');
+      delete: () => { closeSheet(); removeWithUndo(store, 'itinerary_items', id, '일정을 지웠어요.'); },
+      'move-item': (b) => {
+        const cur = store.get('itinerary_items', id);
+        const list = store.list('itinerary_items').filter((x) => x.day_date === cur.day_date).sort((a, z) => a.sort_order - z.sort_order);
+        const moved = reorder(list, list.findIndex((x) => x.id === id), Number(b.dataset.dir));
+        if (!moved) { toast('더 옮길 수 없어요.'); return; }
+        moved.forEach(([rowId, sort_order]) => store.update('itinerary_items', rowId, { sort_order }));
+        toast('순서를 바꿨어요.');
       },
     });
     form.addEventListener('submit', (e) => {
@@ -632,7 +687,11 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
         sort = v.start_time ? (lo + hi) / 2 : (same.length ? same[same.length - 1].sort_order + 10 : 10);
       }
       const data = { ...v, sort_order: sort };
-      if (id) store.update('itinerary_items', id, data); else store.insert('itinerary_items', { ...data, id: newId });
+      if (id) {
+        if (sort === it.sort_order) delete data.sort_order;   // 순서 버튼으로 바꾼 값을 되돌리지 않게
+        const patch = changedFields(it, data);
+        if (Object.keys(patch).length) store.update('itinerary_items', id, patch);
+      } else store.insert('itinerary_items', { ...data, id: newId });
       closeSheet();
       // 연결한 장소가 그날·그 시간에 닫혀 있으면 알려줌 (저장은 그대로)
       const pl = v.place_id ? store.get('places', v.place_id) : null;

@@ -1,6 +1,7 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, copyText, confirmAction } from '../../components/ui.js';
 import { rpc, supabase, errorText } from '../../lib/supabase.js';
+import { changedFields } from '../../lib/patch.js';
 import { getUser, isAnonymous, linkGoogle } from '../../lib/auth.js';
 import { APP_URL } from '../../config.js';
 import { navigate } from '../../router.js';
@@ -94,6 +95,7 @@ export function mount(root, store) {
               </div>
               <div class="flex gap-1 flex-shrink-0">
                 ${m.id === me?.id ? html`<button data-action="rename" class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300">이름 변경</button>` : ''}
+                ${!m.user_id && 'rate_mode' in (store.budget || {}) ? html`<button data-action="rename-other" data-id="${m.id}" class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300">이름 변경</button>` : ''}
                 ${owner && m.role !== 'owner' ? html`
                   <button data-action="member-menu" data-id="${m.id}" class="text-[10px] px-2 py-1 rounded bg-slate-800 text-slate-300"><i class="fa-solid fa-ellipsis"></i></button>` : ''}
               </div>
@@ -160,8 +162,9 @@ export function mount(root, store) {
   }
 
   async function run(fn, okMsg) {
-    try { await fn(); if (okMsg) toast(okMsg); await store.sync(); }
-    catch (e) { toast(errorText(e), 'error'); }
+    // 성공하면 true: 실패했는데 입력 창이 닫히지 않게
+    try { await fn(); if (okMsg) toast(okMsg); await store.sync(); return true; }
+    catch (e) { toast(errorText(e), 'error'); return false; }
   }
 
   // 시트 하나를 draw() 로 다시 그릴 수 있게 열기 (링크 재발급 · 켜기처럼 시트 안에서 값이 바뀌는 경우)
@@ -273,6 +276,11 @@ export function mount(root, store) {
     categories: () => openCategories(),
     geo: () => openGeo(),
     'how-to': () => openHowTo(),
+    'rename-other': (el) => {
+      const m = store.member(el.dataset.id);
+      const name = prompt('동행자 이름', m?.display_name || '');
+      if (name?.trim() && name.trim() !== m?.display_name) run(() => rpc('rename_placeholder_member', { p_member: el.dataset.id, p_display_name: name.trim() }), '이름을 바꿨습니다.');
+    },
     rename: () => {
       const name = prompt('새 이름', store.me?.display_name || '');
       if (name?.trim()) run(() => rpc('update_my_name', { p_trip: store.tripId, p_display_name: name.trim() }), '이름을 바꿨습니다.');
@@ -345,14 +353,14 @@ function openMemberMenu(store, memberId, run) {
       <button data-action="kick" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold text-left px-3">
         강퇴 + 링크 재발급<span class="block text-[10px] text-rose-300/70 font-normal">지출 기록은 남고, 기존 링크로는 재참여할 수 없게 됩니다.</span></button>
     </div>`, (el) => delegate(el, {
-    unlink: () => confirmAction('연결을 해제할까요?') && run(() => rpc('unlink_member', { p_member: memberId }), '연결을 해제했습니다.').then(closeSheet),
+    unlink: () => confirmAction('연결을 해제할까요?') && run(() => rpc('unlink_member', { p_member: memberId }), '연결을 해제했습니다.').then((ok) => ok && closeSheet()),
     transfer: () => confirmAction(`${m.display_name} 님에게 owner 를 넘길까요?`)
-      && run(() => rpc('transfer_owner', { p_member: memberId }), 'owner 를 넘겼습니다.').then(closeSheet),
+      && run(() => rpc('transfer_owner', { p_member: memberId }), 'owner 를 넘겼습니다.').then((ok) => ok && closeSheet()),
     kick: () => confirmAction(`${m.display_name} 님을 강퇴하고 링크를 재발급할까요?`)
       && run(async () => {
         await rpc('kick_member', { p_member: memberId });
         await rpc('regenerate_invite', { p_trip: store.tripId });
-      }, '강퇴하고 새 링크를 발급했습니다. 남은 멤버에게 새 링크를 공유하세요.').then(closeSheet),
+      }, '강퇴하고 새 링크를 발급했습니다. 남은 멤버에게 새 링크를 공유하세요.').then((ok) => ok && closeSheet()),
   }));
 }
 
@@ -376,10 +384,18 @@ function openTripEditor(store, run) {
     $('#trip-form', el).addEventListener('submit', (e) => {
       e.preventDefault();
       const v = formValues(e.target);
+      if (v.start_date && v.end_date && v.end_date < v.start_date) { toast('종료일이 시작일보다 빨라요.', 'error'); return; }
+      try { new Intl.DateTimeFormat('en-US', { timeZone: v.timezone || 'x' }); }
+      catch { toast('시간대는 Asia/Tokyo 처럼 적어 주세요.', 'error'); return; }
+      if (!navigator.onLine) { toast('여행 정보는 인터넷에 연결된 상태에서 저장할 수 있어요. 입력한 내용은 그대로 둘게요.', 'error'); return; }
+      const patch = changedFields(t, v);
+      if (!Object.keys(patch).length) { closeSheet(); return; }
+      const btn = e.target.querySelector('button.btn-primary');
+      btn.disabled = true;
       run(async () => {
-        const { error } = await supabase.from('trips').update(v).eq('id', store.tripId);
+        const { error } = await supabase.from('trips').update(patch).eq('id', store.tripId);
         if (error) throw error;
-      }, '저장했습니다.').then(closeSheet);
+      }, '저장했습니다.').then((ok) => { if (ok) closeSheet(); else btn.disabled = false; });
     });
   });
 }

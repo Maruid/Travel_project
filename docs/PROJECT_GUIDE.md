@@ -198,6 +198,7 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
 | 017_images | 사진: `trip_images`(콘텐츠 표, 여행당 100 · 항목당 4, 보관 기간 지난 여행은 추가 막음), Storage 버킷 `trip-images`(비공개, 1.5MB, webp/jpeg) + 객체 RLS(멤버 · 받기 단계 · 저장공간 예산), `image_settings` · `image_usage`(월 받기 추정), `note_image_download` · `image_status` · `admin_image_stats` · `admin_set_image_settings`, 정리용 `image_gc_*`(service_role 전용) |
 | 015_transports | 이동편 `trip_transports`(콘텐츠 표, 멤버 RLS, 행 30, Realtime) + `view_trip` 에 이동편 추가 |
 | 019_todos | 할 일: `todos.day_date` · `todos.assignee`(멤버 삭제 시 비움), kind 에 `pack`(챙길 것), place_id · assignee 같은 여행 검사 트리거 |
+| 020_settlement | 정산: `trip_budgets.rate_mode`(charged · fixed), `trip_wallets.cover_wallet`(모자라면 메우는 지갑), `budget_topups` kind `settle`(송금 기록) + from_member · to_member, `expenses.parts`(나눠 적기) · settled_at · move_id(인출 수수료 연결) · lat · lng · loc_name, `rename_placeholder_member` |
 | 011_likes_view | 찜 `place_likes`(콘텐츠 테이블, 자기 멤버 것만 추가·수정 RLS) + 보기 전용 링크 `trip_view_links`, `set_view_link`(owner), `view_trip`(anon 허용) |
 
 Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 새 테이블과 함수에는 **GRANT를 명시**해야 합니다. 함수는 `revoke all ... from public, anon` 후 `grant execute ... to authenticated`로 엽니다.
@@ -393,8 +394,28 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
   - 앱 방어: `store.keepValidCodes`가 잘린 값이 들어오면 기존 값을 유지합니다. 통화 선택은 잘못된 값을 버리고 기본값을 고르고, 장소 편집기는 3글자가 아니면 저장을 막습니다.
   - 지원 19종: KRW JPY USD EUR CNY TWD HKD MOP THB VND SGD PHP MYR IDR GBP CHF AUD NZD CAD.
 
+### 7-7-19. 가계부 나눠 적기 · 정산 · 결산 (020, 2026-11-28)
+
+- **020 적용 전/후**: `'rate_mode' in store.budget`(`hasV20`). 적용 전에는 새 칸을 보내지 않음(store 는 거절된 변경을 버림).
+- 공용 읽기: `lib/ledger-data.js`(`settleData`). 계산은 `lib/settle.js` · `lib/fx-settle.js` · `lib/ledger.js`(순수 함수, tests/ledger.test.js).
+- 입력창: `views/expense-editor.js`, `views/move-editor.js`(budget.js 가 `openExpenseEditor` 를 다시 내보냄). 날짜 · 메모는 접어 둠.
+- **나눠 적기**: 지출 한 행의 `parts = {shared, own:{멤버:금액}}`(지출 통화). 합이 금액과 다르면 무시. 함께 쓴 금액은 전원(또는 split_with)이 나눔.
+- **원화 정산**: 충전 때 낸 원(`home_amount`, 환율로도 입력)의 지갑별 평균 환율. 설정 환율과 2배 넘게 다르면 이상한 값으로 보고 설정 환율 사용 + 경고. 개인 돈의 현지 통화는 설정 환율. `cover_wallet` 은 부족분의 환율.
+- **정산 끝남**(settled_at): 개인 돈 · 사전 결제만(지갑 지출은 잔액 계산 때문에 제외). 금액 · 몫 · 낸 사람이 바뀌면 풀림.
+- **송금 기록**: `budget_topups` kind `settle`. 지갑 목록 · 평균 환율에는 안 넣음. 같은 돈을 송금 기록과 정산 끝남 둘 다에 넣으면 두 번 빠짐.
+- **정산 · 결산 화면**: `#/trip/:id/settle`(아래 메뉴에는 없음, 가계부의 [정산 · 결산]). 정산: 보낼 돈 → 사람별 출처(합 = 차액) · 환율. 결산: 총액 · 사람 · 항목 · 날짜 · 큰 지출 · 지출 지도(지출 좌표 → 연결 장소 좌표).
+- **인출 수수료**: `move_id` 로 연결(예전 것은 이름 · 날짜 · 지갑이 하나만 맞을 때). 인출 수정 · 삭제에 같이 반영.
+
+### 7-7-20. 수정창 공통 규칙 (2026-11-28)
+
+- 수정 저장은 바뀐 칸만(`lib/patch.js` `changedFields`). 삭제는 `removeWithUndo`(알림의 [되돌리기]).
+- 장소 링크를 지우면 maps_url 도 비움, 핀을 30m 넘게 옮기면 예전 링크를 버림(`placeLinkFields`).
+- 일정 · 가이드 순서는 ▲▼(`lib/reorder.js`). 여행 기간 밖 날짜는 날짜 변경 · 삭제 가능.
+- 여행 정보 저장이 실패하면 창을 닫지 않음.
+
 ### 7-7-2. AI 장소 추천 (recommend.js, recommend-places, 009)
 
+- **검색 지역**(2026-11-28): 기준점 근처일 때 동네 · 역 이름 칸(기준점의 지역, 없으면 Nominatim 역지오코딩). 프롬프트 · 캐시 키에 반영. 검색을 안 했고 결과도 없으면 지역 이름 중심으로 1번 더, 그래도 없으면 `no_search`(횟수 차감 없음). 함수 재배포 필요.
 - 장소 탭 리스트 위 ✨ 버튼 → 키워드(100자) + 범위(기준점 근처 / 여행지 전체) + 개수(5/10).
 - **구조 C**: Gemini가 검색해서 후보와 추천 이유를 만들고(2단계: 조사 → JSON), **[추가]를 누를 때만** 구글 Places로 실제 장소를 확인합니다. 구글 월 한도를 아끼기 위해서입니다.
 - **추가 방식 (편집기 없이 바로)**: 카드 [추가] 또는 체크박스로 여러 곳 선택 → [선택한 n곳 추가]. 한 곳씩 `place-details`로 확인합니다(기준점 근처면 기준점 좌표로 위치 편향).
@@ -818,7 +839,7 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 - `npx vite build`: 청크 크기를 확인합니다. places 청크는 MapLibre 때문에 약 1.2MB이고, more/place-import 청크는 작게 유지되어야 합니다.
 - SQL 검증(작업 환경에 Postgres 16이 있을 때):
   1. Supabase 흉내 객체 만들기: `anon` / `authenticated` 역할, `auth` 스키마(`auth.users`, `auth.uid()`는 `request.jwt.claim.sub`에서 읽기), `extensions` 스키마의 pgcrypto, `supabase_realtime` publication
-  2. `schema.sql` → `migration_002` ~ `019` 순서로 적용 (`auth`, `extensions` 스키마에 anon · authenticated usage 권한, DB `search_path = public, extensions`. 파일은 postgres 사용자가 읽을 수 있는 곳(/tmp)에 복사)
+  2. `schema.sql` → `migration_002` ~ `020` 순서로 적용 (`auth`, `extensions` 스키마에 anon · authenticated usage 권한, DB `search_path = public, extensions`. 파일은 postgres 사용자가 읽을 수 있는 곳(/tmp)에 복사)
   3. `set request.jwt.claim.sub = '<uuid>'`로 사용자를 바꿔 가며 RPC를 호출해 확인
 
 ---

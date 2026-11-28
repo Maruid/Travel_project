@@ -12,6 +12,7 @@ export function loadMapLib() {
   return mapLibPromise;
 }
 import { openSheet, closeSheet, toast, emptyCard, confirmAction } from '../../components/ui.js';
+import { changedFields, placeLinkFields } from '../../lib/patch.js';
 import { walkInfo, priceRange, priceInHome, distanceKm, money } from '../../lib/format.js';
 import { isCurrencyCode } from '../../lib/currency.js';
 import { lookupMapsLink, geocode, currentPosition, enrichPlace } from '../../lib/place-lookup.js';
@@ -1117,6 +1118,10 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <div><label class="label">지역</label><input name="zone" class="input" maxlength="50" value="${p.zone || ''}" placeholder="예: 난바"></div>
       </div>
       <div><label class="label">대표 메뉴 / 볼거리</label><input name="signature" class="input" maxlength="200" value="${p.signature || ''}"></div>
+      <details class="rounded-xl border border-white/10 p-2" ${['description', 'visit_tip', 'warn_badge', 'price_min', 'price_max', 'source', 'youtube_url']
+        .some((k) => p[k] != null && p[k] !== '') ? 'open' : ''}>
+        <summary class="label !mb-0 cursor-pointer">더 적기 · 상세 안내, 팁, 가격, 출처</summary>
+        <div class="space-y-2.5 pt-2">
       <div><label class="label">상세 안내</label><textarea name="description" class="input" rows="3" maxlength="2000">${p.description || ''}</textarea></div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="label">웨이팅 / 방문 팁</label><input name="visit_tip" class="input" maxlength="300" value="${p.visit_tip || ''}"></div>
@@ -1131,6 +1136,8 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <div><label class="label">출처</label><input name="source" class="input" maxlength="50" value="${p.source || ''}" placeholder="예: 유튜버 이름"></div>
         <div><label class="label">유튜브 링크</label><input name="youtube_url" class="input" maxlength="500" value="${p.youtube_url || ''}"></div>
       </div>
+        </div>
+      </details>
       <label class="flex items-center gap-2 text-xs text-slate-300 py-1">
         <input type="checkbox" name="is_anchor" ${p.is_anchor ? 'checked' : ''} class="accent-cyan-400"> 거리 계산 기준점으로 사용 (숙소, 역 등)
       </label>
@@ -1202,6 +1209,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       if (cur && cur !== prev?.value) return false;                       // 사용자가 직접 쓴 값은 보존
       if (cur && prev?.source === 'google' && source === 'ai') return false;
       input.value = String(value);
+      input.closest('details')?.setAttribute('open', '');   // 자동으로 채운 칸은 보이게
       autoFilled[name] = { value: input.value.trim(), source };
       const ring = source === 'google' ? 'ring-emerald-400/60' : 'ring-purple-400/60';
       input.classList.add('ring-1', ring);
@@ -1460,6 +1468,10 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       const v = formValues(form);
       const link = $('#link-input', el).value.trim();
       const cur = (v.price_currency || '').toUpperCase();
+      if (link && link !== (p.maps_url || '') && !safeUrl(link)) { toast('지도 링크는 https:// 로 시작해야 해요. 지우려면 칸을 비워 주세요.', 'error'); return; }
+      if (v.youtube_url && !safeUrl(v.youtube_url)) { toast('유튜브 링크는 https:// 로 시작해야 해요.', 'error'); return; }
+      const hadPin = p.lat != null; const hasPin = pos.lat != null;
+      const pinMovedM = !id ? 0 : hadPin && hasPin ? distanceKm(p, pos) * 1000 : hadPin !== hasPin ? Infinity : 0;
       if ((v.price_min != null || v.price_max != null) && !isCurrencyCode(cur)) {
         toast('가격 통화는 JPY 처럼 영문 3글자로 입력해 주세요.', 'error');
         return;
@@ -1474,16 +1486,18 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         price_currency: v.price_min != null || v.price_max != null ? cur : null,
         source: v.source,
         youtube_url: safeUrl(v.youtube_url),
-        maps_url: safeUrl(link) || (google?.mapsUrl ?? p.maps_url ?? null),
-        map_query: p.map_query || null,
+        ...(id ? placeLinkFields({ before: p, link, pinMovedM, googleFetched: googleChanged, googleUrl: google?.mapsUrl })
+          : { maps_url: safeUrl(link) || google?.mapsUrl || null, map_query: null }),
         is_anchor: !!form.elements.is_anchor.checked,
         lat: pos.lat, lng: pos.lng,
         ...(googleChanged ? googleColumns(google) : {}),
       };
       // 위치 검토 대기 중이던 장소의 핀을 직접 옮겼으면 검토 완료로 처리
       if (id && geoReviewOf(p) && !googleChanged && (pos.lat !== p.lat || pos.lng !== p.lng)) data.geo_review = null;
-      if (id) store.update('places', id, data);
-      else store.insert('places', data);
+      if (id) {
+        const patch = changedFields(p, data);   // 바뀐 칸만: 그사이 동행자가 고친 칸은 그대로
+        if (Object.keys(patch).length) store.update('places', id, patch);
+      } else store.insert('places', data);
       closeSheet();
       toast(id ? '수정했습니다.' : '장소를 추가했습니다.');
     });
