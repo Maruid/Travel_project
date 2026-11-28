@@ -30,6 +30,42 @@ export function buildParts(total, own) {
   return { parts: { shared, own: Object.fromEntries(picked) }, split_with: null };
 }
 
+// 결제 한 건을 여러 지갑으로 낸 경우 → 지갑별 지출 행으로 나눔
+//  pays: [[source, 금액]] (합 = 결제 금액), own: 나눠 적기의 개인 금액(없으면 {})
+//  함께 · 개인 금액은 지갑마다 낸 비율대로 나누고, 행 합 · 사람별 합이 정확히 맞게 배분
+//  → [{ source, amount, parts, split_with }]  (나눠 적기가 아니면 parts · split_with 는 undefined) 또는 { error }
+export function splitPayment(total, pays, own = null) {
+  const list = pays.map(([source, v]) => [source, Number(v) || 0]).filter(([, v]) => v !== 0);
+  if (list.some(([, v]) => v < 0)) return { error: '금액은 0 이상이어야 해요.' };
+  const sum = list.reduce((s, [, v]) => s + v, 0);
+  if (Math.abs(sum - Number(total)) > 0.005) {
+    const left = Math.round((Number(total) - sum) * 100) / 100;
+    return { error: left > 0 ? `아직 ${left.toLocaleString('ko-KR')} 남았어요.` : `결제 금액보다 ${(-left).toLocaleString('ko-KR')} 많아요.` };
+  }
+  if (!own) return list.map(([source, amount]) => ({ source, amount }));
+  const ownList = Object.entries(own).map(([id, v]) => [id, Number(v) || 0]).filter(([, v]) => v > 0);
+  const all = [total, ...list.map(([, v]) => v), ...ownList.map(([, v]) => v)].map(Number);
+  const k = all.every(Number.isInteger) ? 1 : 100;          // 정수 통화는 정수로
+  const left = ownList.map(([, v]) => Math.round(v * k));
+  left.unshift(Math.round(total * k) - left.reduce((s, v) => s + v, 0));   // [0] = 함께 쓴 금액
+  if (left[0] < 0) return { error: '개인 금액의 합이 결제 금액보다 커요.' };
+  let rest = Math.round(total * k);
+  return list.map(([source, amount]) => {
+    const need = Math.round(amount * k);
+    const exact = left.map((q) => (rest ? (q * need) / rest : 0));
+    const take = exact.map(Math.floor);
+    let gap = need - take.reduce((s, v) => s + v, 0);
+    for (const i of exact.map((v, i) => i).sort((a, b) => (exact[b] - take[b]) - (exact[a] - take[a]))) {
+      if (gap <= 0) break;
+      if (take[i] < left[i]) { take[i]++; gap--; }
+    }
+    take.forEach((v, i) => { left[i] -= v; });
+    rest -= need;
+    const built = buildParts(amount, Object.fromEntries(ownList.map(([id], i) => [id, take[i + 1] / k])));
+    return { source, amount, ...built };
+  });
+}
+
 // 지출이 "함께" / "개인" 에 얼마씩인지 (결산)
 function personalAmount(e, memberIds, amt) {
   const p = validParts(e);

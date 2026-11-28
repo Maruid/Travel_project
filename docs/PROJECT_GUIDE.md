@@ -198,7 +198,7 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
 | 017_images | 사진: `trip_images`(콘텐츠 표, 여행당 100 · 항목당 4, 보관 기간 지난 여행은 추가 막음), Storage 버킷 `trip-images`(비공개, 1.5MB, webp/jpeg) + 객체 RLS(멤버 · 받기 단계 · 저장공간 예산), `image_settings` · `image_usage`(월 받기 추정), `note_image_download` · `image_status` · `admin_image_stats` · `admin_set_image_settings`, 정리용 `image_gc_*`(service_role 전용) |
 | 015_transports | 이동편 `trip_transports`(콘텐츠 표, 멤버 RLS, 행 30, Realtime) + `view_trip` 에 이동편 추가 |
 | 019_todos | 할 일: `todos.day_date` · `todos.assignee`(멤버 삭제 시 비움), kind 에 `pack`(챙길 것), place_id · assignee 같은 여행 검사 트리거 |
-| 020_settlement | 정산: `trip_budgets.rate_mode`(charged · fixed), `trip_wallets.cover_wallet`(모자라면 메우는 지갑), `budget_topups` kind `settle`(송금 기록) + from_member · to_member, `expenses.parts`(나눠 적기) · settled_at · move_id(인출 수수료 연결) · lat · lng · loc_name, `rename_placeholder_member` |
+| 020_settlement | 정산: `trip_budgets.rate_mode`(charged · fixed), `trip_wallets.cover_wallet`(안 씀: 아래 7-7-19), `budget_topups` kind `settle`(송금 기록) + from_member · to_member, `expenses.parts`(나눠 적기) · settled_at · move_id(인출 수수료 연결) · lat · lng · loc_name, `rename_placeholder_member` |
 | 011_likes_view | 찜 `place_likes`(콘텐츠 테이블, 자기 멤버 것만 추가·수정 RLS) + 보기 전용 링크 `trip_view_links`, `set_view_link`(owner), `view_trip`(anon 허용) |
 
 Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 새 테이블과 함수에는 **GRANT를 명시**해야 합니다. 함수는 `revoke all ... from public, anon` 후 `grant execute ... to authenticated`로 엽니다.
@@ -400,7 +400,10 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 - 공용 읽기: `lib/ledger-data.js`(`settleData`). 계산은 `lib/settle.js` · `lib/fx-settle.js` · `lib/ledger.js`(순수 함수, tests/ledger.test.js).
 - 입력창: `views/expense-editor.js`, `views/move-editor.js`(budget.js 가 `openExpenseEditor` 를 다시 내보냄). 날짜 · 메모는 접어 둠.
 - **나눠 적기**: 지출 한 행의 `parts = {shared, own:{멤버:금액}}`(지출 통화). 합이 금액과 다르면 무시. 함께 쓴 금액은 전원(또는 split_with)이 나눔.
-- **원화 정산**: 충전 때 낸 원(`home_amount`, 환율로도 입력)의 지갑별 평균 환율. 설정 환율과 2배 넘게 다르면 이상한 값으로 보고 설정 환율 사용 + 경고. 개인 돈의 현지 통화는 설정 환율. `cover_wallet` 은 부족분의 환율.
+- **원화 정산**: 충전 때 낸 원(`home_amount`, 환율로도 입력)의 지갑별 평균 환율. 설정 환율과 2배 넘게 다르면 이상한 값으로 보고 설정 환율 사용 + 경고. 개인 돈의 현지 통화는 설정 환율.
+- **용돈 → 공금 옮기기**: `budget_topups` kind `withdraw` 에 from_wallet = 개인 지갑, wallet_id = 공금 지갑. 주인이 공금을 더 낸 것(그 지갑 환율). `cover_wallet`(메우는 지갑)은 환율만 바꾸고 낸 사람을 반영하지 못해 2026-11-28 에 뺌(칸은 DB에 남음).
+- **여러 지갑으로 결제**: `splitPayment` 로 지갑마다 지출 한 행(묶음 칸 없음). 함께 · 개인 금액은 낸 비율대로.
+- **공금 부족**: 공금 지갑이 마이너스면 부족분은 들고 있는 사람이 낸 것으로 계산됨 → 정산 화면에서 경고 + [옮기기] · [지출 고치기].
 - **정산 끝남**(settled_at): 개인 돈 · 사전 결제만(지갑 지출은 잔액 계산 때문에 제외). 금액 · 몫 · 낸 사람이 바뀌면 풀림.
 - **송금 기록**: `budget_topups` kind `settle`. 지갑 목록 · 평균 환율에는 안 넣음. 같은 돈을 송금 기록과 정산 끝남 둘 다에 넣으면 두 번 빠짐.
 - **정산 · 결산 화면**: `#/trip/:id/settle`(아래 메뉴에는 없음, 가계부의 [정산 · 결산]). 정산: 보낼 돈 → 사람별 출처(합 = 차액) · 환율. 결산: 총액 · 사람 · 항목 · 날짜 · 큰 지출 · 지출 지도(지출 좌표 → 연결 장소 좌표).

@@ -2,6 +2,7 @@
 // 충전 · 환전 / 현금 인출 (공금 · 개인 지갑)
 //  충전: 지갑에 현지 돈이 들어옴. 빠져나간 원 또는 환율 중 편한 쪽으로 입력 (원화 정산에 씀)
 //  인출: 카드 → 현금. 수수료는 "ATM 인출 수수료" 지출로 연결해 같이 수정 · 삭제
+//  옮기기(transfer): 용돈(개인 지갑) → 공금. 저장은 kind withdraw, 주인이 공금을 더 낸 것으로 정산
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../lib/dom.js';
 import { openSheet, closeSheet, toast, confirmAction, removeWithUndo } from '../components/ui.js';
@@ -18,20 +19,34 @@ const unitText = (c) => unitOf(c) ?? c;
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
   ? 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50' : 'bg-slate-800 text-slate-300 border-white/10'}`;
 
-export function openMoveEditor(store, kind, id = null) {
+// prefill: 새로 만들 때 채울 값 (공금 부족 안내에서 열 때)
+export function openMoveEditor(store, kind, id = null, prefill = {}) {
   const b = store.budget || {};
   const L = b.local_currency; const H = b.home_currency;
   const base = CURRENCY_MONEY[L]?.base || 1;
-  const t = id ? store.get('budget_topups', id) : { kind, topup_date: todayIn(store.trip.timezone) };
-  if (!t) return;
   const wallets = walletsOf(store);
+  const isMine = (wid) => !!wallets.find((w) => w.id === wid)?.personal;
+  const t = id ? store.get('budget_topups', id)
+    : { kind: kind === 'transfer' ? 'withdraw' : kind, topup_date: todayIn(store.trip.timezone), ...prefill };
+  if (!t) return;
+  const own = wallets.filter((w) => w.personal && w.holder);
+  const poolW = wallets.filter((w) => !w.personal);
+  const transfer = id ? t.kind === 'withdraw' && isMine(t.from_wallet) && !isMine(t.wallet_id) : kind === 'transfer';
   const cards = wallets.filter((w) => w.kind === 'card');
   const cashes = wallets.filter((w) => w.kind === 'cash');
   const members = store.activeMembers();
-  const charge = kind === 'charge';
+  const charge = !transfer && t.kind === 'charge';
+  const withdraw = !transfer && !charge;
+  const title = charge ? '충전 · 환전' : transfer ? '용돈 → 공금 옮기기' : '현금 인출';
+  if (transfer && !id && (!own.length || !poolW.length)) {
+    toast(own.length ? '공금 지갑이 없어요.' : '가계부 ⚙ → 지갑 추가에서 "개인" 지갑을 만들고 환전 금액을 먼저 적어 주세요.', 'error'); return;
+  }
+  // 옮기기 기본값: 받는 지갑을 들고 있는 사람의 용돈
+  const toDefault = t.wallet_id || poolW[0]?.id;
+  const ownDefault = t.from_wallet || own.find((w) => w.holder === wallets.find((x) => x.id === toDefault)?.holder)?.id || own[0]?.id;
   if (charge && !wallets.length) { toast('설정에서 공금 지갑을 먼저 만들어 주세요.', 'error'); return; }
-  if (!charge && !id && (!cards.length || !cashes.length)) { toast('카드와 현금 지갑이 있어야 인출을 기록할 수 있어요.', 'error'); return; }
-  const fee = !charge && id ? findFee(store.list('expenses'), t) : null;
+  if (withdraw && !id && (!cards.length || !cashes.length)) { toast('카드와 현금 지갑이 있어야 인출을 기록할 수 있어요.', 'error'); return; }
+  const fee = withdraw && id ? findFee(store.list('expenses'), t) : null;
   const wOpt = (list, sel) => list.map((w) => html`<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${w.name}${w.personal ? ' (개인)' : ''}</option>`);
   // 이미 저장된 지갑이 목록 조건(카드 · 현금)에서 벗어나도 선택이 바뀌지 않게
   const withCurrent = (list, wid) => (wid && !list.some((w) => w.id === wid) ? [...list, ...wallets.filter((w) => w.id === wid)] : list);
@@ -44,14 +59,19 @@ export function openMoveEditor(store, kind, id = null) {
   const nameOf = (mid) => store.member(mid)?.display_name || '?';
 
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-2">${charge ? '충전 · 환전' : '현금 인출'}${id ? ' 수정' : ''}</h3>
+    <h3 class="text-base font-black text-white mb-2">${title}${id ? ' 수정' : ''}</h3>
     <form id="move-form" class="space-y-2.5">
-      ${charge ? html`<div><span class="label">어느 지갑에 넣었나</span><div id="m-wallets" class="flex flex-wrap gap-1.5"></div></div>` : html`
+      ${charge ? html`<div><span class="label">어느 지갑에 넣었나</span><div id="m-wallets" class="flex flex-wrap gap-1.5"></div></div>` : transfer ? html`
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="label">어느 용돈에서</label><select name="from_wallet" class="input">${wOpt(own, ownDefault)}</select></div>
+          <div><label class="label">어느 공금으로</label><select name="wallet_id" class="input">${wOpt(poolW, toDefault)}</select></div>
+        </div>
+        <p id="m-own" class="text-[11px] text-sky-200"></p>` : html`
         <div class="grid grid-cols-2 gap-2">
           <div><label class="label">빼는 곳</label><select name="from_wallet" class="input">${wOpt(withCurrent(cards, t.from_wallet), t.from_wallet || cards[0]?.id)}</select></div>
           <div><label class="label">넣는 곳</label><select name="wallet_id" class="input">${wOpt(withCurrent(cashes, t.wallet_id), t.wallet_id || cashes[0]?.id)}</select></div>
         </div>`}
-      <div><label class="label">${charge ? '받은 금액' : '뽑은 금액'} (${unitText(L)}) *</label>
+      <div><label class="label">${charge ? '받은 금액' : transfer ? '공금으로 쓴 금액' : '뽑은 금액'} (${unitText(L)}) *</label>
         <input name="amount" type="number" min="0" step="any" inputmode="decimal" class="input !text-2xl font-black font-mono" required value="${t.amount ?? ''}"></div>
       ${charge && L !== H ? html`<div>
         <div class="flex gap-1.5 mb-1.5">
@@ -60,7 +80,7 @@ export function openMoveEditor(store, kind, id = null) {
         <input name="home_amount" type="number" min="0" step="any" inputmode="decimal" class="input font-mono" value="${t.home_amount != null ? Number(t.home_amount) : ''}" placeholder="실제로 낸 원화 (원화 정산에 써요)">
         <input name="rate_in" type="number" min="0" step="any" inputmode="decimal" class="input font-mono hidden" placeholder="${base.toLocaleString('ko-KR')}${unitText(L)} = ?${unitText(H)}">
         <p id="m-rate" class="text-[11px] mt-1"></p></div>` : ''}
-      ${!charge ? html`<div><label class="label">ATM 수수료 (${unitText(L)}, 선택)</label>
+      ${withdraw ? html`<div><label class="label">ATM 수수료 (${unitText(L)}, 선택)</label>
         <input name="fee" type="number" min="0" step="any" inputmode="decimal" class="input font-mono" value="${fee ? Number(fee.amount) : ''}"></div>` : ''}
       ${charge && members.length > 1 ? html`<div id="share-box"></div>` : ''}
       <details ${id || t.note ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 메모 <span class="font-mono text-slate-200">${dayLabel(t.topup_date)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
@@ -152,12 +172,20 @@ export function openMoveEditor(store, kind, id = null) {
     };
     el.addEventListener('click', onClick);
     el.addEventListener('input', onInput);
+    function drawOwn() {
+      const n = $('#m-own', el);
+      if (!n) return;
+      const w = wallets.find((x) => x.id === form.elements.from_wallet.value);
+      n.textContent = `${nameOf(w?.holder)}이(가) 공금에 더 낸 것으로 정산해요. 환율은 이 용돈 지갑의 환전 환율이고, 환전 기록이 없으면 설정 환율이에요. 용돈 지갑 잔액은 그만큼 줄어요.`;
+    }
+    form.elements.from_wallet?.addEventListener('change', drawOwn);
+    drawOwn();
     drawWallets(); drawShares(); drawRate();
 
     const offActions = delegate(el, {
       delete: () => {
         closeSheet();
-        removeWithUndo(store, 'budget_topups', id, fee ? '인출과 수수료 지출을 지웠어요.' : `${charge ? '충전' : '인출'} 기록을 지웠어요.`,
+        removeWithUndo(store, 'budget_topups', id, fee ? '인출과 수수료 지출을 지웠어요.' : `${charge ? '충전' : transfer ? '옮기기' : '인출'} 기록을 지웠어요.`,
           fee ? [['expenses', fee.id]] : []);
       },
     });
@@ -171,13 +199,14 @@ export function openMoveEditor(store, kind, id = null) {
       if (home && chargeRate({ amount, home_amount: home }, Number(b.rate)).status === 'odd'
         && !confirmAction(`${money(amount, L)}에 ${money(home, H)}이 맞나요? 설정 환율과 크게 달라요.`)) return;
       const data = {
-        kind, amount, topup_date: v.topup_date || todayIn(store.trip.timezone), note: v.note || null,
+        kind: charge ? 'charge' : 'withdraw', amount, topup_date: v.topup_date || todayIn(store.trip.timezone), note: v.note || null,
         wallet_id: (charge ? walletId : v.wallet_id) || null, from_wallet: charge ? null : v.from_wallet || null,
         home_amount: charge ? home : null, shares: null,
       };
       const toW = wallets.find((x) => x.id === data.wallet_id);
       const fromW = wallets.find((x) => x.id === data.from_wallet);
-      if (!charge && (data.wallet_id === data.from_wallet || !!toW?.personal !== !!fromW?.personal || (toW?.personal && toW.holder !== fromW.holder))) {
+      if (transfer && (!fromW?.personal || !fromW.holder || !toW || toW.personal)) { toast('주인이 있는 용돈 지갑과 공금 지갑을 골라 주세요.', 'error'); return; }
+      if (withdraw && (data.wallet_id === data.from_wallet || !!toW?.personal !== !!fromW?.personal || (toW?.personal && toW.holder !== fromW.holder))) {
         toast('공금은 공금끼리, 개인 지갑은 같은 사람 지갑끼리만 옮길 수 있어요.', 'error'); return;
       }
       if (charge && custom && members.length > 1 && !toW?.personal) {
@@ -193,9 +222,9 @@ export function openMoveEditor(store, kind, id = null) {
         moveId = crypto.randomUUID();
         store.insert('budget_topups', { ...data, id: moveId });
       }
-      if (!charge) saveFee(Number(v.fee) || 0, data, fromW, moveId);
+      if (withdraw) saveFee(Number(v.fee) || 0, data, fromW, moveId);
       closeSheet();
-      toast(id ? '수정했습니다.' : charge ? '충전을 기록했어요.' : '인출을 기록했어요.');
+      toast(id ? '수정했습니다.' : charge ? '충전을 기록했어요.' : transfer ? '용돈에서 공금으로 옮겼어요.' : '인출을 기록했어요.');
     });
 
     function saveFee(value, data, fromW, moveId) {

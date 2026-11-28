@@ -115,6 +115,9 @@ export function chargeShares(t, memberIds, value = Number(t.amount) || 0) {
   return out;
 }
 
+// 용돈(개인 지갑) → 공금 지갑 옮기기. kind 는 withdraw 그대로 (DB 변경 없음)
+const isOwnTransfer = (t, personal, poolIds) => t.kind === 'withdraw' && personal.has(t.from_wallet) && poolIds.has(t.wallet_id);
+
 // 사람별: 낸 돈(충전 + 개인 돈 지출) · 쓴 몫 · 들고 있는 공금 · 이미 보낸 돈 · 차액
 //   개인 지갑(personal, 주인 = holder): 충전은 주인 돈이라 정산과 무관, 그 지갑으로 낸 지출은 주인이 개인 돈으로 낸 것
 //   차액 = 낸 돈 - 쓴 몫 - 들고 있는 공금 + 보낸 돈 - 받은 돈  (합은 0 → settleTransfers 로 송금 목록)
@@ -131,6 +134,11 @@ export function poolBalances({ expenses, topups = [], wallets = [], memberIds, t
   const personal = new Map(wallets.filter((w) => w.personal).map((w) => [w.id, w.holder || null]));
   const poolIds = new Set(wallets.filter((w) => !w.personal).map((w) => w.id));
   for (const t of topups) {
+    if (isOwnTransfer(t, personal, poolIds)) {          // 용돈 → 공금: 주인이 공금을 더 낸 것
+      const owner = personal.get(t.from_wallet); const v = topupValue(t);
+      if (owner) { plus(paid, owner, v); plus(part.pool, owner, v); }
+      continue;
+    }
     if (t.kind !== 'charge' || personal.has(t.wallet_id)) continue;
     for (const [id, v] of chargeShares(t, memberIds, topupValue(t))) { plus(paid, id, v); plus(part.pool, id, v); }
   }

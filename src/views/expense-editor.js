@@ -13,7 +13,7 @@ import { getPrefStr, setPrefStr } from '../lib/prefs.js';
 import { color } from '../lib/safe.js';
 import { currencyOptions, unitOf } from '../lib/currency.js';
 import { validParts } from '../lib/settle.js';
-import { buildParts } from '../lib/ledger.js';
+import { buildParts, splitPayment } from '../lib/ledger.js';
 import { changedFields, sameValue } from '../lib/patch.js';
 import { isPool, walletsOf, hasV20 } from '../lib/ledger-data.js';
 
@@ -53,6 +53,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     method: e.method || 'card',
     paidBy: e.paid_by || store.me?.id || ids[0],
     split: new Set(e.split_with?.length ? e.split_with : ids),
+    multi: false, pays: {},   // 여러 지갑으로 낸 경우: source → 금액
     parts: !!oldParts,
     own: Object.fromEntries(oldParts?.own || []),
     loc: { place_id: e.place_id || null, lat: e.lat ?? null, lng: e.lng ?? null, loc_name: e.loc_name || null, touched: false },
@@ -112,16 +113,28 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     const form = $('#exp-form', el);
     const total = () => Number(form.elements.amount.value) || 0;
     const unit = () => unitOf(form.elements.currency.value) ?? form.elements.currency.value;
-    const usingWallet = () => pool && !st.prepaid && st.source !== 'me';
+    const isMulti = () => pool && !st.prepaid && st.multi;
+    const usingWallet = () => pool && !st.prepaid && !st.multi && st.source !== 'me';
+    // 개인 돈이 섞였는지 (결제자 · 수단 칸을 보여줄지)
+    const needsPayer = () => (isMulti() ? Number(st.pays.me) > 0 : !usingWallet());
     // "나만" 판단 기준: 개인 돈이면 결제자, 개인 지갑이면 주인
     const draw = {
       cat: () => setHTML($('#x-cat', el), chips('category', cats.map((c) => [c, c, CAT_ICON[c]]), st.category)),
       src: () => {
         $('#x-src-box', el).classList.toggle('hidden', !pool || st.prepaid);
-        setHTML($('#x-src', el), chips('source', sources, st.source));
-        $('#x-settled-box', el)?.classList.toggle('hidden', usingWallet());
+        setHTML($('#x-src', el), html`${st.multi ? html`<div class="p-2.5 rounded-xl bg-night-950/60 border border-white/10 space-y-1.5">
+            ${sources.map(([v, label]) => html`<div class="flex items-center gap-2">
+              <span class="w-24 text-[11px] truncate text-slate-200">${label}</span>
+              <input data-pay="${v}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.pays[v] ?? ''}">
+              <button type="button" data-rest="${v}" class="btn-ghost !py-1 flex-shrink-0">나머지</button></div>`)}
+            <p id="x-pay-note" class="text-[11px]"></p>
+            <p class="text-[10px] text-slate-500">저장하면 지갑마다 지출이 한 건씩 생겨요. 고칠 때는 각각 고쳐요.</p></div>`
+          : chips('source', sources, st.source)}
+          <button type="button" data-multi class="mt-1.5 text-[11px] text-neon-cyan">${st.multi ? '한 곳에서 냈어요' : '+ 여러 지갑으로 나눠 냈어요'}</button>`);
+        $('#x-settled-box', el)?.classList.toggle('hidden', usingWallet() || isMulti());
+        payNote();
       },
-      payer: () => setHTML($('#x-payer', el), usingWallet() ? html`` : html`<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      payer: () => setHTML($('#x-payer', el), !needsPayer() ? html`` : html`<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <div><span class="label">결제자</span>${chips('paidBy', members.map((m) => [m.id, m.display_name]), st.paidBy)}</div>
         <div><span class="label">수단</span>${chips('method', Object.entries(METHODS), st.method)}</div></div>`),
       share: () => {
@@ -149,6 +162,13 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
         t.textContent = st.loc.lat != null ? st.loc.loc_name || '지정한 위치' : pl ? pl.name : '위치 없음';
       },
     };
+    function payNote() {
+      const n = $('#x-pay-note', el);
+      if (!n) return;
+      const r = splitPayment(total(), Object.entries(st.pays));
+      n.className = `text-[11px] ${r.error ? 'text-amber-300' : 'text-emerald-300'}`;
+      n.textContent = r.error || '결제 금액과 합이 맞아요.';
+    }
     function partsNote() {
       const n = $('#x-parts-note', el);
       if (!n) return;
@@ -180,6 +200,19 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     function setLoc(next) { Object.assign(st.loc, next, { touched: true }); draw.loc(); }
 
     const onClick = (ev) => {
+      if (ev.target.closest('[data-multi]')) {
+        st.multi = !st.multi;
+        if (st.multi && !Object.keys(st.pays).length && st.source) st.pays = { [st.source]: '' };
+        draw.src(); draw.payer(); return;
+      }
+      const rest = ev.target.closest('[data-rest]');
+      if (rest) {
+        const key = rest.dataset.rest;
+        const others = Object.entries(st.pays).reduce((s, [k, v]) => s + (k === key ? 0 : Number(v) || 0), 0);
+        st.pays[key] = Math.max(0, Math.round((total() - others) * 100) / 100) || '';
+        el.querySelector(`[data-pay="${key}"]`).value = st.pays[key];
+        payNote(); draw.payer(); return;
+      }
       const c = ev.target.closest('[data-chip]');
       if (c) {
         const k = c.dataset.chip;
@@ -205,8 +238,13 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
       draw.share();
     };
     const onInput = (ev) => {
-      if (ev.target.dataset.own) { st.own[ev.target.dataset.own] = ev.target.value; partsNote(); }
-      else if (ev.target.name === 'amount' || ev.target.name === 'currency') partsNote();
+      if (ev.target.dataset.pay) {
+        const had = needsPayer();
+        st.pays[ev.target.dataset.pay] = ev.target.value;
+        payNote();
+        if (had !== needsPayer()) draw.payer();
+      } else if (ev.target.dataset.own) { st.own[ev.target.dataset.own] = ev.target.value; partsNote(); }
+      else if (ev.target.name === 'amount' || ev.target.name === 'currency') { partsNote(); payNote(); }
     };
     el.addEventListener('click', onClick);
     el.addEventListener('input', onInput);
@@ -264,32 +302,50 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
       let placeId = st.loc.place_id;
       if (!st.loc.touched && v.place_name !== (e.place_name || '')) placeId = places.find((p) => p.name === v.place_name)?.id || null;
       else if (!st.loc.touched && !placeId) placeId = places.find((p) => p.name === v.place_name)?.id || null;
-      const wallet = usingWallet() ? wallets.find((w) => w.id === st.source) : null;
-      const data = {
+      // 낸 곳: 보통 한 곳. 여러 지갑이면 지갑마다 지출 한 건 (함께 · 개인 금액은 낸 비율대로)
+      let pays = [{ source: usingWallet() ? st.source : 'me', amount }];
+      if (isMulti()) {
+        const r = splitPayment(amount, Object.entries(st.pays), parts ? parts.own : null);
+        if (r.error) { toast(r.error, 'error'); return; }
+        pays = r;
+      }
+      const base = {
         spent_date: v.spent_date, spent_time: v.spent_time, place_name: v.place_name, place_id: placeId,
-        amount, currency: v.currency, category: st.category,
-        // 공금 지갑에서 낸 지출: 낸 사람 없음, 수단은 지갑 종류. 개인 지갑(용돈)은 주인이 낸 것
-        method: wallet ? wallet.kind : st.method, paid_by: wallet ? (wallet.personal ? wallet.holder || null : null) : st.paidBy,
-        ...(pool || e.wallet_id ? { wallet_id: wallet ? wallet.id : null } : {}),
-        note: v.note, split_with,
+        currency: v.currency, category: st.category, note: v.note,
         ...(ready ? { prepaid: st.prepaid, transport_id: st.prepaid ? e.transport_id || null : null } : {}),
-        ...(v20 ? { parts, lat: st.loc.lat, lng: st.loc.lng, loc_name: st.loc.loc_name } : {}),
+        ...(v20 ? { lat: st.loc.lat, lng: st.loc.lng, loc_name: st.loc.loc_name } : {}),
       };
+      const rows = pays.map((p) => {
+        const wallet = p.source !== 'me' ? wallets.find((w) => w.id === p.source) : null;
+        const split = 'split_with' in p && parts ? p.split_with : split_with;
+        const rowParts = isMulti() && parts ? p.parts : parts;
+        return {
+          ...base, amount: p.amount,
+          // 공금 지갑에서 낸 지출: 낸 사람 없음, 수단은 지갑 종류. 개인 지갑(용돈)은 주인이 낸 것
+          method: wallet ? wallet.kind : st.method, paid_by: wallet ? (wallet.personal ? wallet.holder || null : null) : st.paidBy,
+          ...(pool || e.wallet_id ? { wallet_id: wallet ? wallet.id : null } : {}),
+          split_with: split, ...(v20 ? { parts: rowParts } : {}),
+        };
+      });
+      const data = rows[0];
+      let unsettled = false;
       if (v20 && id) {
-        const checked = !wallet && !!form.elements.settled?.checked;
+        const checked = !data.wallet_id && !isMulti() && !!form.elements.settled?.checked;
         // 정산 끝난 항목의 금액 · 몫 · 낸 사람이 바뀌면 다시 확인하게 표시를 풂
-        const moneyChanged = ['amount', 'currency', 'split_with', 'parts', 'paid_by'].some((k) => !sameValue(e[k], data[k]));
-        if (e.settled_at && moneyChanged) { data.settled_at = null; toast('금액이나 몫이 바뀌어 "정산 끝남"을 풀었어요.'); }
+        const moneyChanged = rows.length > 1 || ['amount', 'currency', 'split_with', 'parts', 'paid_by'].some((k) => !sameValue(e[k], data[k]));
+        if (e.settled_at && moneyChanged) { data.settled_at = null; unsettled = true; }
         else if (checked !== !!e.settled_at) data.settled_at = checked ? new Date().toISOString() : null;
       }
-      if (pool && !id && !st.prepaid) setPrefStr(lastKey, st.source);
-      const keptSettled = !(e.settled_at && data.settled_at === null);
+      if (pool && !id && !st.prepaid && !isMulti()) setPrefStr(lastKey, st.source);
       if (id) {
         const patch = changedFields(e, data);
         if (Object.keys(patch).length) store.update('expenses', id, patch);
       } else store.insert('expenses', data);
+      rows.slice(1).forEach((row) => store.insert('expenses', { ...row, ...(ready ? { transport_id: null } : {}) }));
       closeSheet();
-      if (keptSettled) toast(id ? '수정했습니다.' : st.prepaid ? `사전 결제를 적었어요.` : `${money(amount, v.currency)} 지출을 적었어요.`);
+      if (unsettled) toast('금액이나 몫이 바뀌어 "정산 끝남"을 풀었어요.');
+      else if (rows.length > 1) toast(`지갑 ${rows.length}곳으로 나눠 적었어요.`);
+      else toast(id ? '수정했습니다.' : st.prepaid ? '사전 결제를 적었어요.' : `${money(amount, v.currency)} 지출을 적었어요.`);
     });
 
     return () => { offActions(); el.removeEventListener('click', onClick); el.removeEventListener('input', onInput); miniMap?.remove(); miniMap = null; };

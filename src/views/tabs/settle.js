@@ -63,8 +63,8 @@ export function mount(root, store) {
     const base = CURRENCY_MONEY[L]?.base || 1;
     const signed = (v) => html`<b class="font-mono whitespace-nowrap ${v >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v), H)}</b>`;
     const line = (label, v) => (Math.abs(v) >= 1 ? html`<div class="flex justify-between gap-2"><span class="text-slate-400">${label}</span>${signed(v)}</div>` : '');
-    // 공금 지갑이 모자란데 어느 돈으로 메웠는지 안 정한 경우
-    const shortWallets = d.pool && v20 ? d.wallets.filter((w) => !w.personal && !w.cover_wallet && walletLeft(d, w) < -0.5) : [];
+    // 공금 지갑 잔액이 마이너스: 누구 돈으로 냈는지 기록이 빠짐 → 지금은 들고 있는 사람이 낸 것으로 계산됨
+    const shortWallets = d.pool ? d.wallets.filter((w) => !w.personal).map((w) => ({ w, left: walletLeft(d, w) })).filter((x) => x.left < -0.5) : [];
 
     const candidates = d.expenses.filter((e) => !e.wallet_id && e.paid_by && (showAll || e.prepaid || e.settled_at))
       .sort((a, z) => Number(!!a.settled_at) - Number(!!z.settled_at) || String(z.spent_date).localeCompare(String(a.spent_date)));
@@ -75,7 +75,12 @@ export function mount(root, store) {
         <i class="fa-solid fa-triangle-exclamation mr-1"></i>${dayLabel(t.topup_date)} 충전 ${money(t.amount, L)} = ${money(t.home_amount, H)} 은 환율이 이상해서 설정 환율로 계산했어요. 눌러서 고치기</button>`)}
       ${conv.issues.missing.length ? html`<div class="p-2.5 rounded-xl bg-slate-800/70 text-[11px] text-slate-300">원화를 안 적은 충전 ${conv.issues.missing.length}건은 설정 환율로 계산했어요.
         <span class="flex flex-wrap gap-1 mt-1">${conv.issues.missing.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="btn-ghost !py-1">${dayLabel(t.topup_date)} ${money(t.amount, L)}</button>`)}</span></div>` : ''}
-      ${shortWallets.length && d.mode === 'charged' ? html`<p class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-[11px] text-sky-100">${shortWallets.map((w) => w.name).join(' · ')} 잔액이 모자라요. 용돈으로 메웠다면 가계부 ⚙ → 지갑 수정에서 "모자라면 메우는 지갑"을 골라 주세요. 그 환전 환율로 계산해요.</p>` : ''}
+      ${shortWallets.map(({ w, left }) => html`<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/50 text-[11px] text-amber-100 space-y-1.5">
+        <p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${w.name}: ${money(-left, L)} 모자라요</p>
+        <p>지금은 모자란 돈을 ${w.holder ? `${nm(w.holder)}이(가) 낸 것으로` : '모두가 똑같이 낸 것으로'} 계산해요. 실제와 다르면 정산 금액이 틀려요.</p>
+        <button data-action="st-own" data-id="${w.id}" data-amount="${Math.round(-left * 100) / 100}" class="btn-ghost w-full">같은 카드 · 지갑의 용돈분을 썼어요 (옮기기)</button>
+        <button data-action="st-fix" data-id="${w.id}" class="btn-ghost w-full">다른 지갑으로 낸 지출이 있어요 (고치기)</button>
+      </div>`)}
 
       <div class="glass-card p-3 rounded-2xl">
         <div class="flex items-center justify-between mb-1.5">
@@ -197,6 +202,18 @@ export function mount(root, store) {
     }, 100);
   }
 
+  // 이 지갑으로 적은 지출 (최근 것부터). 눌러서 "어디서 냈나"를 바꾸거나 나눠 적음
+  function openWalletExpenses(walletId) {
+    const rows = store.list('expenses').filter((e) => e.wallet_id === walletId)
+      .sort((a, b) => `${b.spent_date} ${b.spent_time || ''}`.localeCompare(`${a.spent_date} ${a.spent_time || ''}`));
+    openSheet(html`<h3 class="text-base font-black text-white mb-1">${store.get('trip_wallets', walletId)?.name || '지갑'} 지출</h3>
+      <p class="text-[11px] text-slate-400 mb-2">실제로 다른 지갑에서 낸 지출을 눌러 "어디서 냈나"를 바꿔 주세요. 한 결제를 나눠 냈으면 [+ 여러 지갑으로 나눠 냈어요]를 쓰세요.</p>
+      ${rows.length ? rows.map((e) => html`<button data-action="pick" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-white/5 text-xs text-left">
+        <span class="truncate text-slate-200">${dayLabel(e.spent_date)} ${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(e.amount, e.currency)}</b></button>`)
+        : html`<p class="text-[11px] text-slate-500">이 지갑으로 적은 지출이 없어요. 인출 · 옮기기 기록을 확인해 주세요.</p>`}`,
+    (el) => delegate(el, { pick: (btn) => openExpenseEditor(store, btn.dataset.id) }));
+  }
+
   function openSentEditor() {
     const d = settleData(store);
     const H = d.budget.home_currency; const rate = Number(d.budget.rate) || 1;
@@ -234,6 +251,8 @@ export function mount(root, store) {
     },
     'st-view': (el) => { view = el.dataset.v; try { sessionStorage.setItem(VIEW_KEY, view); } catch {} update(); },
     'st-copy': () => copyText(transferText(store, settleData(store)), '정산 목록'),
+    'st-own': (el) => openMoveEditor(store, 'transfer', null, { wallet_id: el.dataset.id, amount: Number(el.dataset.amount) }),
+    'st-fix': (el) => openWalletExpenses(el.dataset.id),
     'st-move': (el) => { const t = store.get('budget_topups', el.dataset.id); if (t) openMoveEditor(store, t.kind, t.id); },
     'st-expense': (el) => openExpenseEditor(store, el.dataset.id),
     'st-sent-add': openSentEditor,

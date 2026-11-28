@@ -8,7 +8,7 @@ import { getPrefStr, setPrefStr } from '../../lib/prefs.js';
 import { walletBalances, chargedRate, validParts, isSettled } from '../../lib/settle.js';
 import { chargeRate } from '../../lib/fx-settle.js';
 import { changedFields } from '../../lib/patch.js';
-import { toLocal, kindOf, moneyMode, isPool, walletsOf, hasV20 } from '../../lib/ledger-data.js';
+import { toLocal, kindOf, moneyMode, isPool, walletsOf } from '../../lib/ledger-data.js';
 import { openExpenseEditor } from '../expense-editor.js';
 import { openMoveEditor } from '../move-editor.js';
 import { navigate } from '../../router.js';
@@ -186,6 +186,7 @@ export function mount(root, store) {
           <div class="grid ${hasCard ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pt-1">
             <button data-action="move-charge" class="h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold"><i class="fa-solid fa-plus mr-1"></i>충전 · 환전</button>
             ${hasCard ? html`<button data-action="move-withdraw" class="h-8 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] font-bold"><i class="fa-solid fa-money-bill-transfer mr-1"></i>현금 인출</button>` : ''}
+            ${wallets.some((w) => w.personal && w.holder) && poolW.length ? html`<button data-action="move-transfer" class="${hasCard ? 'col-span-2' : ''} h-8 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[11px] font-bold"><i class="fa-solid fa-right-left mr-1"></i>용돈 → 공금 옮기기</button>` : ''}
           </div>
           ${odd.map((t) => html`<button data-action="move-edit" data-id="${t.id}" class="w-full text-left text-[10px] text-amber-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${dayLabel(t.topup_date)} 충전의 원화 금액을 확인해 주세요 (눌러서 수정)</button>`)}
           ${prepaidLine(d, totalSpent, '')}
@@ -276,7 +277,7 @@ export function mount(root, store) {
   function moveRowHtml(t, d) {
     const L = d.b.local_currency;
     const to = d.walletOf(t.wallet_id); const from = d.walletOf(t.from_wallet);
-    const label = t.kind === 'withdraw' ? `${from?.name || '?'} → ${to?.name || '?'} 인출` : `${to?.name || '공금'} 충전`;
+    const label = t.kind === 'withdraw' ? `${from?.name || '?'} → ${to?.name || '?'} ${from?.personal && !to?.personal ? '옮김' : '인출'}` : `${to?.name || '공금'} 충전`;
     const who = t.kind !== 'charge' ? ''
       : to?.personal ? `${d.memberOf(to.holder)?.display_name || '?'} 개인 돈`
       : t.shares && Object.keys(t.shares).length
@@ -372,6 +373,7 @@ export function mount(root, store) {
     'bd-filter-clear': () => { state.filter = { ...EMPTY_EXPENSE_FILTER }; saveFilter(); update(); },
     'move-charge': () => openMoveEditor(store, 'charge'),
     'move-withdraw': () => openMoveEditor(store, 'withdraw'),
+    'move-transfer': () => openMoveEditor(store, 'transfer'),
     'move-edit': (el) => { const t = store.get('budget_topups', el.dataset.id); if (t) openMoveEditor(store, t.kind, t.id); },
   });
   const onResize = () => { fitHeight(); layout(); };
@@ -623,7 +625,6 @@ function openWalletEditor(store, id) {
   const members = store.activeMembers();
   const used = id && (store.list('expenses').some((e) => e.wallet_id === id)
     || store.list('budget_topups').some((t) => t.wallet_id === id || t.from_wallet === id));
-  const others = walletsOf(store).filter((x) => x.id !== id);
   openSheet(html`
     <h3 class="text-base font-black text-white mb-3">${id ? '지갑 수정' : '지갑 추가'}</h3>
     <form id="wallet-form" class="space-y-2.5">
@@ -637,9 +638,6 @@ function openWalletEditor(store, id) {
       <div><label class="label">${w.personal ? '주인' : '들고 있는 사람 (개인 지갑은 주인)'}</label><select name="holder" class="input">
         ${w.personal ? '' : html`<option value="">정하지 않음 (모두 같이)</option>`}
         ${members.map((m) => html`<option value="${m.id}" ${m.id === w.holder ? 'selected' : ''}>${m.display_name}</option>`)}</select></div>
-      ${hasV20(store) && !w.personal && others.length ? html`<div><label class="label">모자라면 메우는 지갑 (선택)</label><select name="cover_wallet" class="input">
-        <option value="">없음</option>${others.map((x) => html`<option value="${x.id}" ${x.id === w.cover_wallet ? 'selected' : ''}>${x.name}${x.personal ? ' (개인)' : ''}</option>`)}</select>
-        <p class="text-[10px] text-slate-500 mt-1">미리 환전한 용돈에서 먼저 썼다면 골라 두세요. 원화 정산 때 그 환전 환율로 계산해요.</p></div>` : ''}
       <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
       ${id ? html`<button type="button" data-action="delete" ${used ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold disabled:opacity-40">삭제</button>
         ${used ? html`<p class="text-[10px] text-slate-500">이 지갑을 쓴 기록이 있어서 지울 수 없어요.</p>` : ''}` : ''}
@@ -658,9 +656,8 @@ function openWalletEditor(store, id) {
       const personal = v.personal === '1';
       if (personal && !data.holder) { toast('개인 지갑은 주인을 골라 주세요.', 'error'); return; }
       const kind = v.kind === 'cash' ? 'cash' : 'card';
-      const cover = hasV20(store) ? { cover_wallet: personal ? null : v.cover_wallet || null } : {};
       if (id) {
-        const patch = changedFields(w, { ...data, personal, kind, ...cover });
+        const patch = changedFields(w, { ...data, personal, kind });
         if (Object.keys(patch).length) store.update('trip_wallets', id, patch);
         // 지갑으로 낸 지출의 결제 수단 · 낸 사람도 새 기준에 맞춤
         for (const x of store.list('expenses').filter((e) => e.wallet_id === id)) {
@@ -668,7 +665,7 @@ function openWalletEditor(store, id) {
           if (Object.keys(fix).length) store.update('expenses', x.id, fix);
         }
       } else {
-        store.insert('trip_wallets', { ...data, kind, sort_order: (personal ? 100 : 0) + (kind === 'cash' ? 10 : 0), ...(personal ? { personal: true } : {}), ...(cover.cover_wallet ? cover : {}) });
+        store.insert('trip_wallets', { ...data, kind, sort_order: (personal ? 100 : 0) + (kind === 'cash' ? 10 : 0), ...(personal ? { personal: true } : {}) });
       }
       openBudgetSettings(store);
     });

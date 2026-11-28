@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { changedFields } from '../src/lib/patch.js';
 import { poolBalances, owedOf, settleTransfers } from '../src/lib/settle.js';
 import { chargeRate, walletRates, homeConverters } from '../src/lib/fx-settle.js';
-import { findFee, buildParts, tripReport, spendingPins, FEE_NAME } from '../src/lib/ledger.js';
+import { findFee, buildParts, tripReport, spendingPins, FEE_NAME, splitPayment } from '../src/lib/ledger.js';
 
 const M = ['a', 'b'];
 const amt = (e) => Number(e.amount);
@@ -45,37 +45,63 @@ test('정산 내역: 합 = 차액, 공금 개인 사용 · 사전 결제 · 정�
   assert.equal(b.sent, 500);
 });
 
-test('환전 환율: 입력 실수 · 미입력 · 인출 · 모자란 만큼 메우는 지갑', () => {
+test('환전 환율: 입력 실수 · 미입력 · 인출 · 용돈 → 공금 옮기기', () => {
   assert.equal(chargeRate({ amount: 30000, home_amount: 870 }, 8.7).status, 'odd');
   assert.equal(chargeRate({ amount: 30000 }, 8.7).status, 'missing');
   assert.equal(chargeRate({ amount: 10000, home_amount: 90000 }, 8.7).rate, 9);
-  const wallets = [{ id: 'card', cover_wallet: 'mine' }, { id: 'cash' }, { id: 'mine', personal: true, holder: 'a' }];
+  const wallets = [{ id: 'card' }, { id: 'cash' }, { id: 'mine', personal: true, holder: 'a' }];
   const topups = [
     { kind: 'charge', wallet_id: 'card', amount: 10000, home_amount: 90000 },
-    { kind: 'withdraw', from_wallet: 'card', wallet_id: 'cash', amount: 4000 },
     { kind: 'charge', wallet_id: 'mine', amount: 10000, home_amount: 100000 },
+    { kind: 'withdraw', from_wallet: 'mine', wallet_id: 'card', amount: 2000 },
+    { kind: 'withdraw', from_wallet: 'card', wallet_id: 'cash', amount: 4000 },
   ];
-  const expenses = [{ wallet_id: 'card', amount: 8000 }];
-  const r = walletRates({ wallets, topups, expenses, localOf: amt, fallback: 8.7 });
+  const r = walletRates({ wallets, topups, fallback: 8.7 });
   near(r.get('card'), (90000 + 2000 * 10) / 12000);
   near(r.get('cash'), r.get('card'));
 });
 
-test('원화 정산도 합은 0, 모자란 공금은 메운 환율로 들고 있는 사람에게', () => {
-  const wallets = [{ id: 'card', holder: 'a', cover_wallet: 'mine' }, { id: 'cash', holder: 'b' }, { id: 'mine', personal: true, holder: 'a' }];
-  const topups = [
-    { kind: 'charge', wallet_id: 'card', amount: 10000, home_amount: 90000 },
-    { kind: 'withdraw', from_wallet: 'card', wallet_id: 'cash', amount: 4000 },
-    { kind: 'charge', wallet_id: 'mine', amount: 10000, home_amount: 100000 },
+// 공금 10000엔(반씩) + 모자란 8000엔을 a 용돈 3000 · b 용돈 5000 으로 씀 → 두 가지 기록 방식이 같아야 함
+test('용돈으로 메운 공금: 실제 낸 지갑으로 적기 = 용돈 → 공금 옮기기 (원화 같은 환율)', () => {
+  const wallets = [{ id: 'pool', holder: 'a' }, { id: 'ja', personal: true, holder: 'a' }, { id: 'hb', personal: true, holder: 'b' }];
+  const budget = { rate: 9.2, local_currency: 'JPY', home_currency: 'KRW' };
+  const charges = [
+    { kind: 'charge', wallet_id: 'pool', amount: 10000, home_amount: 90000 },
+    { kind: 'charge', wallet_id: 'ja', amount: 10000, home_amount: 90000 },
+    { kind: 'charge', wallet_id: 'hb', amount: 10000, home_amount: 90000 },
   ];
-  const expenses = [{ wallet_id: 'card', amount: 8000 }, { wallet_id: 'cash', amount: 1000 }, { paid_by: 'b', amount: 50000, currency: 'KRW' }];
-  const budget = { rate: 8.7, local_currency: 'JPY', home_currency: 'KRW' };
-  const localOf = (e) => (e.currency === 'KRW' ? e.amount / 8.7 : e.amount);
-  const c = homeConverters({ budget, wallets, topups, expenses, localOf });
-  const r = poolBalances({ expenses, topups, wallets, memberIds: M, toAmount: c.toAmount, topupValue: c.topupValue });
-  near(sum(r, (x) => x.net), 0);
-  near(r.find((x) => x.id === 'a').held, -2000 * 10);   // 카드 -2000엔은 용돈 환율 10원
-  assert.equal(settleTransfers(r, 'KRW').length, 1);
+  const net = (topups, expenses) => {
+    const c = homeConverters({ budget, wallets, topups, localOf: amt });
+    const r = poolBalances({ expenses, topups, wallets, memberIds: M, toAmount: c.toAmount, topupValue: c.topupValue });
+    near(sum(r, (x) => x.net), 0);
+    return r.find((x) => x.id === 'a').net;
+  };
+  const direct = net(charges, [{ wallet_id: 'pool', amount: 10000 }, { wallet_id: 'ja', amount: 3000 }, { wallet_id: 'hb', amount: 5000 }]);
+  const moved = net([...charges, { kind: 'withdraw', from_wallet: 'ja', wallet_id: 'pool', amount: 3000 }, { kind: 'withdraw', from_wallet: 'hb', wallet_id: 'pool', amount: 5000 }],
+    [{ wallet_id: 'pool', amount: 18000 }]);
+  near(direct, -1000 * 9);
+  near(moved, direct);
+});
+
+test('여러 지갑으로 낸 결제: 행 합 · 사람별 합이 정확히 맞음', () => {
+  assert.ok(splitPayment(100, [['x', 60]]).error);
+  assert.deepEqual(splitPayment(100, [['x', 60], ['y', 40], ['z', '']]), [{ source: 'x', amount: 60 }, { source: 'y', amount: 40 }]);
+  for (const [total, pays, own] of [
+    [10000, [3333, 3333, 3334], { a: 3001, b: 1999 }],
+    [101, [50, 51], { a: 100, b: 1 }],
+    [10.5, [3.5, 7], { a: 1.25 }],
+  ]) {
+    const rows = splitPayment(total, pays.map((v, i) => [`w${i}`, v]), own);
+    const got = { a: 0, b: 0 };
+    for (const r of rows) {
+      if (r.parts) {
+        near(r.parts.shared + Object.values(r.parts.own).reduce((s, v) => s + v, 0), r.amount);
+        assert.ok(r.parts.shared >= 0);
+        for (const [id, v] of Object.entries(r.parts.own)) got[id] += v;
+      } else if (r.split_with) got[r.split_with[0]] += r.amount;
+    }
+    near(got.a, own.a || 0); near(got.b, own.b || 0);
+  }
 });
 
 test('수수료 찾기 · 결산 · 지도 핀', () => {
