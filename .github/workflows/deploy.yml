@@ -8,6 +8,10 @@ on:
       - 'supabase/**'
       - '**.md'
   workflow_dispatch:
+  # APK 를 새로 올리면 다시 배포 → version.json 의 최신 앱 기능 버전 갱신
+  workflow_run:
+    workflows: [Android APK]
+    types: [completed]
 
 permissions:
   contents: read
@@ -15,11 +19,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # APK 빌드가 실패해서 건너뛰는 실행은 진행 중인 배포를 취소하지 않게 따로 묶음
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && 'pages-skip' || 'pages' }}
   cancel-in-progress: true
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,13 +54,24 @@ jobs:
           # 업데이트 플러그인(capgo 8)은 SHA-256 체크섬이 없으면 다운로드를 거절함
           SUM=$(sha256sum "dist/app/bundle-${VITE_APP_BUNDLE}.zip" | cut -d' ' -f1)
           MIN=$(node -p "require('./app-version.json').min_native_api")
-          # 최신 앱 기능 버전: 앱 코드(TravelPlugin.NATIVE_API)에서 읽음 → 옛 앱에 "새 앱 버전이 있어요"
-          LATEST=$(grep -oE 'NATIVE_API = [0-9]+' android/app/src/main/java/io/github/maruid/travel/TravelPlugin.java | grep -oE '[0-9]+$' || echo "$MIN")
+          # 최신 앱 기능 버전: 실제로 받을 수 있는 APK(최신 릴리스 태그)의 TravelPlugin.NATIVE_API → 옛 앱에 "새 앱 버전이 있어요"
+          # 지금 코드의 번호를 쓰면 APK 를 만들기 전에도 새 앱이 있다고 알리게 됨. 확인하지 못하면 null (안내 안 함)
+          LATEST=null
+          APP_JAVA=android/app/src/main/java/io/github/maruid/travel/TravelPlugin.java
+          if TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" -q .tag_name) &&
+             SRC=$(gh api "repos/${GITHUB_REPOSITORY}/contents/${APP_JAVA}?ref=${TAG}" -H 'Accept: application/vnd.github.raw+json'); then
+            N=$(echo "$SRC" | grep -oE 'NATIVE_API = [0-9]+' | grep -oE '[0-9]+$' || true)
+            LATEST=${N:-null}
+            echo "최신 APK ${TAG}: 앱 기능 ${LATEST}"
+          else
+            echo "::warning::최신 APK 의 앱 기능 버전을 확인하지 못했어요."
+          fi
           cat > dist/app/version.json <<JSON
           {"version":"${VITE_APP_BUNDLE}","url":"${PAGES}/app/bundle-${VITE_APP_BUNDLE}.zip","checksum":"${SUM}","min_native_api":${MIN},"latest_native_api":${LATEST},"apk":"https://github.com/${{ github.repository }}/releases/latest/download/travel.apk"}
           JSON
           cat dist/app/version.json
         env:
+          GH_TOKEN: ${{ github.token }}
           VITE_BASE: /
           VITE_APP: '1'
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

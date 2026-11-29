@@ -745,8 +745,8 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 - 웹은 그대로, 앱일 때만(`isApp()`) 달라짐: 크롬 탭 로그인·계정 연결, 화면 묶음 자동 업데이트(Pages `app/version.json`), 앱 업데이트 안내, 안드로이드 공유 창, 지도 저장(`map-cache.js`), 설치 안내 띠 숨김, 처음 실행 안내(앱은 "새 기기" → Google 로그인 / 기기 코드 / 초대 링크 붙여넣기), 홈 [초대 링크로 참여].
 - 앱 안 주소는 `https://localhost/` 이므로 **남에게 보내는 링크는 `APP_URL` = 웹 주소**(앱 빌드에서만).
 - 여백은 CSS 변수 `--sat`/`--sab` (앱: Capacitor 의 `--safe-area-inset-*`, 웹: `env()`). 새 화면도 `env(safe-area-inset-*)` 대신 이 변수를 씀.
-- 앱 업데이트 안내(`src/lib/app-update.js` `appUpdateState`): `version.json` 의 `min_native_api` · `latest_native_api`(배포 때 `NATIVE_API` 에서 읽음) ↔ 깔린 앱 기능 버전 → required(띠 매번) / available(띠 버전마다 한 번 + 설정) / latest. 설정 → 앱에 "앱 1.0.1 · 기능 1"(App.getInfo) 표시. 기기 키 `app:updateInfo`, `app:updateNoticed`.
-- 앱 기능 버전: `TravelPlugin.NATIVE_API`(지금 **3**: info · keepAwake · getShared(공유 받기)) ↔ `app-version.json` `min_native_api`(1). 웹은 `nativeApiLevel()` 로 확인해 없는 기능은 숨김. 꼭 필요한 새 기능만 min 을 올리고 새 APK 먼저.
+- 앱 업데이트 안내(`src/lib/app-update.js` `appUpdateState`): `version.json` 의 `min_native_api` · `latest_native_api`(배포 때 최신 APK 릴리스 태그의 `NATIVE_API` 에서 읽음. APK 빌드가 끝나면 `workflow_run` 으로 웹을 다시 배포) ↔ 깔린 앱 기능 버전 → required(띠 매번) / available(띠 버전마다 한 번 + 설정) / latest. 설정 → 앱에 "앱 1.0.1 · 기능 1"(App.getInfo) 표시. 기기 키 `app:updateInfo`, `app:updateNoticed`.
+- 앱 기능 버전: `TravelPlugin.NATIVE_API`(지금 **5**: info · keepAwake · getShared(공유 받기) · saveImage · saveFile) ↔ `app-version.json` `min_native_api`(1). 웹은 `nativeApiLevel()` 로 확인해 없는 기능은 숨김. 꼭 필요한 새 기능만 min 을 올리고 새 APK 먼저.
 - **2단계 (2026-11-14)**: 웹(안드로이드 크롬) 초대 · 보기 전용 화면에 [앱에서 열기](Chrome intent, 앱 없으면 그 화면에 남음) → 앱 딥링크 `io.github.maruid.travel://join/…` · `view/…`. 설정 → 앱 → 화면 켜두기(`app:keepAwake`). 앱 지도 저장 5,000장 · 주변 약 3km(`planTiles` 옵션, 웹은 1,500장 · 2km).
 - **뒤로가기**: `@capacitor/app` 은 웹 기록이 없으면 뒤로가기를 무시함(앱이 꺼지지 않음) → `backButton` 을 받아 `back-nav.js` `appBack` 이 처리: 열린 창 → 다른 화면 → 홈 2초 안 두 번이면 `App.exitApp()`.
 - **시트 닫고 이동 주의**: `closeSheet()` 뒤에 `navigate()` 하면 시트 기록을 지우는 `history.back()` 이 이동을 되돌림 → 시트에서 다른 화면으로 갈 때는 `navigate()` 만 부름(이동하면서 시트가 닫힘). 기기 추가 코드 입력·로그아웃에 있던 같은 문제도 고침.
