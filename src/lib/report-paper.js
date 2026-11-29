@@ -6,20 +6,20 @@ import { WIDTH, text, box, font, renderBlocks } from './report-canvas.js';
 import { MAX_COLUMNS } from './report-model.js';
 import { color } from './safe.js';
 
-const SIDE = 32;
-const INNER = WIDTH - SIDE * 2;
+export const SIDE = 32;
+export const INNER = WIDTH - SIDE * 2;
 const GAP = 20;
 
 // 화면(결산 탭)과 같은 값을 읽음
-function palette() {
+export function palette() {
   const css = getComputedStyle(document.documentElement);
   const get = (name) => css.getPropertyValue(`--color-report-${name}`).trim();
   return new Proxy({}, { get: (_, key) => get(String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)) });
 }
-const measure = (ctx, str, size, weight) => { ctx.font = font(size, weight); return ctx.measureText(str).width; };
+export const measure = (ctx, str, size, weight) => { ctx.font = font(size, weight); return ctx.measureText(str).width; };
 
 // 조각들을 sep 로 이어서 폭에 맞게 여러 줄로
-function wrapParts(parts, sep, size, weight, width) {
+export function wrapParts(parts, sep, size, weight, width) {
   const ctx = document.createElement('canvas').getContext('2d');
   const lines = [];
   for (const p of parts) {
@@ -30,7 +30,7 @@ function wrapParts(parts, sep, size, weight, width) {
   return lines;
 }
 
-const header = (m, P) => {
+export const header = (m, P) => {
   const title = wrapParts(m.header.title.split(' '), ' ', 28, 900, INNER);
   if (title.length > 2) title.splice(1, title.length, title.slice(1).join(' '));     // 두 줄까지, 남으면 …
   const lines = wrapParts(m.header.sub, ' · ', 12, 500, INNER);
@@ -53,7 +53,7 @@ const hero = (m, P) => ({ h: 92 + GAP, draw(ctx, y) {
   text(ctx, m.hero.note, SIDE, y + 82, { size: 11, color: P.sub, max: INNER });
 } });
 
-const kpis = (m, P) => ({ h: 72 + GAP, draw(ctx, y) {
+export const kpis = (m, P) => ({ h: 72 + GAP, draw(ctx, y) {
   const w = (INNER - 16) / 3;
   m.kpis.forEach((k, i) => {
     const x = SIDE + i * (w + 8);
@@ -64,7 +64,7 @@ const kpis = (m, P) => ({ h: 72 + GAP, draw(ctx, y) {
   });
 } });
 
-const heading = (s, P) => ({ h: 28 + 14, draw(ctx, y) {
+export const heading = (s, P) => ({ h: 28 + 14, draw(ctx, y) {
   const w = text(ctx, s.no, SIDE, y + 11, { size: 13, weight: 900, color: P.accent });
   text(ctx, s.title, SIDE + w + 10, y + 11, { size: 15, weight: 900, color: P.ink, max: INNER - w - 10 });
   ctx.fillStyle = P.ink; ctx.fillRect(SIDE, y + 26, INNER, 2);
@@ -196,5 +196,5 @@ export function paperBlocks(model, P) {
 
 export function renderPaper(model) {
   const P = palette();
-  return renderBlocks(paperBlocks(model, P), { background: P.paper, pad: 0 });
+  return renderBlocks(paperBlocks(model, P), { background: P.paper });
 }

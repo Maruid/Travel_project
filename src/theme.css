@@ -3,7 +3,7 @@
    - 테마를 추가할 때는 같은 이름의 값만 덮어씀: :root[data-theme="이름"] { --color-page: …; }
      항상 어두운 곳(사진 크게 보기, data-surface="dark")은 밝은 테마에서도 어두운 값을 다시 지정해야 함
    - 여기에서 관리하지 않는 색: 멤버 · 카테고리 · 가이드 카드처럼 데이터를 구분하는 색, 지도 위 핀 · 동선(components/map.js 등),
-     지도 이미지(lib/report-canvas.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
+     지도 이미지의 지도 위 표시(lib/report-map.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
 @theme static {
   /* 바탕 */
   --color-page: #060911;  /* 화면 바탕 */

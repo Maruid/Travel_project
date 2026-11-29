@@ -152,8 +152,9 @@ export function draggablePin(map, latlng, onMove) {
 }
 
 // 이미지로 저장할 지도 배경: 화면 밖에 그린 뒤 캔버스로 복사
-//  view: { lat, lng, zoom(MapLibre 기준) }. → { canvas, partial } 또는 null (시간 초과 · WebGL 불가 · 지도 못 받음)
-export function snapshotMap(view, width, height, { pixelRatio = 2, timeout = 15000, style = MAP_STYLE } = {}) {
+//  view: { lat, lng, zoom(MapLibre 기준) }. → { canvas, partial, extra } 또는 null (시간 초과 · WebGL 불가 · 지도 못 받음)
+//  collect(gl): 지도를 지우기 전에 읽어 갈 것 (역 이름 등) → extra
+export function snapshotMap(view, width, height, { pixelRatio = 2, timeout = 15000, style = MAP_STYLE, collect = null } = {}) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.setAttribute('aria-hidden', 'true');
@@ -171,7 +172,9 @@ export function snapshotMap(view, width, height, { pixelRatio = 2, timeout = 150
           const canvas = document.createElement('canvas');
           canvas.width = width * pixelRatio; canvas.height = height * pixelRatio;
           canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
-          out = { canvas, partial };
+          let extra = null;
+          try { extra = collect?.(gl) ?? null; } catch { /* 없이 그림 */ }
+          out = { canvas, partial, extra };
         } catch { out = null; }
       }
       try { gl?.remove(); } catch { /* 무시 */ }
@@ -180,7 +183,7 @@ export function snapshotMap(view, width, height, { pixelRatio = 2, timeout = 150
     };
     try {
       gl = new GlMap({
-        container: el, style: useAppMapCache() ? toCacheUrl(style) || style : style, center: [view.lng, view.lat], zoom: view.zoom,
+        container: el, style: useAppMapCache() ? (typeof style === 'string' && toCacheUrl(style)) || style : style, center: [view.lng, view.lat], zoom: view.zoom,
         interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio,
         canvasContextAttributes: { preserveDrawingBuffer: true }, transformRequest: mapTransformRequest,
       });

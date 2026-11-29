@@ -1,14 +1,10 @@
 // =====================================================================
-// 지도 이미지 배치 (순수 함수): 범위 맞추기 · 원 묶기 · 확대 지도 나누기
+// 지도 이미지 배치 (순수 함수): 범위 맞추기 · 원 묶기 · 먼 곳 나누기
 //  좌표는 MapLibre 기준 (확대 0 = 512px). 화면 좌표는 지도 칸 왼쪽 위가 (0, 0)
-//  규칙: 모든 위치는 원 여백까지 칸 안에 들어오고, 번호는 어느 한 칸에 반드시 나옴
+//  규칙: 먼 곳은 본 지도에서 빼고 작은 지도(전체 범위)에 보여줌. 번호는 어느 한쪽에 반드시 나옴
 // =====================================================================
 const TILE = 512;
 export const MAX_ZOOM = 17;
-export const MAX_PANELS = 6;     // 전체 + 확대 5
-const LINK = 46;                 // 이 거리(px) 안이면 겹치는 지역
-const GAIN = 1.2;                // 이만큼 더 확대할 수 있어야 확대 칸을 만듦
-const LETTERS = 'ABCDEFGH';
 
 export function worldPx(lat, lng, zoom) {
   const s = TILE * 2 ** zoom;
@@ -35,22 +31,6 @@ export function fitView(pins, width, height, pad = 48) {
 export function toScreen(p, view, width, height) {
   const a = worldPx(p.lat, p.lng, view.zoom); const c = worldPx(view.lat, view.lng, view.zoom);
   return { x: a.x - c.x + width / 2, y: a.y - c.y + height / 2 };
-}
-
-// 서로 가까운 것끼리 이어진 덩어리
-function components(items, link) {
-  const left = new Set(items); const out = [];
-  for (const first of items) {
-    if (!left.delete(first)) continue;
-    const group = [first];
-    for (let i = 0; i < group.length; i++) {
-      for (const q of left) {
-        if (Math.hypot(group[i].x - q.x, group[i].y - q.y) <= link) { left.delete(q); group.push(q); }
-      }
-    }
-    out.push(group);
-  }
-  return out;
 }
 
 // 원 안의 번호: 한 줄에 3개 (아주 많으면 6개)
@@ -105,51 +85,35 @@ export function mergeMarkers(items, radius = 34, size = null) {
   return out;
 }
 
-const itemsAt = (pins, view, width, height) => pins.map((pin) => ({ pin, ...toScreen(pin, view, width, height) }));
-// 더 확대하면 풀리는 겹친 지역들
-const denseIn = (items, zoom, width, height) => components(items, LINK)
-  .filter((g) => g.length > 1 && fitView(g.map((x) => x.pin), width, height).zoom >= zoom + GAIN)
-  .sort((a, b) => b.length - a.length);
+const FAR_GAIN = 1.6;      // 빼면 이만큼 더 확대되는 곳이 "먼 곳"
+const FAR_MAX = 4;
+const FAR_MIN_KM = 1.5;    // 걸어 다닐 만한 거리는 확대가 커져도 본 지도에 둠
+const KM_PER_DEG = 111.2;
 
-// 한 지역을 확대했더니 다시 상자만 남으면(원이 하나도 없으면) 그 칸은 건너뛰고 안쪽 지역들을 바로 씀
-function splitArea(pins, width, height) {
-  const view = fitView(pins, width, height);
-  const inner = denseIn(itemsAt(pins, view, width, height), view.zoom, width, height);
-  if (inner.length < 2 || inner.reduce((s, g) => s + g.length, 0) < pins.length) return [pins];
-  return inner.flatMap((g) => splitArea(g.map((x) => x.pin), width, height));
-}
-
-// pins: spendingPins 결과(금액 큰 순) → { pins(번호 · area 붙음), panels: [{ letter, view, markers, boxes }] }
-//  boxes: 아래 확대 칸으로 넘긴 지역 (점선 상자, letters: 이어지는 칸들). markers: 이 칸에서 번호를 보여주는 원
-export function planPanels(input, width, height) {
-  const pins = input.map((p, i) => ({ ...p, no: i + 1, area: null }));
-  const panels = [];
-  if (!pins.length) return { pins, panels };
-  const queue = [{ letter: null, pins }];
-  let used = 1;
-  while (queue.length) {
-    const cur = queue.shift();
-    const view = fitView(cur.pins, width, height);
-    const items = itemsAt(cur.pins, view, width, height);
-    const boxes = []; const moved = new Set();
-    for (const g of denseIn(items, view.zoom, width, height)) {
-      if (used >= MAX_PANELS) break;
-      let areas = splitArea(g.map((x) => x.pin), width, height);
-      if (used + areas.length > MAX_PANELS) areas = [g.map((x) => x.pin)];
-      const letters = areas.map((area) => {
-        const letter = LETTERS[used - 1];
-        used++;
-        queue.push({ letter, pins: area });
-        return letter;
-      });
-      g.forEach((x) => moved.add(x.pin));
-      const xs = g.map((x) => x.x); const ys = g.map((x) => x.y);
-      boxes.push({ letters, count: g.length, x: Math.min(...xs) - 18, y: Math.min(...ys) - 18,
-        w: Math.max(...xs) - Math.min(...xs) + 36, h: Math.max(...ys) - Math.min(...ys) + 36 });
+// 몇 곳만 멀리 떨어져 있으면(공항 등) 본 지도는 몰린 곳에 맞춤 → { core, far }
+export function splitFar(points, width, height, pad = 48) {
+  let core = [...points]; const far = [];
+  const mid = (k) => { const v = points.map((p) => p[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const center = { lat: mid('lat'), lng: mid('lng') };
+  const dist = (p) => Math.hypot(p.lat - center.lat, (p.lng - center.lng) * Math.cos((center.lat * Math.PI) / 180));
+  // 남는 곳들에서 뺄 곳까지가 충분히 멀어야 함 (남는 곳들이 퍼진 크기 이상)
+  const gapKm = (a, b) => KM_PER_DEG * Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos((center.lat * Math.PI) / 180));
+  const apart = (out, rest) => {
+    const span = Math.max(0, ...rest.flatMap((a) => rest.map((b) => gapKm(a, b))));
+    return out.every((p) => rest.every((q) => gapKm(p, q) >= Math.max(FAR_MIN_KM, span)));
+  };
+  while (core.length > 2) {
+    const zoom = fitView(core, width, height, pad).zoom;
+    const order = [...core].sort((a, b) => dist(b) - dist(a));
+    const room = Math.min(FAR_MAX - far.length, core.length - 2);
+    let take = 0;
+    for (let k = 1; k <= room; k++) {
+      const rest = order.slice(k);
+      if (fitView(rest, width, height, pad).zoom >= zoom + FAR_GAIN && apart(order.slice(0, k), rest)) { take = k; break; }
     }
-    const markers = mergeMarkers(items.filter((x) => !moved.has(x.pin)), 34, { width, height });
-    for (const m of markers) for (const p of m.pins) p.area = cur.letter;
-    panels.push({ letter: cur.letter, view, boxes, markers, count: cur.pins.length });
+    if (!take) break;
+    far.push(...order.slice(0, take));
+    core = core.filter((p) => !far.includes(p));
   }
-  return { pins, panels };
+  return { core, far };
 }
