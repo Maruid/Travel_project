@@ -40,17 +40,29 @@ export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng
 }
 
 // primaryType / types → 앱 카테고리 종류
+//  1) 대표 분류(primaryType)를 먼저 봄. 마트의 types 에는 food · bakery 같은 것이 같이 붙어 있어서
+//  2) 대표 분류로 모르면 types: 마트 · 편의점 · 백화점을 카페 · 식당보다 먼저
+//  3) 넓은 분류 food 는 다른 것이 없을 때만
+const LODGING = /^(lodging|hotel|hostel|motel|resort_hotel|bed_and_breakfast|guest_house|inn|japanese_inn|campground)$/;
+const TRANSIT = /(train|subway|transit|bus|light_rail|ferry)_station$|^airport$|^bus_stop$/;
+const CAFE = /^(cafe|coffee_shop|tea_house|bakery|dessert_shop|ice_cream_shop|confectionery|chocolate_shop|juice_shop|cat_cafe|dog_cafe)$/;
+const BAR = /^(bar|pub|wine_bar|cocktail_bar|night_club|izakaya_restaurant|japanese_izakaya_restaurant|bar_and_grill|beer_hall|lounge_bar|sports_bar|hookah_bar)$/;
+const EATERY = /restaurant$|^(meal_takeaway|meal_delivery|food_court|diner|deli|sandwich_shop)$/;
+const MART = /^(supermarket|grocery_store|discount_supermarket|asian_grocery_store|hypermarket|warehouse_store|convenience_store|department_store|shopping_mall|drugstore)$/;
+const SHOP = /(store|shop|market|mall)$/;
+const SPOT = /^(tourist_attraction|museum|park|national_park|amusement_park|zoo|aquarium|art_gallery|historical_landmark|historical_place|monument|place_of_worship|shinto_shrine|buddhist_temple|church|castle|observation_deck|garden|botanical_garden|beach|hiking_area|scenic_spot|cultural_landmark|plaza|landmark)$/;
+const GENERIC = ['food', 'store', 'point_of_interest', 'establishment'];
+
 export function kindOf(primary?: string, types: string[] = []): string | null {
+  const match = (list: string[], rules: [RegExp, string][]) => rules.find(([re]) => list.some((t) => re.test(t)))?.[1] ?? null;
+  if (primary && !GENERIC.includes(primary)) {
+    const k = match([primary], [[LODGING, 'lodging'], [TRANSIT, 'transit'], [MART, 'shop'], [CAFE, 'cafe'], [BAR, 'bar'], [EATERY, 'food'], [SHOP, 'shop'], [SPOT, 'spot']]);
+    if (k) return k;
+  }
   const all = [primary, ...types].filter(Boolean) as string[];
-  const has = (re: RegExp) => all.some((t) => re.test(t));
-  if (has(/^(lodging|hotel|hostel|motel|resort_hotel|bed_and_breakfast|guest_house|inn|japanese_inn|campground)$/)) return 'lodging';
-  if (has(/(train|subway|transit|bus|light_rail|ferry)_station$|^airport$|^bus_stop$/)) return 'transit';
-  if (has(/^(cafe|coffee_shop|tea_house|bakery|dessert_shop|ice_cream_shop|confectionery|chocolate_shop|juice_shop|cat_cafe|dog_cafe)$/)) return 'cafe';
-  if (has(/^(bar|pub|wine_bar|cocktail_bar|night_club|izakaya_restaurant|bar_and_grill|beer_hall|lounge_bar|sports_bar|hookah_bar)$/)) return 'bar';
-  if (has(/restaurant$|^(food|meal_takeaway|meal_delivery|food_court|diner|deli|sandwich_shop)$/)) return 'food';
-  if (has(/(store|shop|market|mall)$|^(department_store|supermarket|convenience_store)$/)) return 'shop';
-  if (has(/^(tourist_attraction|museum|park|national_park|amusement_park|zoo|aquarium|art_gallery|historical_landmark|historical_place|monument|place_of_worship|shinto_shrine|buddhist_temple|church|castle|observation_deck|garden|botanical_garden|beach|hiking_area|scenic_spot|cultural_landmark|plaza|landmark)$/)) return 'spot';
-  return null;
+  const specific = all.filter((t) => !GENERIC.includes(t));
+  return match(specific, [[LODGING, 'lodging'], [TRANSIT, 'transit'], [MART, 'shop'], [CAFE, 'cafe'], [BAR, 'bar'], [EATERY, 'food'], [SHOP, 'shop'], [SPOT, 'spot']])
+    ?? (all.includes('food') ? 'food' : all.includes('store') ? 'shop' : null);
 }
 
 // periods → 요일별 영업 여부. 24시간 영업은 close 없는 period 하나로 옴
