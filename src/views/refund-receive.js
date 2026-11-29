@@ -71,7 +71,7 @@ export function openRefundReceive(store, ids = []) {
     }
     function drawChips() {
       setHTML($('#r-cur', el), html`${curs.map((c) => html`<button type="button" data-cur="${c}" class="${chipCls(c === st.cur)}">${c}</button>`)}`);
-      setHTML($('#r-to', el), html`${members.map((m) => html`<button type="button" data-to="${m.id}" class="${chipCls(m.id === st.to)}" style="${m.id === st.to ? '' : `color:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}`);
+      setHTML($('#r-to', el), html`${members.map((m) => html`<button type="button" data-to="${m.id}" class="${chipCls(m.id === st.to)}" ${m.id === st.to ? '' : 'data-ink'} style="${m.id === st.to ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}`);
     }
     function note() {
       const n = $('#r-note', el);
@@ -140,7 +140,7 @@ export function openRefundAssign(store) {
       setHTML($('#ra-list', el), html`${pending().map((e) => html`<div class="py-2 border-t border-line/5 text-[11px] space-y-1.5">
         <div class="flex justify-between gap-2"><span class="min-w-0 truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}</span>
           <span class="font-mono whitespace-nowrap text-muted">예상 ${money(expectedRefund(e), e.currency)}</span></div>
-        <div class="flex flex-wrap gap-1.5">${members.map((m) => html`<button type="button" data-action="ra-pick" data-id="${e.id}" data-to="${m.id}" class="${chipCls(m.id === e.refund_to)}" style="${m.id === e.refund_to ? '' : `color:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}</div></div>`)}`);
+        <div class="flex flex-wrap gap-1.5">${members.map((m) => html`<button type="button" data-action="ra-pick" data-id="${e.id}" data-to="${m.id}" class="${chipCls(m.id === e.refund_to)}" ${m.id === e.refund_to ? '' : 'data-ink'} style="${m.id === e.refund_to ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}</div></div>`)}`);
     }
     draw();
     return delegate(el, {

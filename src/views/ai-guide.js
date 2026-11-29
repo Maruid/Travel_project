@@ -68,7 +68,7 @@ export async function openAiGuide(store) {
         return html`
           <div class="glass-card p-3 rounded-2xl border-l-4" style="border-left-color:${c.color}">
             <div class="flex items-start gap-2.5">
-              <i class="fa-solid ${c.icon} mt-0.5 w-4 text-center" style="color:${c.color}"></i>
+              <i class="fa-solid ${c.icon} mt-0.5 w-4 text-center" data-ink style="--ink:${c.color}"></i>
               <div class="flex-1 min-w-0">
                 <p class="text-xs font-bold text-strong whitespace-nowrap truncate">${c.title}</p>
                 <p class="text-[10px] text-muted mt-0.5">${c.desc}</p>

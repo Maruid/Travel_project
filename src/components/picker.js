@@ -64,7 +64,7 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
     const on = it.id === selected;
     return html`
       <button data-pick="${it.id}" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 border ${on ? 'bg-brand/10 border-brand/50' : 'bg-field/60 border-line/5 active:bg-raised'}">
-        <i class="fa-solid ${icon(it.icon)} text-xs w-4 text-center flex-shrink-0" style="color:${color(it.color, '#94a3b8')}"></i>
+        <i class="fa-solid ${icon(it.icon)} text-xs w-4 text-center flex-shrink-0" data-ink style="--ink:${color(it.color, '#94a3b8')}"></i>
         <span class="flex-1 min-w-0">
           <span class="block text-xs font-bold text-strong truncate">${it.title}</span>
           ${it.sub ? html`<span class="block text-[10px] text-muted truncate">${it.sub}</span>` : ''}
@@ -86,7 +86,7 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
     const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-brand text-on-brand border-brand' : 'bg-field text-soft border-line/10'}`;
     setHTML(box, html`
       <button data-cat="" class="${chip(!cat)}">전체</button>
-      ${usedCats.map((c) => html`<button data-cat="${c.id}" class="${chip(cat === c.id)}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${cat === c.id ? 'inherit' : color(c.color)}"></i>${c.name}</button>`)}`);
+      ${usedCats.map((c) => html`<button data-cat="${c.id}" class="${chip(cat === c.id)}"><i class="fa-solid ${icon(c.icon)} text-[9px]" data-ink style="--ink:${cat === c.id ? 'inherit' : color(c.color)}"></i>${c.name}</button>`)}`);
   }
 
   function drawList() {

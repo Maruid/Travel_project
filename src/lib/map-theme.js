@@ -6,12 +6,12 @@ import { getPrefStr, setPrefStr, PREF_MAP_THEME } from './prefs.js';
 import { distanceKm } from './format.js';
 
 export const MAP_OPTIONS = [
-  { key: 'tone', label: '밝기', items: [['dark', '어둡게'], ['light', '밝게']] },
+  { key: 'tone', label: '밝기', items: [['auto', '앱 따라가기'], ['dark', '어둡게'], ['light', '밝게']] },
   { key: 'level', label: '정보', items: [['simple', '단순히'], ['detail', '자세히']] },
   { key: 'label', label: '지명', items: [['orig', '기본'], ['both', '한글+현지'], ['ko', '한글만']] },
 ];
 
-// 모르는 값은 항목의 첫 번째(처음 설정: 어둡게 · 단순히 · 기본)
+// 모르는 값은 항목의 첫 번째(처음 설정: 앱 따라가기 · 단순히 · 기본)
 export function normalizeSettings(value) {
   return Object.fromEntries(MAP_OPTIONS.map(({ key, items }) =>
     [key, items.some(([id]) => id === value?.[key]) ? value[key] : items[0][0]]));
@@ -19,6 +19,9 @@ export function normalizeSettings(value) {
 export function mapSettings() {
   try { return normalizeSettings(JSON.parse(getPrefStr(PREF_MAP_THEME) || 'null')); } catch { return normalizeSettings(null); }
 }
+// '앱 따라가기'를 지금 앱 밝기('dark' | 'light')로 바꿈. 지도 모양을 고르기 전에 거침
+export const resolveTone = (settings, scheme) => (settings.tone === 'auto' ? { ...settings, tone: scheme === 'light' ? 'light' : 'dark' } : settings);
+
 export const saveMapSettings = (value) => setPrefStr(PREF_MAP_THEME, JSON.stringify(normalizeSettings(value)));
 
 export function settingsSummary(settings) {

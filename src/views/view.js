@@ -154,7 +154,7 @@ async function mountPlaces(root, store, openPlace) {
     setHTML($('#v-chips', root), html`
       <button data-action="cat" data-cat="all" class="${state.cat === 'all' ? 'chip-active' : 'chip'}">전체 ${all.length}</button>
       ${cats.map((c) => html`<button data-action="cat" data-cat="${c.id}" class="${state.cat === c.id ? 'chip-active' : 'chip'}">
-        <i class="fa-solid ${icon(c.icon)} text-[10px]" style="color:${state.cat === c.id ? 'inherit' : color(c.color)}"></i> ${c.name} ${used.get(c.id)}</button>`)}`);
+        <i class="fa-solid ${icon(c.icon)} text-[10px]" data-ink style="--ink:${state.cat === c.id ? 'inherit' : color(c.color)}"></i> ${c.name} ${used.get(c.id)}</button>`)}`);
     const rows = places();
     setHTML($('#v-list', root), rows.length ? html`${rows.map((p) => {
       const cat = store.category(p.category_id);
@@ -163,7 +163,7 @@ async function mountPlaces(root, store, openPlace) {
       return html`
         <div data-action="select" data-id="${p.id}" id="v-card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer ${sel ? 'brand-glow' : ''}">
           <div class="flex items-start gap-2">
-            <i class="fa-solid ${icon(cat?.icon)} text-xs mt-1 w-4 text-center" style="color:${color(cat?.color)}"></i>
+            <i class="fa-solid ${icon(cat?.icon)} text-xs mt-1 w-4 text-center" data-ink style="--ink:${color(cat?.color)}"></i>
             <div class="flex-1 min-w-0">
               <h4 class="font-bold text-[13px] text-strong truncate">${p.name}${p.is_anchor ? html` <span class="text-[9px] px-1.5 rounded bg-warn-500/20 text-warn-300 align-middle">기준점</span>` : ''}</h4>
               <p class="text-[10px] text-muted truncate">${[p.rating ? `★${Number(p.rating).toFixed(1)}` : '', priceRange(p), p.zone].filter(Boolean).join(' · ')}</p>

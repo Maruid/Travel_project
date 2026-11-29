@@ -40,7 +40,7 @@ export function mount(root, store, { readOnly = false } = {}) {
         ${guides.length ? guides.map((g) => html`
           <article class="glass-card p-4 rounded-2xl border-l-4" style="border-left-color:${color(g.color)}">
             <div class="flex items-center justify-between mb-1.5 gap-2">
-              <h3 class="text-xs font-bold flex items-center gap-1.5 min-w-0" style="color:${color(g.color)}">
+              <h3 class="text-xs font-bold flex items-center gap-1.5 min-w-0" data-ink style="--ink:${color(g.color)}">
                 <i class="fa-solid ${icon(g.icon, 'fa-lightbulb')}"></i><span class="truncate">${g.title}</span>
                 ${g.ai_guide ? html`<span class="flex-shrink-0 text-[8px] px-1 rounded bg-ai-500/25 text-ai-200 font-bold">AI</span>` : ''}
               </h3>
@@ -91,7 +91,7 @@ function pickTemplate(store) {
     <div class="grid grid-cols-2 gap-2">
       ${GUIDE_TEMPLATES.map((t) => html`
         <button data-action="tpl" data-key="${t.key}" class="glass-card p-3 rounded-2xl text-left">
-          <i class="fa-solid ${t.icon}" style="color:${t.color}"></i>
+          <i class="fa-solid ${t.icon}" data-ink style="--ink:${t.color}"></i>
           <span class="block text-xs font-bold text-strong mt-1">${t.label}</span>
         </button>`)}
     </div>`, (el) => delegate(el, {

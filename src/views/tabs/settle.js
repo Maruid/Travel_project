@@ -106,7 +106,7 @@ export function mount(root, store) {
           <span class="text-xs font-bold text-body">이렇게 보내면 끝나요</span>
           <button data-action="st-copy" class="text-[11px] text-brand">복사</button></div>
         ${d.transfers.length ? d.transfers.map((t) => html`<div class="flex items-center gap-1.5 text-xs p-2.5 rounded-xl bg-page/60 border border-line/5 mb-1">
-            <b class="truncate" style="color:${cl(t.from)}">${nm(t.from)}</b><i class="fa-solid fa-arrow-right text-[9px] text-faint"></i><b class="truncate" style="color:${cl(t.to)}">${nm(t.to)}</b>
+            <b class="truncate" data-ink style="--ink:${cl(t.from)}">${nm(t.from)}</b><i class="fa-solid fa-arrow-right text-[9px] text-faint"></i><b class="truncate" data-ink style="--ink:${cl(t.to)}">${nm(t.to)}</b>
             <span class="ml-auto text-right"><b class="font-mono text-base text-strong">${money(t.amount, H)}</b>
               ${H !== L && Number(b.rate) > 0 ? html`<span class="block text-[9px] text-faint">설정 환율로 약 ${money(roundFor(L)(t.amount / Number(b.rate)), L)}</span>` : ''}</span></div>`)
           : html`<p class="text-[11px] text-ok-300"><i class="fa-solid fa-check mr-1"></i>주고받을 돈이 없어요.</p>`}
@@ -116,7 +116,7 @@ export function mount(root, store) {
       ${members.map((m) => {
         const x = byId.get(m.id) || { net: 0, paid: 0, owed: 0, held: 0, parts: { pool: 0, poolOwn: 0, advance: 0, prepaid: 0, sent: 0 } };
         return html`<div class="glass-card p-3 rounded-2xl text-[11px] space-y-1">
-          <div class="flex justify-between items-center"><b class="text-xs" style="color:${cl(m.id)}">${m.display_name}</b>
+          <div class="flex justify-between items-center"><b class="text-xs" data-ink style="--ink:${cl(m.id)}">${m.display_name}</b>
             ${Math.abs(x.net) < 1 ? html`<b class="text-ok-300">주고받을 돈 없음 ✓</b>`
               : html`<b class="${x.net > 0 ? 'text-ok-400' : 'text-danger-400'}">${x.net > 0 ? '받을 돈' : '보낼 돈'} <span class="font-mono">${money(Math.abs(x.net), H)}</span></b>`}</div>
           ${d.pool && Math.abs(x.parts.pool) < 1 ? html`<p class="text-faint">함께 쓴 공금: 모은 돈으로 해결 ✓</p>` : line(x.held >= 1 ? '공금 정리 (보관 중인 돈 반영)' : x.parts.pool < 0 ? '함께 쓴 공금에서 채울 돈' : '공금에서 돌려받을 돈', x.parts.pool)}

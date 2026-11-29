@@ -158,13 +158,13 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
         setHTML($('#x-share', el), html`<span class="label">누구 몫</span>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-share="all" class="${chipCls(all)}">모두</button>
-            ${members.map((m) => html`<button type="button" data-share="${m.id}" class="${chipCls(!st.parts && !all && st.split.has(m.id))}" style="${!st.parts && !all && st.split.has(m.id) ? '' : `color:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}
+            ${members.map((m) => html`<button type="button" data-share="${m.id}" class="${chipCls(!st.parts && !all && st.split.has(m.id))}" ${!st.parts && !all && st.split.has(m.id) ? '' : 'data-ink'} style="${!st.parts && !all && st.split.has(m.id) ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}
             ${v20 ? html`<button type="button" data-share="parts" class="${chipCls(st.parts)}"><i class="fa-solid fa-scissors text-[10px]"></i>나눠 적기</button>` : ''}
           </div>
           ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
             <p class="text-[10px] text-muted">개인 몫만 적으면 남는 금액은 함께 쓴 돈이에요.</p>
             ${members.map((m) => html`<div class="flex items-center gap-2">
-              <span class="w-20 text-[11px] truncate" style="color:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
+              <span class="w-20 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
               <input data-own="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.own[m.id] ?? ''}"></div>`)}
             <p id="x-parts-note" class="text-[11px]"></p></div>`
             : st.split.size < ids.length && st.split.size > 1 ? html`<p class="text-[10px] text-faint mt-1">${[...st.split].map(nameOf).join(' · ')} 이 나눠요.</p>` : ''}`);

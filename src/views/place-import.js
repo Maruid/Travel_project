@@ -119,7 +119,7 @@ function openPicker(store, { places, sourceCats, title, mode = 'import', onConfi
           <div>
             <label class="flex items-center gap-2 px-1 py-1 cursor-pointer">
               <input type="checkbox" data-action="group" data-cat="${cid}" class="accent-brand-check" ${on === rows.length ? 'checked' : ''}>
-              <span class="text-[11px] font-bold" style="color:${cat ? color(cat.color) : '#94a3b8'}">
+              <span class="text-[11px] font-bold" data-ink style="--ink:${cat ? color(cat.color) : '#94a3b8'}">
                 ${cat ? html`<i class="fa-solid ${icon(cat.icon)} text-[10px] mr-0.5"></i>` : ''}${cat ? cat.name : '미분류'}</span>
               <span class="text-[10px] text-faint">${on}/${rows.length}</span>
             </label>

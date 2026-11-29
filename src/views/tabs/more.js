@@ -11,6 +11,8 @@ import { downloadTripMap } from '../../lib/offline-map.js';
 import { getPref, setPref, PREF_ANCHOR_NEAR_SORT } from '../../lib/prefs.js';
 import { mapSettings, settingsSummary } from '../../lib/map-theme.js';
 import { openMapSettings } from '../map-settings.js';
+import { openThemeSettings } from '../theme-settings.js';
+import { themeChoice, choiceLabel } from '../../lib/app-theme.js';
 import { openPlaceImport, openShareCodes } from '../place-import.js';
 import { canShare, shareContent } from '../../lib/native.js';
 import { appSectionHtml, appSectionActions } from '../../components/app-settings.js';
@@ -120,6 +122,7 @@ export function mount(root, store) {
         <section class="set-group">
           ${row({ ic: 'fa-solid fa-download', tint: TINT.green, title: '오프라인 지도', sub: `장소 ${withCoords}곳 주변 · 와이파이에서 출발 전에 한 번`,
             right: html`<button data-action="offline-map" class="btn-ghost flex-shrink-0 whitespace-nowrap">저장</button>` })}
+          ${row({ action: 'theme-settings', ic: 'fa-solid fa-palette', title: '화면 테마', sub: choiceLabel(themeChoice()) })}
           ${row({ action: 'map-settings', ic: 'fa-solid fa-map', title: '지도 설정', sub: settingsSummary(mapSettings()) })}
           <label class="set-row cursor-pointer">
             <span class="set-ico ${TINT.cyan}"><i class="fa-solid fa-arrow-down-short-wide"></i></span>
@@ -232,7 +235,7 @@ export function mount(root, store) {
       ${allow ? html`
         <div class="flex flex-wrap gap-1.5">
           ${cats.length ? cats.map((c) => html`
-            <button data-action="edit-cat" data-id="${c.id}" class="text-[11px] px-2 py-1 rounded-lg bg-field border" style="color:${color(c.color)};border-color:${color(c.color)}55">
+            <button data-action="edit-cat" data-id="${c.id}" class="text-[11px] px-2 py-1 rounded-lg bg-field border" data-ink style="--ink:${color(c.color)};border-color:${color(c.color)}55">
               <i class="fa-solid ${icon(c.icon)} text-[10px]"></i> ${c.name}</button>`)
           : html`<p class="text-[11px] text-faint">아직 직접 만든 카테고리가 없어요.</p>`}
         </div>` : html`<p class="text-[11px] text-faint">${store.isOwner ? '직접 만들기가 꺼져 있어요.' : 'owner 가 직접 만들기를 꺼두었어요.'}</p>`}
@@ -310,6 +313,7 @@ export function mount(root, store) {
     'device-code': () => openDeviceCodeIssue(store.tripId),
     'place-import': () => openPlaceImport(store),
     'share-codes': () => openShareCodes(store),
+    'theme-settings': () => openThemeSettings({ onChange: () => update() }),
     'map-settings': () => openMapSettings(store, { onChange: () => update() }),
     'anchor-near': (el) => {
       setPref(PREF_ANCHOR_NEAR_SORT, el.checked);

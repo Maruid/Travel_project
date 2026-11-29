@@ -54,7 +54,7 @@ export function openFundEditor(store) {
     const draft = new Map(members.map((m) => [m.id, shares?.[m.id] ?? '']));
     function drawShares() {
       setHTML($('#f-shares', el), unequal ? html`<div class="space-y-1.5">${members.map((m) => html`<div class="flex items-center gap-2">
-        <span class="w-16 text-[11px] truncate" style="color:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
+        <span class="w-16 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
         <input data-fshare="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${draft.get(m.id)}"></div>`)}
         <p class="text-[10px] text-faint">처음 모은 돈은 이 금액들의 합으로 저장해요.</p></div>` : html``);
     }

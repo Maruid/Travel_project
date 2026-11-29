@@ -64,7 +64,7 @@ export function flowHtml(store, d, { open }) {
           <span class="block text-[10px] text-faint">${d.members.map((m) => `${m.display_name} ${money(f.added.get(m.id) || 0, H)}`).join(' · ')}</span></span>
         <b class="font-mono whitespace-nowrap text-title">${fund ? '+' : ''}${money(addedTotal, H)}</b></summary>
       <div class="pb-1.5 space-y-1">${d.members.map((m) => (items.get(m.id)?.length || f.short.get(m.id) >= 1 ? html`<div>
-        <p class="font-bold" style="color:${cl(m.id)}">${m.display_name}</p>
+        <p class="font-bold" data-ink style="--ink:${cl(m.id)}">${m.display_name}</p>
         ${(items.get(m.id) || []).map((x) => html`<button data-action="${x.move ? 'st-move' : 'st-expense'}" data-id="${x.move || x.expense}" class="w-full flex justify-between gap-2 pl-2 py-0.5 text-left text-muted">
           <span class="truncate">${dayLabel(x.date)} ${x.label}</span><span class="font-mono whitespace-nowrap">${money(x.value, H)}</span></button>`)}
         ${f.short.get(m.id) >= 1 ? html`<p class="flex justify-between gap-2 pl-2 py-0.5 text-warn-200"><span>공금이 모자란 만큼 (낸 것으로 계산)</span><span class="font-mono whitespace-nowrap">${money(f.short.get(m.id), H)}</span></p>` : ''}</div>` : ''))}

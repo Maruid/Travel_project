@@ -42,7 +42,7 @@
 @utility glass-card {
   background: color-mix(in srgb, var(--color-card) 90%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px var(--color-card-shadow);
 }
 @utility glass-nav {
   background: color-mix(in srgb, var(--color-bar) 88%, transparent);
@@ -102,7 +102,7 @@
 
 /* 선택된 핀 위 이름 라벨 */
 .leaflet-tooltip.pin-label {
-  background: color-mix(in srgb, var(--color-map-chip) 92%, transparent); color: var(--color-strong); border: 1px solid color-mix(in srgb, var(--color-brand) 50%, transparent);
+  background: color-mix(in srgb, var(--color-map-chip) 92%, transparent); color: var(--color-on-color); border: 1px solid color-mix(in srgb, var(--color-brand) 50%, transparent);
   border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.5);
 }
 .leaflet-tooltip.pin-label::before { border-top-color: color-mix(in srgb, var(--color-brand) 50%, transparent); }
@@ -175,3 +175,9 @@ html, body { overflow-x: clip; }
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 select option { background-color: var(--color-option-bg); color: var(--color-option-text); }
+:root[data-scheme="light"] { color-scheme: light; }
+
+/* 멤버 · 카테고리 · 가이드처럼 데이터를 구분하는 글자색: 마크업은 data-ink style="--ink:색".
+   밝은 테마에서는 읽히게 글자색을 섞어 진하게 (--ink 가 inherit 이면 둘레 글자색) */
+[data-ink] { color: var(--ink); }
+:root[data-scheme="light"] [data-ink] { color: color-mix(in oklab, var(--ink) 52%, var(--color-strong)); }

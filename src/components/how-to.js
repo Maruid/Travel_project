@@ -25,7 +25,8 @@ const SECTIONS = () => [
       ['기준점', '숙소를 기준점으로 정하면 카드마다 걸어서 몇 분인지 보이고 가까운 순으로 정렬돼요.'],
       ['목록 보기', '목록을 끌어 올리면 지도 위로 올라와요. 손잡이 왼쪽 [자세히 ↔ 간단히]로 한 줄 보기.'],
       ['지도 보기', '지도를 크게 둔 채 핀이나 카드를 고르면 그 장소 카드만 보여요. 카드를 위로 밀면 목록, 지도의 빈 곳을 누르면 선택 해제. 필터는 지도 왼쪽 아래 버튼으로 바꿔요.'],
-      ['지도 설정', '설정 탭 → 지도 설정에서 밝기 · 정보 · 지명(한글)을 바꿔요. 등록한 장소로 미리 볼 수 있고, 이 기기에만 적용돼요.'],
+      ['지도 설정', '설정 탭 → 지도 설정에서 밝기 · 정보 · 지명(한글)을 바꿔요. 밝기를 [앱 따라가기]로 두면 화면 테마에 맞춰 바뀌어요. 이 기기에만 적용돼요.'],
+      ['화면 테마', '설정 탭 → 화면 테마에서 네온 · 어둡게 · 밝게 · 파스텔 · 여행 노트를 골라요. [폰 설정 따르기]도 있고, 이 기기에만 적용돼요.'],
       ['찜 · 다녀옴', '같이 가는 사람이 찜한 곳이 표시되고, 다녀온 곳은 흐리게 보여요. 다녀온 날짜 · 시각은 장소 상세의 [시각 수정]으로 고쳐요.'],
     ],
   },
@@ -112,14 +113,14 @@ export function openHowTo() {
       ${SECTIONS().map((s) => html`
         <details class="glass-card rounded-2xl group" ${s.open ? 'open' : ''}>
           <summary class="px-3 py-2.5 flex items-center gap-2 cursor-pointer list-none">
-            <i class="fa-solid ${s.icon} w-4 text-center text-xs" style="color:${s.color}"></i>
+            <i class="fa-solid ${s.icon} w-4 text-center text-xs" data-ink style="--ink:${s.color}"></i>
             <span class="flex-1 text-xs font-bold text-strong">${s.title}</span>
             <i class="fa-solid fa-chevron-down text-[10px] text-faint group-open:rotate-180 transition"></i>
           </summary>
           <ul class="px-3 pb-3 space-y-2">
             ${s.items.filter(Boolean).map(([k, v]) => html`
               <li class="text-[11px] leading-relaxed">
-                <span class="block text-[10px] font-bold" style="color:${s.color}">${k}</span>
+                <span class="block text-[10px] font-bold" data-ink style="--ink:${s.color}">${k}</span>
                 <span class="text-soft">${v}</span>
               </li>`)}
           </ul>

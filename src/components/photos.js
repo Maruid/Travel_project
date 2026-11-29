@@ -41,7 +41,7 @@ function thumbHtml(img, size, action, extra = '') {
         ? html`<i class="fa-solid fa-trash-can text-[10px] text-faint" title="보관 기간이 지나 삭제됨"></i>`
         : html`<i data-ph class="fa-solid fa-image text-[11px] text-ghost"></i>
                <img data-thumb="${img.id}" alt="" class="hidden absolute inset-0 w-full h-full object-cover">`}
-      ${img.kind === 'doc' && !img.purged_at ? html`<span class="absolute bottom-0 left-0 right-0 text-[7px] font-bold text-center bg-scrim/60 text-warn-200">문서</span>` : ''}
+      ${img.kind === 'doc' && !img.purged_at ? html`<span data-surface="dark" class="absolute bottom-0 left-0 right-0 text-[7px] font-bold text-center bg-scrim/60 text-warn-200">문서</span>` : ''}
       ${extra}
     </button>`;
 }
@@ -92,7 +92,7 @@ export function mountPhotoEditor(container, store, type, id) {
       </div>
       <div class="flex gap-1.5 flex-wrap">
         ${rows.map((img) => thumbHtml(img, 'w-16 h-16', 'photo-open',
-          html`<span data-del="${img.id}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-scrim/70 text-body text-[9px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></span>`))}
+          html`<span data-del="${img.id}" data-surface="dark" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-scrim/70 text-body text-[9px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></span>`))}
         ${expired || full ? '' : html`
           <button type="button" data-add class="w-16 h-16 rounded-lg border border-dashed border-info-400/50 text-info-200 text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 ${busy ? 'opacity-60' : ''}" ${busy ? 'disabled' : ''}>
             <i class="fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-camera'} text-sm"></i>${busy ? busy : '추가'}</button>`}

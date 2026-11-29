@@ -134,7 +134,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       setHTML(box, html`${fundBox}<div class="flex items-center justify-between"><span class="label">누가 얼마 넣었나</span>
           <span class="flex gap-1"><button type="button" data-mode="equal" class="${chipCls(!custom)}">똑같이</button><button type="button" data-mode="custom" class="${chipCls(custom)}">직접</button></span></div>
         ${custom ? html`<div class="space-y-1.5 mt-1.5">${members.map((m) => html`<div class="flex items-center gap-2">
-            <span class="w-16 text-[11px] truncate" style="color:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
+            <span class="w-16 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
             <input data-share-id="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${shares.get(m.id) || ''}"></div>`)}</div>
           <p id="share-sum" class="text-[10px] mt-1"></p>`
           : html`<p class="text-[11px] text-muted mt-1">${members.length}명이 ${money(amountNow() / members.length, L)}씩</p>`}`);

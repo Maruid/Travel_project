@@ -94,7 +94,7 @@ export function placeBadges(p, cat, tz) {
   const hs = tz ? hoursStatus(p.opening_hours, tz) : null;
   if (hs) out.push(html`<span class="${BADGE} ${HOURS_CLS[hs.state]}"><i class="fa-solid fa-clock text-[8px]"></i>${hs.text}</span>`);
   if (p.visited_at) out.push(html`<span class="${BADGE} bg-ok-500/20 text-ok-200 border-ok-500/40"><i class="fa-solid fa-check text-[8px]"></i>다녀옴</span>`);
-  if (cat) out.push(html`<span class="${BADGE}" style="color:${color(cat.color)};border-color:${color(cat.color)}66"><i class="fa-solid ${icon(cat.icon)} text-[8px]"></i>${cat.name}</span>`);
+  if (cat) out.push(html`<span class="${BADGE}" data-ink style="--ink:${color(cat.color)};border-color:${color(cat.color)}66"><i class="fa-solid ${icon(cat.icon)} text-[8px]"></i>${cat.name}</span>`);
   if (p.warn_badge) out.push(html`<span class="${BADGE} bg-danger-500/20 text-danger-300 border-danger-500/40">⚠️ ${p.warn_badge}</span>`);
   if (p.is_anchor) out.push(html`<span class="${BADGE} bg-warn-500/20 text-warn-300 border-warn-500/30">기준점</span>`);
   if (p.source) out.push(html`<span class="${BADGE} bg-ai-500/20 text-ai-300 border-ai-500/30">📺 ${p.source}</span>`);
@@ -149,7 +149,7 @@ export function mount(root, store) {
       </div>
     </div>
     <!-- 목록 판: 지도 위로 손가락을 따라 올라옴 (transform 만 바뀌어서 지도를 다시 그리지 않음) -->
-    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_rgba(0,0,0,0.45)] will-change-transform">
+    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
     <!-- 손잡이: 끌면 지도 기본 높이를 바꾸고, 누르면 판 올리기 ↔ 내리기. 왼쪽은 목록 보기 방식 -->
     <div id="map-handle" class="relative h-6 flex-shrink-0 flex items-center justify-center rounded-t-2xl touch-none select-none cursor-row-resize">
       <span class="w-10 h-1 rounded-full bg-dim"></span>
@@ -322,7 +322,7 @@ export function mount(root, store) {
     const chip = 'flex-shrink-0 h-6 pl-2 pr-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 bg-field border border-line/15 text-body';
     setHTML(bar, html`
       ${f.cats.map((id) => { const c = store.category(id); return c ? html`
-        <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''; })}
+        <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" data-ink style="--ink:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''; })}
       ${f.hideVisited ? html`<button data-action="filter-off" data-key="hideVisited" class="${chip}"><i class="fa-solid fa-check text-[9px] text-ok-300"></i>안 간 곳만<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
       ${f.onlyVisited ? html`<button data-action="filter-off" data-key="onlyVisited" class="${chip}"><i class="fa-solid fa-circle-check text-[9px] text-ok-300"></i>다녀온 곳만<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
       ${f.liked ? html`<button data-action="filter-off" data-key="liked" class="${chip}"><i class="fa-solid fa-heart text-[9px] text-danger-400"></i>찜한 곳<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
@@ -377,7 +377,7 @@ export function mount(root, store) {
                 <div class="flex flex-wrap gap-1.5">
                   ${g.cats.map((c) => { const sel = f.cats.includes(c.id); return html`
                     <button data-fs="cat" data-id="${c.id}" class="h-8 px-2.5 rounded-full border text-[11px] flex items-center gap-1 ${sel ? on : off}">
-                      <i class="fa-solid ${icon(c.icon)} text-[10px]" style="color:${sel ? 'inherit' : color(c.color)}"></i>${c.name}
+                      <i class="fa-solid ${icon(c.icon)} text-[10px]" data-ink style="--ink:${sel ? 'inherit' : color(c.color)}"></i>${c.name}
                       <span class="${sel ? 'text-on-brand/70' : 'text-faint'} text-[10px]">${c.count}</span></button>`; })}
                 </div>
               </div>`)}
@@ -391,7 +391,7 @@ export function mount(root, store) {
         box.classList.remove('hidden');
         setHTML(box, hits.length ? html`${hits.map((p) => { const c = store.category(p.category_id); const hidden = !passesFilter(p, state.filter, { likedIds: likedSet() }); return html`
           <button data-fs="jump" data-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-xl bg-field/70 border border-line/10 flex items-center gap-2">
-            <i class="fa-solid ${icon(c?.icon)} text-[11px] w-4 text-center" style="color:${color(c?.color)}"></i>
+            <i class="fa-solid ${icon(c?.icon)} text-[11px] w-4 text-center" data-ink style="--ink:${color(c?.color)}"></i>
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-bold text-strong truncate">${p.name}</span>
               <span class="block text-[10px] text-muted truncate">${[p.zone, p.signature].filter(Boolean).join(' · ')}</span>
@@ -493,7 +493,7 @@ export function mount(root, store) {
       if (state.compactList && !selected) {
         return html`
         <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card px-3 h-11 rounded-xl cursor-pointer flex items-center gap-2 min-w-0 ${p.visited_at && !state.filter.onlyVisited ? 'opacity-60' : ''}">
-          <i class="fa-solid ${icon(cat?.icon)} w-4 text-center text-[11px] flex-shrink-0" style="color:${color(cat?.color, '#94a3b8')}"></i>
+          <i class="fa-solid ${icon(cat?.icon)} w-4 text-center text-[11px] flex-shrink-0" data-ink style="--ink:${color(cat?.color, '#94a3b8')}"></i>
           <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-strong">${p.name}</span>
           ${p.rating ? html`<span class="flex-shrink-0 text-[10px] font-bold ${sk === 'rating' ? 'text-warn-200' : 'text-warn-300'}">★${Number(p.rating).toFixed(1)}</span>` : ''}
           ${sk === 'price' && priceRange(p) ? html`<span class="flex-shrink-0 font-mono text-[10px] font-bold text-ok-400">${priceRange(p)}</span>` : ''}

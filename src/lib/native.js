@@ -245,9 +245,11 @@ export async function startShareIntake(handler) {
 // ---- 앱 시작 때 (main.js boot) ----
 export async function initApp({ supabase, toast, showBar, onResume = null }) {
   if (!isApp()) return;
+  // 상태 막대 · 아래 막대의 글자색을 화면 테마에 맞춤 ('LIGHT' = 밝은 바탕용 어두운 글자)
+  const bars = (scheme) => SystemBars?.setStyle?.({ style: scheme === 'light' ? 'LIGHT' : 'DARK' })?.catch?.(() => {});
+  window.addEventListener('app:theme', (e) => bars(e.detail.scheme));
+  bars(document.documentElement.dataset.scheme);
   document.documentElement.classList.add('is-app');
-  // 앱 배경이 늘 어두우므로 상태바 · 제스처 바 글자는 밝게
-  SystemBars?.setStyle?.({ style: 'DARK' })?.catch?.(() => {});
   // 새 묶음이 제대로 열렸다고 알림 (안 하면 15초 뒤 예전 묶음으로 되돌림)
   import('@capgo/capacitor-updater').then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady()).catch(() => {});
 

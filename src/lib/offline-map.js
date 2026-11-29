@@ -1,4 +1,5 @@
-import { mapSettings, styleUrlFor, ALL_STYLE_URLS } from './map-theme.js';
+import { mapSettings, styleUrlFor, resolveTone, ALL_STYLE_URLS } from './map-theme.js';
+import { currentScheme } from './app-theme.js';
 import { planTiles, APP_MAX_TILES } from './tile-plan.js';
 import { useAppMapCache, cachedFetch } from './map-cache.js';
 
@@ -24,7 +25,7 @@ async function saveStyles() {
 }
 
 async function tileTemplate() {
-  const style = await (await get(styleUrlFor(mapSettings()))).json();
+  const style = await (await get(styleUrlFor(resolveTone(mapSettings(), currentScheme())))).json();
   const src = Object.values(style.sources || {}).find((s) => s.type === 'vector');
   if (!src) throw new Error('지도 스타일에서 타일 정보를 찾지 못했습니다.');
   if (src.tiles?.length) return { template: src.tiles[0], maxzoom: src.maxzoom ?? 14 };

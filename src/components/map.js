@@ -5,7 +5,8 @@ import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { setWorkerUrl, addProtocol, Map as GlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_STYLE } from '../config.js';
-import { mapSettings, styleUrlFor, fallbackUrl, themeStyle } from '../lib/map-theme.js';
+import { mapSettings, styleUrlFor, fallbackUrl, themeStyle, resolveTone } from '../lib/map-theme.js';
+import { currentScheme } from '../lib/app-theme.js';
 import { esc } from '../lib/dom.js';
 import { registerMapCache, mapTransformRequest, toCacheUrl, useAppMapCache, cachedFetch } from '../lib/map-cache.js';
 import { pickLabels } from '../lib/map-cluster.js';
@@ -33,10 +34,10 @@ export function createMap(el, { center = [37.5665, 126.978], zoom = 13, attribut
   const gl = maplibreGL({ style: { version: 8, sources: {}, layers: [] }, attribution: ATTRIBUTION, transformRequest: mapTransformRequest }).addTo(map);
   const glMap = gl.getMaplibreMap();
   let removed = false; let turn = 0;
-  map.on('unload', () => { removed = true; });
   // 지도 설정 적용. 끝나면 true(성공) · false(못 받음) · null(그 사이 다른 설정을 적용했거나 지도를 닫음)
-  map.setTheme = async (settings) => {
+  map.setTheme = async (chosen) => {
     const mine = ++turn;
+    const settings = resolveTone(chosen, currentScheme());
     el.dataset.mapTone = settings.tone;
     const url = styleUrlFor(settings);
     // 모양 주소가 바뀌었거나 일시 장애면 다른 모양으로 대체
@@ -49,6 +50,13 @@ export function createMap(el, { center = [37.5665, 126.978], zoom = 13, attribut
     return false;
   };
   map.themeReady = map.setTheme(mapSettings());
+  // 지도가 열린 채 앱 밝기가 바뀌면 '앱 따라가기' 지도도 바꿈
+  const follow = () => {
+    const saved = mapSettings();
+    if (saved.tone === 'auto' && el.dataset.mapTone !== currentScheme()) map.setTheme(saved);
+  };
+  window.addEventListener('app:theme', follow);
+  map.on('unload', () => { removed = true; window.removeEventListener('app:theme', follow); });
   return map;
 }
 
@@ -92,7 +100,7 @@ export function pinIcon({ color = '#38bdf8', icon = 'fa-location-dot', size = 28
       <div class="flex items-center justify-center" style="width:${box}px;height:${box}px">
         <div class="relative flex items-center justify-center" style="width:${size}px;height:${size}px;${faded ? 'opacity:.35;filter:grayscale(1)' : ''}">
           ${pulse ? `<div class="absolute inset-0 rounded-full pulse-marker" style="background:${safeColor}"></div>` : ''}
-          <div class="relative w-full h-full flex items-center justify-center text-strong"
+          <div class="relative w-full h-full flex items-center justify-center text-on-color"
                style="border-radius:${radius};background:${safeColor};border:${border};box-shadow:0 1px 3px rgba(0,0,0,.45)${glow === 'none' ? '' : ',' + glow}">
             ${inner}
           </div>

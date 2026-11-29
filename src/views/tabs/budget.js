@@ -66,7 +66,7 @@ export function mount(root, store) {
 
   setHTML(root, html`
     <div id="bd-top" class="absolute inset-x-0 top-0 z-0 px-3 pt-3"></div>
-    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_rgba(0,0,0,0.45)] will-change-transform">
+    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
       <div id="bd-grip" class="h-5 flex-shrink-0 flex items-center justify-center cursor-pointer"><span class="w-10 h-1 rounded-full bg-raised-2"></span></div>
       <div id="bd-head" class="flex-shrink-0 px-3"></div>
       <div id="bd-scroll" class="relative flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-3 pt-1 pb-4"></div>
@@ -158,7 +158,7 @@ export function mount(root, store) {
     const hasCard = wallets.some((w) => w.kind === 'card') && wallets.some((w) => w.kind === 'cash');
     const walletRow = (w) => html`
       <div class="flex items-center gap-2 text-[11px] min-w-0">
-        <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center flex-shrink-0" style="color:${WALLET_COLOR[w.kind]}"></i>
+        <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center flex-shrink-0" data-ink style="--ink:${WALLET_COLOR[w.kind]}"></i>
         <span class="flex-1 min-w-0 truncate text-body">${w.name}${!w.personal && w.holder ? html` <span class="text-faint">· ${d.memberOf(w.holder)?.display_name || ''}</span>` : ''}</span>
         <b class="font-mono whitespace-nowrap ${bal(w) < 0 ? 'text-danger-400' : 'text-strong'}">${money(bal(w), L)}</b>
         ${H !== L ? html`<span class="font-mono text-[10px] text-faint w-[4.5rem] text-right truncate flex-shrink-0">${money(bal(w) * rate, H)}</span>` : ''}
@@ -258,15 +258,15 @@ export function mount(root, store) {
     return html`
       <div data-action="edit" data-id="${e.id}" class="glass-card px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer ${personal ? 'border-l-2 border-l-own-400/70' : ''}">
         <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${color(CAT_COLOR[cat], '#94a3b8')}22">
-          <i class="fa-solid ${CAT_ICON[cat] || 'fa-receipt'} text-[12px]" style="color:${color(CAT_COLOR[cat], '#94a3b8')}"></i></span>
+          <i class="fa-solid ${CAT_ICON[cat] || 'fa-receipt'} text-[12px]" data-ink style="--ink:${color(CAT_COLOR[cat], '#94a3b8')}"></i></span>
         <div class="flex-1 min-w-0">
           <p class="text-[12px] font-bold text-strong truncate">${e.place_name}</p>
           <p class="text-[10px] text-muted truncate">
             <span class="font-mono">${showDate ? dayLabel(e.spent_date) : shortTime(e.spent_time) || ''}</span>
-            ${wallet ? html` · <span style="color:${WALLET_COLOR[wallet.kind]}"><i class="fa-solid ${WALLET_ICON[wallet.kind]} text-[9px]"></i> ${wallet.name}</span>`
+            ${wallet ? html` · <span data-ink style="--ink:${WALLET_COLOR[wallet.kind]}"><i class="fa-solid ${WALLET_ICON[wallet.kind]} text-[9px]"></i> ${wallet.name}</span>`
               : fund ? html` · <span class="text-prepaid-300"><i class="fa-solid fa-piggy-bank text-[9px]"></i> 모은 여행비</span>` : html`
             · <span class="${e.method === 'cash' ? 'text-warn-300' : 'text-info-300'}">${d.pool ? '개인 ' : ''}${METHOD_TEXT[e.method] || ''}</span>
-            ${payer ? html` · <span style="color:${color(payer.color, 'var(--color-member-fallback)')}">${payer.display_name}</span>` : ''}`}
+            ${payer ? html` · <span data-ink style="--ink:${color(payer.color, 'var(--color-member-fallback)')}">${payer.display_name}</span>` : ''}`}
             · <span class="${personal || validParts(e) ? 'text-own-300' : ''}">${share}</span>
             ${isSettled(e) ? html` · <span class="text-ok-300">정산 끝남</span>` : ''}
             ${isRefundTarget(e) ? html` · <span class="text-warn-300">${refundReceived(e) ? '환급 받음' : '환급 대기'}</span>` : ''}
@@ -321,7 +321,7 @@ export function mount(root, store) {
         ${g.key != null ? html`
           <div class="pt-2 pb-0.5 px-1 flex items-center gap-2">
             ${state.sort === 'cat'
-              ? html`<i class="fa-solid ${CAT_ICON[g.key] || 'fa-receipt'} text-[11px]" style="color:${color(CAT_COLOR[g.key], '#94a3b8')}"></i>
+              ? html`<i class="fa-solid ${CAT_ICON[g.key] || 'fa-receipt'} text-[11px]" data-ink style="--ink:${color(CAT_COLOR[g.key], '#94a3b8')}"></i>
                      <span class="text-[11px] font-bold text-body">${g.key}</span>
                      <span class="flex-1 h-1 rounded-full bg-field overflow-hidden"><span class="block h-full" style="width:${(g.pct * 100).toFixed(1)}%;background:${color(CAT_COLOR[g.key], '#94a3b8')}"></span></span>
                      <span class="text-[10px] text-faint">${Math.round(g.pct * 100)}%</span>`
@@ -486,7 +486,7 @@ function openBudgetSettings(store) {
             <span class="label">공금 지갑</span>
             ${wallets.map((w) => html`
               <button type="button" data-action="wallet-edit" data-id="${w.id}" class="w-full p-2.5 rounded-xl bg-page/60 border border-line/10 flex items-center gap-2 text-left">
-                <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center text-xs" style="color:${WALLET_COLOR[w.kind]}"></i>
+                <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center text-xs" data-ink style="--ink:${WALLET_COLOR[w.kind]}"></i>
                 <span class="flex-1 min-w-0 text-xs text-strong truncate">${w.name}</span>
                 <span class="text-[10px] ${w.personal ? 'text-info-300' : 'text-muted'}">${w.personal ? `개인 · ${nameOf(w.holder)}` : `들고 있는 사람 · ${nameOf(w.holder)}`}</span>
                 <i class="fa-solid fa-pen text-[10px] text-faint"></i>

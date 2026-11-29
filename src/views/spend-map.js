@@ -42,7 +42,7 @@ export function createSpendMap(box, { store, onExpense }) {
     openSheet(html`<h3 class="text-base font-black text-strong mb-1">${title}</h3>
       <p class="text-[11px] text-muted mb-2">${sorted.length}건 · <b class="font-mono text-strong">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
       ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line/5 text-xs text-left">
-        <span class="truncate text-body"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" style="color:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
+        <span class="truncate text-body"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" data-ink style="--ink:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
         <b class="font-mono whitespace-nowrap">${money(value(e), H)}</b></button>`)}`,
     (el) => delegate(el, { 'm-exp': (btn) => onExpense(btn.dataset.id) }));
   }
@@ -103,7 +103,7 @@ export function createSpendMap(box, { store, onExpense }) {
     setHTML(q('days'), html`<button data-action="m-day" data-v="" class="${chip(!day)}">전체</button>
       ${days.map((k) => html`<button data-action="m-day" data-v="${k}" class="${chip(day === k)}">${dayName(k)}</button>`)}`);
     setHTML(q('cats'), html`<button data-action="m-cat" data-v="" class="${chip(!cat)}">모든 항목</button>
-      ${cats.map((c) => html`<button data-action="m-cat" data-v="${c}" class="${chip(cat === c)}"><i class="fa-solid ${CAT_ICON[c] || 'fa-receipt'} mr-1" style="color:${color(CAT_COLOR[c], '#94a3b8')}"></i>${c}</button>`)}`);
+      ${cats.map((c) => html`<button data-action="m-cat" data-v="${c}" class="${chip(cat === c)}"><i class="fa-solid ${CAT_ICON[c] || 'fa-receipt'} mr-1" data-ink style="--ink:${color(CAT_COLOR[c], '#94a3b8')}"></i>${c}</button>`)}`);
     const used = [...new Set(pins.map((p) => topCategory(p.rows, value)))];
     setHTML(q('legend'), pins.length ? html`<span>원이 클수록 많이 쓴 곳 · 색은 가장 많이 쓴 항목</span>
       ${used.map((c) => html`<span><i class="inline-block w-2 h-2 rounded-full mr-1" style="background:${color(CAT_COLOR[c], '#94a3b8')}"></i>${c}</span>`)}` : html``);
@@ -111,7 +111,7 @@ export function createSpendMap(box, { store, onExpense }) {
     setHTML(q('list'), pins.length ? html`${pins.map((p) => {
       const top = topCategory(p.rows, value);
       return html`<button data-action="m-pin" data-v="${keyOf(p)}" class="w-full flex items-center gap-2 py-1.5 px-1 rounded-lg text-[11px] text-left ${focus === keyOf(p) ? 'bg-raised/70' : ''}">
-        <i class="fa-solid ${CAT_ICON[top] || 'fa-receipt'} w-4 text-center" style="color:${color(CAT_COLOR[top], '#94a3b8')}"></i>
+        <i class="fa-solid ${CAT_ICON[top] || 'fa-receipt'} w-4 text-center" data-ink style="--ink:${color(CAT_COLOR[top], '#94a3b8')}"></i>
         <span class="flex-1 min-w-0 truncate text-body">${p.name} <span class="text-faint">${p.rows.length}건</span></span><b class="font-mono whitespace-nowrap">${money(p.total, H)}</b></button>`;
     })}
       <p class="text-[10px] text-faint px-1">목록을 누르면 지도가 그곳으로 가요. 원을 누르면 지출이 보여요.${shown.length > placed ? ` 위치 없는 지출 ${shown.length - placed}건은 빠졌어요.` : ''}</p>`

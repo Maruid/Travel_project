@@ -26,7 +26,7 @@ export function refundCardHtml(store, d) {
     <div class="space-y-1">${d.members.map((m) => {
       const mine = f.items.filter((x) => x.to === m.id);
       return mine.length ? html`<div class="flex items-center gap-2">
-        <span class="flex-1 min-w-0"><b style="color:${cl(m.id)}">${m.display_name}</b> 받을 예정 ${mine.length}건
+        <span class="flex-1 min-w-0"><b data-ink style="--ink:${cl(m.id)}">${m.display_name}</b> 받을 예정 ${mine.length}건
           <span class="block text-warn-100/80">${byCurrency(mine)}${home(mine)}</span></span>
         <button data-action="st-refund" data-to="${m.id}" class="btn-ghost !py-1.5 whitespace-nowrap">받음 입력</button></div>` : '';
     })}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { MAP_OPTIONS, normalizeSettings, settingsSummary, styleUrlFor, fallbackUrl, parseColor, darkColor, darkStyle, labelText, themeStyle, densestSpot } from '../src/lib/map-theme.js';
+import { MAP_OPTIONS, normalizeSettings, settingsSummary, styleUrlFor, fallbackUrl, parseColor, darkColor, darkStyle, labelText, themeStyle, densestSpot, resolveTone } from '../src/lib/map-theme.js';
 
 // OpenFreeMap dark · liberty 의 이름 표기
 const NAME = ['case', ['has', 'name:nonlatin'], ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']], ['coalesce', ['get', 'name_en'], ['get', 'name']]];
@@ -19,11 +19,14 @@ const STYLE = {
   ],
 };
 
-test('지도 설정: 처음 값은 어둡게 · 단순히 · 기본, 모르는 값은 처음 값', () => {
-  const base = { tone: 'dark', level: 'simple', label: 'orig' };
+test('지도 설정: 처음 값은 앱 따라가기 · 단순히 · 기본, 모르는 값은 처음 값', () => {
+  const base = { tone: 'auto', level: 'simple', label: 'orig' };
   assert.deepEqual(normalizeSettings(null), base);
   assert.deepEqual(normalizeSettings({ tone: 'x', level: 'detail' }), { ...base, level: 'detail' });
-  assert.equal(settingsSummary(base), '어둡게 · 단순히 · 지명 기본');
+  assert.equal(settingsSummary(base), '앱 따라가기 · 단순히 · 지명 기본');
+  assert.equal(resolveTone(base, 'light').tone, 'light');
+  assert.equal(resolveTone(base, 'dark').tone, 'dark');
+  assert.equal(resolveTone({ ...base, tone: 'light' }, 'dark').tone, 'light');   // 직접 고른 값은 그대로
 });
 
 test('지도 모양 주소와 대신 쓸 모양', () => {
@@ -66,8 +69,8 @@ test('지명 표기: 한글 이름이 있는 곳만, 이름이 아닌 글자는 
 
 test('설정의 모든 조합이 올바른 지도 모양', () => {
   const combos = MAP_OPTIONS.reduce((all, { key, items }) => all.flatMap((c) => items.map(([id]) => ({ ...c, [key]: id }))), [{}]);
-  assert.equal(combos.length, 12);
-  for (const c of combos) assert.deepEqual(validateStyleMin(themeStyle(STYLE, c)).map((e) => e.message), [], settingsSummary(c));
+  assert.equal(combos.length, 18);
+  for (const c of combos) assert.deepEqual(validateStyleMin(themeStyle(STYLE, resolveTone(c, 'dark'))).map((e) => e.message), [], settingsSummary(c));
 });
 
 test('미리보기 위치: 장소가 가장 많이 모인 곳', () => {
