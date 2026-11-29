@@ -96,6 +96,22 @@ export function arrowIcon(map, from, to, color) {
   });
 }
 
+// 지출 지도 원: 아이콘 + 짧은 금액, 묶인 원은 아래에 장소 수
+export function spendIcon({ color = '#38bdf8', icon = 'fa-receipt', size = 46, label = '', count = 1, selected = false } = {}) {
+  const safeColor = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#38bdf8';
+  const safeIcon = /^fa-[a-z0-9-]+$/.test(icon) ? icon : 'fa-receipt';
+  const font = size >= 52 ? 13 : size >= 46 ? 12 : 11;
+  const ring = selected ? '3px solid #fff' : count > 1 ? '3px double rgba(255,255,255,.9)' : '1.5px solid rgba(255,255,255,.8)';
+  return L.divIcon({
+    className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+    html: `<div style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${safeColor};border:${ring};box-shadow:0 2px 6px rgba(0,0,0,.5)${selected ? `,0 0 0 5px ${safeColor}66` : ''};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0b1020">
+      <i class="fa-solid ${safeIcon}" style="font-size:${size >= 52 ? 13 : 11}px"></i>
+      <span style="font:900 ${font}px/1 Outfit,'Noto Sans KR',sans-serif;white-space:nowrap">${esc(String(label))}</span>
+      ${count > 1 ? `<span style="position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 6px;border-radius:9999px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.4);font:700 10px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap">${Number(count)}곳</span>` : ''}
+    </div>`,
+  });
+}
+
 export function draggablePin(map, latlng, onMove) {
   const marker = L.marker(latlng, { draggable: true, icon: pinIcon({ color: '#00f2fe', icon: 'fa-crosshairs', size: 32, pulse: true }) }).addTo(map);
   marker.on('dragend', () => onMove(marker.getLatLng()));

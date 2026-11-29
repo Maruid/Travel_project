@@ -5,7 +5,7 @@ import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFi
 import { attachSlideSheet } from '../../components/slide-sheet.js';
 import { sheetMaxOff } from '../../lib/sheet-scroll.js';
 import { getPrefStr, setPrefStr } from '../../lib/prefs.js';
-import { walletBalances, chargedRate, validParts, isSettled } from '../../lib/settle.js';
+import { walletBalances, chargedRate, validParts, isSettled, isFundExpense } from '../../lib/settle.js';
 import { chargeRate } from '../../lib/fx-settle.js';
 import { changedFields } from '../../lib/patch.js';
 import { toLocal, kindOf, moneyMode, isPool, walletsOf } from '../../lib/ledger-data.js';
@@ -15,6 +15,7 @@ import { navigate } from '../../router.js';
 import { color } from '../../lib/safe.js';
 import { currencyOptions, unitOf, CURRENCY_MONEY } from '../../lib/currency.js';
 import { fetchRate } from '../../lib/fx.js';
+import { refundReceived, isRefundTarget } from '../../lib/refund.js';
 const unitText = (c) => unitOf(c) ?? c;
 
 export { openExpenseEditor };   // 이동편 · 장소 · 할 일에서 이 이름으로 불러 씀
@@ -248,7 +249,8 @@ export function mount(root, store) {
     if (e.move) return moveRowHtml(e, d);
     const L = d.b.local_currency; const rate = Number(d.b.rate) || 1;
     const wallet = e.wallet_id ? d.walletOf(e.wallet_id) : null;
-    const payer = wallet ? null : d.memberOf(e.paid_by);
+    const fund = isFundExpense(e);
+    const payer = wallet || fund ? null : d.memberOf(e.paid_by);
     const share = shareText(e, d);
     const personal = share.startsWith('개인');
     const cat = e.category || '기타';
@@ -260,11 +262,13 @@ export function mount(root, store) {
           <p class="text-[12px] font-bold text-white truncate">${e.place_name}</p>
           <p class="text-[10px] text-slate-400 truncate">
             <span class="font-mono">${showDate ? dayLabel(e.spent_date) : shortTime(e.spent_time) || ''}</span>
-            ${wallet ? html` · <span style="color:${WALLET_COLOR[wallet.kind]}"><i class="fa-solid ${WALLET_ICON[wallet.kind]} text-[9px]"></i> ${wallet.name}</span>` : html`
+            ${wallet ? html` · <span style="color:${WALLET_COLOR[wallet.kind]}"><i class="fa-solid ${WALLET_ICON[wallet.kind]} text-[9px]"></i> ${wallet.name}</span>`
+              : fund ? html` · <span class="text-violet-300"><i class="fa-solid fa-piggy-bank text-[9px]"></i> 모은 여행비</span>` : html`
             · <span class="${e.method === 'cash' ? 'text-amber-300' : 'text-sky-300'}">${d.pool ? '개인 ' : ''}${METHOD_TEXT[e.method] || ''}</span>
             ${payer ? html` · <span style="color:${color(payer.color, '#e2e8f0')}">${payer.display_name}</span>` : ''}`}
             · <span class="${personal || validParts(e) ? 'text-pink-300' : ''}">${share}</span>
             ${isSettled(e) ? html` · <span class="text-emerald-300">정산 끝남</span>` : ''}
+            ${isRefundTarget(e) ? html` · <span class="text-amber-300">${refundReceived(e) ? '환급 받음' : '환급 대기'}</span>` : ''}
           </p>
         </div>
         <div class="text-right flex-shrink-0">
@@ -279,6 +283,7 @@ export function mount(root, store) {
     const to = d.walletOf(t.wallet_id); const from = d.walletOf(t.from_wallet);
     const label = t.kind === 'withdraw' ? `${from?.name || '?'} → ${to?.name || '?'} ${from?.personal && !to?.personal ? '옮김' : '인출'}` : `${to?.name || '공금'} 충전`;
     const who = t.kind !== 'charge' ? ''
+      : t.from_fund ? '모은 여행비에서'
       : to?.personal ? `${d.memberOf(to.holder)?.display_name || '?'} 개인 돈`
       : t.shares && Object.keys(t.shares).length
         ? Object.entries(t.shares).map(([id, v]) => `${d.memberOf(id)?.display_name || '?'} ${money(v, L)}`).join(' · ') : '모두 같은 금액';
@@ -392,8 +397,11 @@ export function mount(root, store) {
 
 function sourceLabel(v, d) {
   if (v.startsWith('w:')) return d.walletOf(v.slice(2))?.name || '지갑';
+  if (v === 'fund') return '모은 여행비';
   return `${d.pool ? '개인 ' : ''}${METHOD_TEXT[v] || v}`;
 }
+
+const fundOpt = (d) => (d.expenses.some(isFundExpense) ? [['fund', '모은 여행비']] : []);
 
 // 필터: 결제 수단 · 낸 사람 · 누구 몫 · 카테고리 (누르면 바로 적용)
 function openExpenseFilter(current, d, onChange) {
@@ -405,8 +413,8 @@ function openExpenseFilter(current, d, onChange) {
     <h3 class="text-base font-black text-white mb-3">지출 필터</h3>
     ${[
       ['method', d.pool ? '어디서 냈나' : '결제 수단', d.pool
-        ? [...d.wallets.map((w) => [`w:${w.id}`, w.name]), ...Object.keys(METHOD_TEXT).map((k) => [k, sourceLabel(k, d)])]
-        : Object.entries(METHOD_TEXT).map(([k, t]) => [k, t])],
+        ? [...d.wallets.map((w) => [`w:${w.id}`, w.name]), ...Object.keys(METHOD_TEXT).map((k) => [k, sourceLabel(k, d)]), ...fundOpt(d)]
+        : [...Object.entries(METHOD_TEXT), ...fundOpt(d)]],
       ['payer', '낸 사람', d.members.map((m) => [m.id, m.display_name])],
       ['share', '누구 몫', d.members.map((m) => [m.id, m.display_name])],
       ['cat', '카테고리', usedCats.map((c) => [c, c])],

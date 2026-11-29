@@ -13,7 +13,7 @@ import { roundFor } from '../lib/settle.js';
 import { chargeRate } from '../lib/fx-settle.js';
 import { findFee, FEE_NAME } from '../lib/ledger.js';
 import { changedFields } from '../lib/patch.js';
-import { walletsOf, hasV20 } from '../lib/ledger-data.js';
+import { walletsOf, hasV20, hasV21 } from '../lib/ledger-data.js';
 
 const unitText = (c) => unitOf(c) ?? c;
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
@@ -39,7 +39,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
   const withdraw = !transfer && !charge;
   const title = charge ? '충전 · 환전' : transfer ? '용돈 → 공금 옮기기' : '현금 인출';
   if (transfer && !id && (!own.length || !poolW.length)) {
-    toast(own.length ? '공금 지갑이 없어요.' : '가계부 ⚙ → 지갑 추가에서 "개인" 지갑을 만들고 환전 금액을 먼저 적어 주세요.', 'error'); return;
+    toast(own.length ? '공금 지갑이 없어요.' : '경비 ⚙ → 지갑 추가에서 "개인" 지갑을 만들고 환전 금액을 먼저 적어 주세요.', 'error'); return;
   }
   // 옮기기 기본값: 받는 지갑을 들고 있는 사람의 용돈
   const toDefault = t.wallet_id || poolW[0]?.id;
@@ -53,6 +53,8 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
 
   let walletId = t.wallet_id || wallets[0]?.id;
   let custom = !!(t.shares && Object.keys(t.shares).length);
+  const v21 = hasV21(store);
+  let fromFund = !!t.from_fund;      // 모은 여행비로 환전 · 충전 (migration_021)
   let rateMode = 'home';   // home: 빠져나간 원 | rate: 환율
   const shares = new Map(members.map((m) => [m.id, Number(t.shares?.[m.id]) || 0]));
   const walletNow = () => wallets.find((w) => w.id === walletId);
@@ -125,7 +127,11 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
         setHTML(box, html`<p class="text-[11px] text-slate-400">개인 지갑은 ${nameOf(w.holder)} 돈이라 나눠 적지 않아요. 같이 낸 돈이면 위에서 공금 지갑을 골라 주세요.</p>`);
         return;
       }
-      setHTML(box, html`<div class="flex items-center justify-between"><span class="label">누가 얼마 넣었나</span>
+      const fundBox = v21 ? html`<label class="flex items-start gap-2 text-[11px] text-sky-200 mb-1.5">
+        <input type="checkbox" data-fund ${fromFund ? 'checked' : ''} class="accent-sky-400 mt-0.5"><span>모은 여행비에서 환전 · 충전했어요
+        <span class="block text-[10px] text-slate-500">누가 더 낸 것으로 치지 않아요. 위에 실제로 낸 원화를 적어 주세요.</span></span></label>` : '';
+      if (v21 && fromFund) { setHTML(box, html`${fundBox}`); return; }
+      setHTML(box, html`${fundBox}<div class="flex items-center justify-between"><span class="label">누가 얼마 넣었나</span>
           <span class="flex gap-1"><button type="button" data-mode="equal" class="${chipCls(!custom)}">똑같이</button><button type="button" data-mode="custom" class="${chipCls(custom)}">직접</button></span></div>
         ${custom ? html`<div class="space-y-1.5 mt-1.5">${members.map((m) => html`<div class="flex items-center gap-2">
             <span class="w-16 text-[11px] truncate" style="color:${color(m.color, '#e2e8f0')}">${m.display_name}</span>
@@ -172,6 +178,8 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
     };
     el.addEventListener('click', onClick);
     el.addEventListener('input', onInput);
+    const onFund = (ev) => { if (ev.target.matches?.('[data-fund]')) { fromFund = ev.target.checked; drawShares(); } };
+    el.addEventListener('change', onFund);
     function drawOwn() {
       const n = $('#m-own', el);
       if (!n) return;
@@ -202,6 +210,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
         kind: charge ? 'charge' : 'withdraw', amount, topup_date: v.topup_date || todayIn(store.trip.timezone), note: v.note || null,
         wallet_id: (charge ? walletId : v.wallet_id) || null, from_wallet: charge ? null : v.from_wallet || null,
         home_amount: charge ? home : null, shares: null,
+        ...(v21 ? { from_fund: charge && fromFund && !walletNow()?.personal ? true : null } : {}),
       };
       const toW = wallets.find((x) => x.id === data.wallet_id);
       const fromW = wallets.find((x) => x.id === data.from_wallet);
@@ -209,7 +218,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       if (withdraw && (data.wallet_id === data.from_wallet || !!toW?.personal !== !!fromW?.personal || (toW?.personal && toW.holder !== fromW.holder))) {
         toast('공금은 공금끼리, 개인 지갑은 같은 사람 지갑끼리만 옮길 수 있어요.', 'error'); return;
       }
-      if (charge && custom && members.length > 1 && !toW?.personal) {
+      if (charge && custom && !data.from_fund && members.length > 1 && !toW?.personal) {
         const sum = [...shares.values()].reduce((a, x) => a + x, 0);
         if (Math.abs(sum - amount) >= 1) { toast('사람별 금액의 합이 받은 금액과 같아야 해요.', 'error'); return; }
         data.shares = Object.fromEntries([...shares].filter(([, x]) => x > 0));
@@ -243,6 +252,6 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       }
     }
 
-    return () => { offActions(); el.removeEventListener('click', onClick); el.removeEventListener('input', onInput); };
+    return () => { offActions(); el.removeEventListener('change', onFund); el.removeEventListener('click', onClick); el.removeEventListener('input', onInput); };
   });
 }

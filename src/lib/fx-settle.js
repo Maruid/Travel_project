@@ -55,10 +55,19 @@ export function homeConverters({ budget, wallets = [], topups = [], localOf, mod
     return a * chargeRate(t, fallback).rate;
   };
   const transferValue = (t) => (Number(t.home_amount) > 0 ? Number(t.home_amount) : (Number(t.amount) || 0) * fallback);
+  // 받은 환급액: 내 통화로 받았으면 그대로, 지출과 같은 통화면 그 지출과 같은 환율
+  const refundValue = (e) => {
+    const got = Number(e.refund_got) || 0;
+    if (!(got > 0) || !e.refund_to) return 0;
+    const cur = e.refund_currency || e.currency;
+    if (cur === budget?.home_currency && !same) return got;
+    if (cur === e.currency && Number(e.amount) > 0) return (got * toAmount(e)) / Number(e.amount);
+    return got * fallback;
+  };
   const charges = topups.filter((t) => t.kind === 'charge');
   const issues = fixed ? { missing: [], odd: [] } : {
     missing: charges.filter((t) => chargeRate(t, fallback).status === 'missing'),
     odd: charges.filter((t) => chargeRate(t, fallback).status === 'odd'),
   };
-  return { toAmount, topupValue, transferValue, rateOf, fallback, issues };
+  return { toAmount, topupValue, transferValue, refundValue, rateOf, fallback, issues };
 }

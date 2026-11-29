@@ -1,6 +1,6 @@
 // 보기 전용 공유 화면: #/view/:token  (migration_011 view_trip)
 //  - 로그인 없이 열림 (익명 로그인도 하지 않음)
-//  - 일정 · 장소(목록 + 지도) · 가이드만. 가계부 · 할 일 · 멤버는 서버가 보내지 않음
+//  - 일정 · 장소(목록 + 지도) · 가이드만. 경비 · 할 일 · 멤버는 서버가 보내지 않음
 //  - 열 때마다 최신 내용을 받아옴 (기기에 저장하지 않음)
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { rpc, errorText } from '../lib/supabase.js';

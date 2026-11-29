@@ -67,8 +67,11 @@ export function owedOf(e, memberIds, amt) {
   return out;
 }
 
-// "정산 끝남" 표시: 개인 돈 지출(사전 결제 포함)만. 지갑 지출은 잔액 계산과 맞아야 해서 해당 없음
-export const isSettled = (e) => !!e.settled_at && !e.wallet_id;
+// "모은 여행비"로 낸 지출 (migration_021): 낸 사람 · 지갑이 없음
+export const isFundExpense = (e) => !!e.from_fund && !e.wallet_id && !e.paid_by;
+
+// "정산 끝남" 표시: 개인 돈 지출(사전 결제 포함)만. 지갑 · 여행비 지출은 잔액 계산과 맞아야 해서 해당 없음
+export const isSettled = (e) => !!e.settled_at && !e.wallet_id && !isFundExpense(e);
 
 // 지출 목록 → 멤버별 낸 돈 · 몫 · 차액
 //  split_with 가 없으면 지금 멤버 전원 균등. toAmount(e) 는 기준 통화로 환산한 금액
@@ -125,41 +128,102 @@ const isOwnTransfer = (t, personal, poolIds) => t.kind === 'withdraw' && persona
 //   toAmount(e) · topupValue(t): 계산할 통화로 환산 (원화 정산은 지갑 · 충전별 환율, lib/fx-settle.js)
 //   parts: 차액을 나눈 내역 (합 = net)
 //     pool 공금(넣은 돈 - 함께 쓴 몫 - 들고 있는 공금) · poolOwn 공금에서 개인 사용
-//     advance 개인 돈 · 용돈으로 낸 것 · prepaid 사전 결제 · sent 이미 주고받은 돈
+//     advance 개인 돈 · 용돈으로 낸 것 · prepaid 사전 결제 · refund 택스리펀 · sent 이미 주고받은 돈
+//   fund (모은 여행비, 계산 통화): { total, shares, left, holder } — 모두 선택
+//     total 을 모르면 "쓴 돈 + 남은 돈"을 똑같이 모은 것으로 침. left 를 모르면 total 로 계산 (둘 다 없으면 남은 돈 0)
+//     total · left 를 둘 다 적었는데 안 맞으면 그 차이는 함께 쓴 돈(또는 남은 돈)으로 똑같이 나눔
+//   refundValue(e): 받은 환급액. 원래 지출의 몫 비율대로 비용을 줄이고, 받은 사람이 그 돈을 가진 것으로 계산
+//   반환 배열의 flow: 전체 흐름 (fundIn + 추가 = 함께 + 공금 개인 + 남은 돈 + 기록 차이 - 환율 차이)
 export function poolBalances({ expenses, topups = [], wallets = [], memberIds, toAmount,
-  topupValue = (t) => Number(t.amount) || 0, transfers = [], transferValue = (t) => Number(t.amount) || 0 }) {
+  topupValue = (t) => Number(t.amount) || 0, transfers = [], transferValue = (t) => Number(t.amount) || 0,
+  fund = null, refundValue = () => 0 }) {
   const paid = new Map(); const owed = new Map(); const held = new Map(); const sent = new Map();
-  const part = { pool: new Map(), poolOwn: new Map(), advance: new Map(), prepaid: new Map() };
+  const part = { pool: new Map(), poolOwn: new Map(), advance: new Map(), prepaid: new Map(), refund: new Map() };
   const plus = (m, id, v) => m.set(id, (m.get(id) || 0) + v);
+  const added = new Map(); const lent = new Map();   // 흐름: 사람별 추가로 낸 돈 · 남의 개인 물건을 대신 낸 돈
+  let flowShared = 0; let flowPoolOwn = 0; let refundTotal = 0; let refundShared = 0;
+  let fundSpent = 0; let fundCharged = 0; let fundValue = 0;
+  // 흐름: 모자란 돈(남은 돈이 마이너스)은 들고 있는 사람이 더 낸 것으로 계산하므로 "추가로 낸 돈"으로 옮겨 보여줌
+  const short = new Map();
+  const addShort = (holder, v) => {
+    for (const [id, x] of holder ? [[holder, v]] : memberIds.map((m) => [m, v / memberIds.length])) { plus(added, id, x); plus(short, id, x); }
+  };
   const personal = new Map(wallets.filter((w) => w.personal).map((w) => [w.id, w.holder || null]));
   const poolIds = new Set(wallets.filter((w) => !w.personal).map((w) => w.id));
   for (const t of topups) {
     if (isOwnTransfer(t, personal, poolIds)) {          // 용돈 → 공금: 주인이 공금을 더 낸 것
       const owner = personal.get(t.from_wallet); const v = topupValue(t);
-      if (owner) { plus(paid, owner, v); plus(part.pool, owner, v); }
+      if (owner) { plus(paid, owner, v); plus(part.pool, owner, v); plus(added, owner, v); }
       continue;
     }
     if (t.kind !== 'charge' || personal.has(t.wallet_id)) continue;
-    for (const [id, v] of chargeShares(t, memberIds, topupValue(t))) { plus(paid, id, v); plus(part.pool, id, v); }
+    if (t.from_fund) {          // 모은 여행비로 환전 · 충전: 누가 더 낸 것이 아니라 여행비가 지갑으로 옮겨감
+      const v = topupValue(t);
+      fundValue += v; fundCharged += Number(t.home_amount) > 0 ? Number(t.home_amount) : v;
+      continue;
+    }
+    for (const [id, v] of chargeShares(t, memberIds, topupValue(t))) { plus(paid, id, v); plus(part.pool, id, v); plus(added, id, v); }
   }
   for (const e of expenses) {
+    const back = e.refund_to ? refundValue(e) : 0;      // 정산 끝난 지출의 환급도 나눠야 함
+    if (back) {
+      const o = owedParts(e, memberIds, back);
+      for (const m of [o.shared, o.own]) for (const [id, v] of m) { plus(owed, id, -v); plus(part.refund, id, v); }
+      plus(paid, e.refund_to, -back); plus(part.refund, e.refund_to, -back);
+      refundTotal += back;
+      for (const v of o.shared.values()) refundShared += v;
+    }
     const amt = toAmount(e);
     if (!amt || isSettled(e)) continue;
-    const fromPool = poolIds.has(e.wallet_id);
+    const viaFund = isFundExpense(e);
+    if (viaFund) fundSpent += amt;
+    const fromPool = viaFund || poolIds.has(e.wallet_id);
     const bucket = e.prepaid ? part.prepaid : part.advance;
     let payer = null;
     if (!e.wallet_id && e.paid_by) payer = e.paid_by;
     else if (personal.has(e.wallet_id)) payer = personal.get(e.wallet_id);
     if (payer) { plus(paid, payer, amt); plus(bucket, payer, amt); }
     const o = owedParts(e, memberIds, amt);
-    for (const [id, v] of o.shared) { plus(owed, id, v); plus(fromPool ? part.pool : bucket, id, -v); }
-    for (const [id, v] of o.own) { plus(owed, id, v); plus(fromPool ? part.poolOwn : bucket, id, -v); }
+    for (const [id, v] of o.shared) {
+      plus(owed, id, v); plus(fromPool ? part.pool : bucket, id, -v);
+      flowShared += v;
+      if (payer && !fromPool) plus(added, payer, v);
+    }
+    for (const [id, v] of o.own) {
+      plus(owed, id, v); plus(fromPool ? part.poolOwn : bucket, id, -v);
+      if (fromPool) flowPoolOwn += v;
+      else if (payer && payer !== id) plus(lent, payer, v);
+    }
+  }
+  // 모은 여행비
+  const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const total = num(fund?.total); const left = num(fund?.left);
+  let fundFlow = null;
+  if (fundSpent || fundCharged || total !== null || left !== null) {
+    const used = fundSpent + fundCharged;
+    const sum = total ?? used + (left ?? 0);              // 모은 돈
+    const computed = sum - used;                          // 기록으로 계산한 남은 돈
+    const actual = left ?? computed;
+    const gap = computed - actual;                        // + 기록에 없는 지출, - 기록보다 남음
+    const fx = fundValue - fundCharged;                   // 설정 환율 하나로 정산할 때만 생기는 차이
+    const given = total !== null ? Object.entries(fund.shares || {}).filter(([, v]) => Number(v) > 0) : [];
+    const givenSum = given.reduce((s, [, v]) => s + Number(v), 0);
+    const shares = givenSum > 0 ? given.map(([id, v]) => [id, (sum * Number(v)) / givenSum]) : memberIds.map((id) => [id, sum / memberIds.length]);
+    for (const [id, v] of shares) { plus(paid, id, v); plus(part.pool, id, v); }
+    const keep = fund?.holder ? [[fund.holder, actual]] : memberIds.map((id) => [id, actual / memberIds.length]);
+    for (const [id, v] of keep) { plus(held, id, v); plus(part.pool, id, -v); }
+    for (const id of memberIds) { const v = (gap - fx) / memberIds.length; plus(owed, id, v); plus(part.pool, id, -v); }
+    if (actual < 0) addShort(fund?.holder, -actual);
+    fundFlow = { total: sum, totalKnown: total !== null, shares, used, spent: fundSpent, charged: fundCharged, computed,
+      left: Math.max(0, actual), leftKnown: left !== null, holder: fund?.holder || null, gap, fx };
   }
   const wb = walletBalances(wallets, topups, expenses, toAmount, topupValue);
+  let walletLeft = 0;
   for (const w of wallets) {
     if (w.personal) continue;
     const b = wb.get(w.id) || 0;
     if (!b) continue;
+    if (b > 0) walletLeft += b; else addShort(w.holder, -b);
     if (w.holder) { plus(held, w.holder, b); plus(part.pool, w.holder, -b); }
     else memberIds.forEach((id) => { plus(held, id, b / memberIds.length); plus(part.pool, id, -b / memberIds.length); });
   }
@@ -169,11 +233,14 @@ export function poolBalances({ expenses, topups = [], wallets = [], memberIds, t
     plus(sent, t.from_member, v); plus(sent, t.to_member, -v);
   }
   const ids = [...new Set([...memberIds, ...paid.keys(), ...owed.keys(), ...held.keys(), ...sent.keys()])];
-  return ids.map((id) => {
+  const out = ids.map((id) => {
     const p = paid.get(id) || 0; const o = owed.get(id) || 0; const h = held.get(id) || 0; const x = sent.get(id) || 0;
     return { id, paid: p, owed: o, held: h, sent: x, net: p - o - h + x,
       parts: { ...Object.fromEntries(Object.entries(part).map(([k, m]) => [k, m.get(id) || 0])), sent: x } };
   });
+  out.flow = { fund: fundFlow, added, short, lent, shared: flowShared, poolOwn: flowPoolOwn, walletLeft,
+    left: walletLeft + (fundFlow?.left || 0), refund: { total: refundTotal, shared: refundShared } };
+  return out;
 }
 
 // 충전 기록으로 낸 실제 환율 (현지 1 = 원화 ?) — 원화를 적은 충전만

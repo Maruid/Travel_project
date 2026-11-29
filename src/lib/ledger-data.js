@@ -1,4 +1,4 @@
-// 가계부 화면들이 같이 쓰는 데이터 읽기 (store → 정산 계산)
+// 경비 화면들이 같이 쓰는 데이터 읽기 (store → 정산 계산)
 import { poolBalances, settleTransfers } from './settle.js';
 import { homeConverters } from './fx-settle.js';
 
@@ -6,6 +6,9 @@ export const kindOf = (t) => t.kind || 'budget';
 export const moneyMode = (store) => store.budget?.money_mode || 'personal';
 export const isPool = (store) => moneyMode(store) !== 'personal';
 export const hasV20 = (store) => 'rate_mode' in (store.budget || {});   // migration_020 적용 여부
+export const hasV21 = (store) => 'fund_total' in (store.budget || {});  // migration_021 (택스리펀 · 모은 여행비)
+export const fundOf = (budget) => ({ total: budget?.fund_total ?? null, shares: budget?.fund_shares || null,
+  left: budget?.fund_left ?? null, holder: budget?.fund_holder || null });
 
 // 금액을 현지통화 기준으로 (다른 통화로 쓴 지출은 home 통화를 거쳐 환산)
 export function toLocal(store, amount, currency) {
@@ -33,7 +36,10 @@ export function settleData(store) {
   const mode = budget.rate_mode || 'charged';
   const conv = homeConverters({ budget, wallets, topups, expenses, localOf, mode });
   const balances = poolBalances({ expenses, topups, wallets, memberIds: members.map((m) => m.id), toAmount: conv.toAmount,
-    topupValue: conv.topupValue, transfers: sentRows, transferValue: conv.transferValue });
+    topupValue: conv.topupValue, transfers: sentRows, transferValue: conv.transferValue,
+    fund: fundOf(budget), refundValue: conv.refundValue });
+  // 환급을 뺀 실제 비용 (결산 · 지도)
+  const netAmount = (e) => (conv.toAmount(e) || 0) - conv.refundValue(e);
   const transfers = settleTransfers(balances, budget.home_currency);
-  return { budget, members, pool, wallets, topups, sentRows, expenses, localOf, mode, conv, balances, transfers };
+  return { budget, members, pool, wallets, topups, sentRows, expenses, localOf, mode, conv, balances, flow: balances.flow, transfers, netAmount };
 }

@@ -4,7 +4,7 @@ import { money, approxMoney, rateText } from '../lib/format.js';
 import { unitOf, moneyProfile } from '../lib/currency.js';
 import { pressKey, partsText, fmtNum } from '../lib/fx-keys.js';
 
-// 빠른 환율 계산기: 가계부의 환율(현지 1 = 내 통화 rate)로 바로 계산
+// 빠른 환율 계산기: 경비의 환율(현지 1 = 내 통화 rate)로 바로 계산
 //  - 기본은 현지 → 내 통화, [바꾸기]로 방향 바꾸기
 //  - 시스템 키보드 대신 앱 안 숫자 키패드 (키보드 위 자동완성 줄·화면 가림 없음)
 //  - 지폐 칩 [+1,000] 은 누를 때마다 더함 ("5,000 × 2 + 1,000" 내역 표시), [비우기]로 0
@@ -24,7 +24,7 @@ export function openFxCalc(store) {
       <span class="text-[10px] text-slate-400">${rateText(b)}</span>
     </div>
     <div id="fx-body"></div>
-    <p class="text-[10px] text-slate-500 mt-2">가계부 → 예산 관리의 환율로 계산해요.</p>
+    <p class="text-[10px] text-slate-500 mt-2">경비 → 예산 관리의 환율로 계산해요.</p>
   `, (el) => {
     const from = () => (reverse ? H : L);
     const prof = () => moneyProfile(from(), reverse ? 1 / rate : rate);

@@ -1,7 +1,7 @@
 // =====================================================================
-// 정산 · 결산 화면 (가계부에서 [정산 · 결산])
+// 정산 · 결산 화면 (경비에서 [정산 · 결산])
 //  정산: 보낼 돈(원화) → 사람별 어디서 생긴 금액인지 → 송금 기록 · 정산 끝남 표시 · 환율
-//  결산: 총액 · 사람별 · 항목별 · 날짜별 · 큰 지출 · 지출 지도
+//  결산: 총액 · 사람별 · 항목별 · 날짜별 · 큰 지출 · 지출 지도 (받은 환급은 뺀 금액)
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, copyText, removeWithUndo } from '../../components/ui.js';
@@ -10,7 +10,12 @@ import { CAT_ICON, CAT_COLOR } from '../../lib/expense-view.js';
 import { color } from '../../lib/safe.js';
 import { roundFor, isSettled } from '../../lib/settle.js';
 import { tripReport, spendingPins } from '../../lib/ledger.js';
-import { settleData, hasV20 } from '../../lib/ledger-data.js';
+import { settleData, hasV20, hasV21 } from '../../lib/ledger-data.js';
+import { refundPending, expectedRefund } from '../../lib/refund.js';
+import { flowHtml } from './settle-flow.js';
+import { openFundEditor } from '../fund-editor.js';
+import { openRefundReceive } from '../refund-receive.js';
+import { createSpendMap } from '../spend-map.js';
 import { CURRENCY_MONEY, unitOf } from '../../lib/currency.js';
 import { navigate } from '../../router.js';
 import { openMoveEditor } from '../move-editor.js';
@@ -33,15 +38,16 @@ export function mount(root, store) {
   let includePrepaid = true;
   let showAll = false;          // 정산 끝남 목록에 개인 돈 지출도
   const picked = new Set();
-  let mapOpen = false; let map = null; let mapSig = '';
+  let mapOpen = false; let spendMap = null;
+  let flowOpen = false;
 
   setHTML(root, html`<div class="p-3 space-y-2.5">
     <div class="flex items-center gap-2">
-      <button data-action="st-back" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 flex-shrink-0" title="가계부로"><i class="fa-solid fa-arrow-left text-xs"></i></button>
+      <button data-action="st-back" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 flex-shrink-0" title="경비로"><i class="fa-solid fa-arrow-left text-xs"></i></button>
       <div id="st-tabs" class="flex-1 flex p-0.5 rounded-xl bg-slate-800/70 border border-white/5"></div>
     </div>
     <div id="st-body" class="space-y-2.5"></div>
-    <div id="st-map-box" class="hidden glass-card rounded-2xl overflow-hidden"><div id="st-map" class="w-full h-72"></div><div id="st-map-list" class="p-2 space-y-1"></div></div>
+    <div id="st-map-box" class="hidden glass-card rounded-2xl overflow-hidden"></div>
   </div>`);
 
   function update() {
@@ -70,7 +76,13 @@ export function mount(root, store) {
       .sort((a, z) => Number(!!a.settled_at) - Number(!!z.settled_at) || String(z.spent_date).localeCompare(String(a.spent_date)));
     for (const id of [...picked]) if (!candidates.some((e) => e.id === id && !e.settled_at)) picked.delete(id);
 
+    const v21 = hasV21(store);
+    const pending = v21 ? d.expenses.filter(refundPending) : [];
+    const pendingByCur = new Map();
+    for (const e of pending) pendingByCur.set(e.currency, (pendingByCur.get(e.currency) || 0) + expectedRefund(e));
+
     return html`
+      ${v21 ? flowHtml(store, d, { open: flowOpen }) : ''}
       ${conv.issues.odd.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="w-full text-left p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-100">
         <i class="fa-solid fa-triangle-exclamation mr-1"></i>${dayLabel(t.topup_date)} 충전 ${money(t.amount, L)} = ${money(t.home_amount, H)} 은 환율이 이상해서 설정 환율로 계산했어요. 눌러서 고치기</button>`)}
       ${conv.issues.missing.length ? html`<div class="p-2.5 rounded-xl bg-slate-800/70 text-[11px] text-slate-300">원화를 안 적은 충전 ${conv.issues.missing.length}건은 설정 환율로 계산했어요.
@@ -81,6 +93,11 @@ export function mount(root, store) {
         <button data-action="st-own" data-id="${w.id}" data-amount="${Math.round(-left * 100) / 100}" class="btn-ghost w-full">같은 카드 · 지갑의 용돈분을 썼어요 (옮기기)</button>
         <button data-action="st-fix" data-id="${w.id}" class="btn-ghost w-full">다른 지갑으로 낸 지출이 있어요 (고치기)</button>
       </div>`)}
+
+      ${pending.length ? html`<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-100">
+        <p class="font-bold"><i class="fa-solid fa-receipt mr-1"></i>환급 대기 ${pending.length}건 · 예상 ${[...pendingByCur].map(([c, v]) => money(v, c)).join(' + ')}</p>
+        <p class="text-amber-100/70 mt-0.5">받기 전에는 정산에 넣지 않아요.</p>
+        <button data-action="st-refund" class="btn-ghost w-full mt-1.5">받은 금액 입력</button></div>` : ''}
 
       <div class="glass-card p-3 rounded-2xl">
         <div class="flex items-center justify-between mb-1.5">
@@ -104,6 +121,7 @@ export function mount(root, store) {
           ${line('공금에서 개인으로 쓴 돈', x.parts.poolOwn)}
           ${line('개인 돈 · 용돈으로 낸 것 정리', x.parts.advance)}
           ${line('사전 결제 (안 끝난 것)', x.parts.prepaid)}
+          ${line('택스리펀 정리', x.parts.refund || 0)}
           ${line('이미 주고받은 돈', x.parts.sent)}
           <details class="text-[10px] text-slate-500"><summary class="cursor-pointer">전체 금액 보기</summary>
             넣은 돈 · 낸 돈 ${money(x.paid, H)} · 쓴 몫 ${money(x.owed, H)}${d.pool ? ` · 들고 있는 공금 ${money(x.held, H)}` : ''}</details>
@@ -153,53 +171,38 @@ export function mount(root, store) {
   function reportHtml(d) {
     const { budget: b, members, conv } = d;
     const H = b.home_currency;
-    const r = tripReport({ expenses: d.expenses, memberIds: members.map((m) => m.id), toAmount: conv.toAmount, includePrepaid });
+    const r = tripReport({ expenses: d.expenses, memberIds: members.map((m) => m.id), toAmount: d.netAmount, includePrepaid });
+    const refunded = d.expenses.filter((e) => includePrepaid || !e.prepaid).reduce((s, e) => s + conv.refundValue(e), 0);
     if (!r.count) return emptyCard('아직 지출이 없어요.');
     const maxCat = Math.max(1, ...r.byCat.map((x) => x.total));
     const maxDay = Math.max(1, ...r.byDay.map((x) => x.total));
     const bar = (label, v, max, clr, ic) => html`<div class="text-[11px]"><div class="flex justify-between gap-2"><span class="truncate text-slate-200">${ic ? html`<i class="fa-solid ${ic} w-4" style="color:${clr}"></i> ` : ''}${label}</span><b class="font-mono whitespace-nowrap">${money(v, H)}</b></div>
       <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5"><div class="h-full" style="width:${((v / max) * 100).toFixed(1)}%;background:${clr}"></div></div></div>`;
     const card = (title, body) => html`<div class="glass-card p-3 rounded-2xl space-y-1.5"><p class="text-xs font-bold text-slate-200">${title}</p>${body}</div>`;
-    const pins = spendingPins(d.expenses.filter((e) => includePrepaid || !e.prepaid), (pid) => store.get('places', pid), conv.toAmount);
+    const pins = spendingPins(d.expenses.filter((e) => includePrepaid || !e.prepaid), (pid) => store.get('places', pid), d.netAmount);
     return html`
       <div class="glass-card p-3 rounded-2xl">
         <label class="flex items-center gap-1.5 text-[11px] text-slate-300 float-right"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="accent-violet-400">사전 결제 포함</label>
         <p class="text-[10px] text-slate-400">여행에서 쓴 돈</p>
         <p class="text-2xl font-black font-mono text-white">${money(r.total, H)}</p>
         <p class="text-[11px] text-slate-400">${r.count}건 · 함께 ${approxMoney(r.shared, H)} · 개인 ${approxMoney(r.personal, H)}</p>
+        ${refunded >= 1 ? html`<p class="text-[11px] text-amber-200">받은 택스리펀 ${money(refunded, H)}을 뺀 금액이에요.</p>` : ''}
       </div>
       ${card('사람별 쓴 몫', r.byMember.map((x) => bar(store.member(x.id)?.display_name || '?', x.total, Math.max(1, r.total), color(store.member(x.id)?.color, '#38bdf8'))))}
       ${card('항목별', r.byCat.map((x) => bar(x.key, x.total, maxCat, color(CAT_COLOR[x.key], '#94a3b8'), CAT_ICON[x.key])))}
       ${r.byDay.length ? card(`날짜별${r.prepaid ? ' (사전 결제 제외)' : ''}`, r.byDay.map((x) => bar(dayLabel(x.key), x.total, maxDay, '#38bdf8'))) : ''}
-      ${card('큰 지출', r.top.map((e) => html`<button data-action="st-expense" data-id="${e.id}" class="w-full flex justify-between gap-2 text-[11px] text-left"><span class="truncate text-slate-200">${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(conv.toAmount(e), H)}</b></button>`))}
+      ${card('큰 지출', r.top.map((e) => html`<button data-action="st-expense" data-id="${e.id}" class="w-full flex justify-between gap-2 text-[11px] text-left"><span class="truncate text-slate-200">${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(d.netAmount(e), H)}</b></button>`))}
       <button data-action="st-map" class="btn-ghost w-full py-2.5"><i class="fa-solid fa-map-location-dot mr-1"></i>${mapOpen ? '지도 접기' : `지출 지도 보기 (${pins.length}곳)`}</button>`;
   }
 
-  // 지출 지도: 저장한 위치 또는 연결한 장소. 누르면 그 자리 합계 · 지출
-  async function drawMap(d) {
+  // 지출 지도: 저장한 위치 또는 연결한 장소 (views/spend-map.js)
+  function drawMap(d) {
     const box = $('#st-map-box', root);
     const show = view === 'report' && mapOpen;
     box.classList.toggle('hidden', !show);
     if (!show) return;
-    const rows = d.expenses.filter((e) => includePrepaid || !e.prepaid);
-    const pins = spendingPins(rows, (pid) => store.get('places', pid), d.conv.toAmount);
-    const H = d.budget.home_currency;
-    setHTML($('#st-map-list', root), pins.length ? html`${pins.map((p) => html`<details class="text-[11px]"><summary class="flex justify-between gap-2 cursor-pointer"><span class="truncate text-slate-200">${p.name} (${p.rows.length})</span><b class="font-mono">${money(p.total, H)}</b></summary>
-        ${p.rows.map((e) => html`<button data-action="st-expense" data-id="${e.id}" class="w-full flex justify-between gap-2 pl-3 py-0.5 text-slate-400"><span class="truncate">${dayLabel(e.spent_date)} ${e.place_name}</span><span class="font-mono">${money(d.conv.toAmount(e), H)}</span></button>`)}</details>`)}`
-      : html`<p class="text-[11px] text-slate-500">위치가 있는 지출이 없어요. 지출 수정에서 위치를 넣거나 장소와 연결해 주세요.</p>`);
-    const sig = pins.map((p) => `${p.lat},${p.lng},${Math.round(p.total)}`).join('|');
-    if (map && sig === mapSig) return;
-    mapSig = sig;
-    const { createMap, pinIcon, L } = await import('../../components/map.js');
-    if (!box.isConnected || !mapOpen) return;
-    map?.remove();
-    map = createMap($('#st-map', root), { center: pins[0] ? [pins[0].lat, pins[0].lng] : [35.68, 139.76], zoom: pins.length ? 13 : 4 });
-    pins.forEach((p, i) => L.marker([p.lat, p.lng], { icon: pinIcon({ color: '#00f2fe', size: 26, label: String(i + 1) }) }).addTo(map));
-    setTimeout(() => {
-      if (!map) return;
-      map.invalidateSize();
-      if (pins.length > 1) map.fitBounds(pins.map((p) => [p.lat, p.lng]), { padding: [30, 30], maxZoom: 16 });
-    }, 100);
+    spendMap ||= createSpendMap(box, { store, onExpense: (id) => openExpenseEditor(store, id) });
+    spendMap.update({ rows: d.expenses.filter((e) => includePrepaid || !e.prepaid), value: d.netAmount, currency: d.budget.home_currency });
   }
 
   // 이 지갑으로 적은 지출 (최근 것부터). 눌러서 "어디서 냈나"를 바꾸거나 나눠 적음
@@ -242,7 +245,7 @@ export function mount(root, store) {
   }
 
   const off = delegate(root, {
-    // 가계부에서 들어왔으면 기록을 되돌려서(휴대폰 뒤로가기와 같게), 주소로 바로 열었으면 가계부로 바꿔치기
+    // 경비에서 들어왔으면 기록을 되돌려서(휴대폰 뒤로가기와 같게), 주소로 바로 열었으면 경비로 바꿔치기
     'st-back': () => {
       let from = false;
       try { from = sessionStorage.getItem('settle:from') === '1'; sessionStorage.removeItem('settle:from'); } catch { /* 무시 */ }
@@ -267,7 +270,9 @@ export function mount(root, store) {
       toast(`${list.length}건을 정산 끝남으로 표시했어요.`, 'info', { action: { label: '되돌리기', onClick: () => list.forEach((id) => store.update('expenses', id, { settled_at: null })) } });
     },
     'st-rate': (el) => store.updateBudget({ rate_mode: el.dataset.v }),
-    'st-map': () => { mapOpen = !mapOpen; if (!mapOpen) { map?.remove(); map = null; } update(); },
+    'st-map': () => { mapOpen = !mapOpen; if (!mapOpen) spendMap?.hide(); update(); },
+    'st-fund': () => openFundEditor(store),
+    'st-refund': () => openRefundReceive(store),
   });
   // 체크박스는 click 위임(기본 동작 막음) 대신 change 로
   const onChange = (ev) => {
@@ -277,8 +282,11 @@ export function mount(root, store) {
     else if (t.dataset.action === 'st-prepaid') { includePrepaid = t.checked; update(); }
   };
   root.addEventListener('change', onChange);
-  const onToggle = (ev) => { if (ev.target.dataset?.keep === 'done') doneOpen = ev.target.open; };
+  const onToggle = (ev) => {
+    if (ev.target.dataset?.keep === 'done') doneOpen = ev.target.open;
+    else if (ev.target.dataset?.keep === 'added') flowOpen = ev.target.open;
+  };
   root.addEventListener('toggle', onToggle, true);
   update();
-  return { update, destroy: () => { off(); root.removeEventListener('change', onChange); root.removeEventListener('toggle', onToggle, true); map?.remove(); map = null; } };
+  return { update, destroy: () => { off(); root.removeEventListener('change', onChange); root.removeEventListener('toggle', onToggle, true); spendMap?.destroy(); spendMap = null; } };
 }

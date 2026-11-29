@@ -14,8 +14,8 @@ const TABS = [
   { key: 'places',   label: '장소',   icon: 'fa-map-location-dot', load: () => import('./tabs/places.js') },
   { key: 'schedule', label: '일정',   icon: 'fa-calendar-day',     load: () => import('./tabs/schedule.js') },
   { key: 'guides',   label: '가이드', icon: 'fa-lightbulb',        load: () => import('./tabs/guides.js') },
-  { key: 'budget',   label: '가계부', icon: 'fa-wallet',           load: () => import('./tabs/budget.js') },
-  // 아래 메뉴에는 없는 화면: 가계부의 [정산 · 결산]
+  { key: 'budget',   label: '경비', icon: 'fa-wallet',           load: () => import('./tabs/budget.js') },
+  // 아래 메뉴에는 없는 화면: 경비의 [정산 · 결산]
   { key: 'settle',   label: '정산',   hidden: true, parent: 'budget', load: () => import('./tabs/settle.js') },
   { key: 'todos',    label: '할 일',  icon: 'fa-list-check',       load: () => import('./tabs/todos.js') },
   { key: 'more',     label: '설정',   icon: 'fa-gear',            load: () => import('./tabs/more.js') },

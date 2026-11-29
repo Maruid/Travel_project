@@ -51,7 +51,7 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
     arr_date: direction === 'back' ? trip.end_date : trip.start_date,
   };
   if (!t) return;
-  const paid = id ? store.list('expenses').find((e) => e.transport_id === id) : null;   // 가계부 사전 결제
+  const paid = id ? store.list('expenses').find((e) => e.transport_id === id) : null;   // 경비 사전 결제
   const radio = (name, value, label, cur) => html`
     <label class="flex-1"><input type="radio" name="${name}" value="${value}" class="peer sr-only" ${cur === value ? 'checked' : ''}>
       <span class="block text-center py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-slate-800 text-slate-300 peer-checked:bg-sky-500/20 peer-checked:text-sky-200 peer-checked:border-sky-400/50">${label}</span></label>`;
@@ -87,7 +87,7 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
       ${id && 'money_mode' in (store.budget || {}) ? html`
         <button type="button" data-action="tr-pay" class="w-full p-2.5 rounded-xl bg-violet-500/10 border border-violet-400/30 text-[11px] text-violet-100 flex items-center gap-2">
           <i class="fa-solid fa-receipt text-violet-300"></i>
-          <span class="flex-1 text-left">${paid ? html`결제 금액 <b class="font-mono">${money(paid.amount, paid.currency)}</b> · 가계부 사전 결제` : '결제 금액 넣기 (가계부 사전 결제)'}</span>
+          <span class="flex-1 text-left">${paid ? html`결제 금액 <b class="font-mono">${money(paid.amount, paid.currency)}</b> · 경비 사전 결제` : '결제 금액 넣기 (경비 사전 결제)'}</span>
           <i class="fa-solid fa-chevron-right text-[10px] text-violet-300/70"></i>
         </button>` : ''}
       <button class="btn-primary">${id ? '수정 저장' : '등록'}</button>
@@ -102,9 +102,9 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
     const off = delegate(el, {
       delete: () => {
         closeSheet();
-        removeWithUndo(store, 'trip_transports', id, paid ? '이동편을 지웠어요. 결제 기록은 가계부에 남아 있어요.' : '이동편을 지웠어요.');
+        removeWithUndo(store, 'trip_transports', id, paid ? '이동편을 지웠어요. 결제 기록은 경비에 남아 있어요.' : '이동편을 지웠어요.');
       },
-      // 이 이동편의 항공권 값 → 가계부 사전 결제 (있으면 그 기록을 엶)
+      // 이 이동편의 항공권 값 → 경비 사전 결제 (있으면 그 기록을 엶)
       'tr-pay': async () => {
         if (!save()) return;   // 고치던 내용을 먼저 저장한 뒤 결제 창으로
         const { openExpenseEditor } = await import('../views/tabs/budget.js');

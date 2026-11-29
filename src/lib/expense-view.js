@@ -1,10 +1,10 @@
 // =====================================================================
-// 가계부 지출 목록: 필터 · 정렬 · 묶음 (순수 함수, node 테스트)
+// 경비 지출 목록: 필터 · 정렬 · 묶음 (순수 함수, node 테스트)
 //   sort: 'date' 날짜별(그날 합계) · 'amount' 큰 금액부터 · 'cat' 카테고리별(합계 · 비율)
 //   filter: { method: [], payer: [], share: [], cat: [] }  — 비어 있으면 그 조건은 없음
 //     share: 그 사람 몫이 들어간 지출 (나눌 사람을 안 고른 지출은 전원 몫)
 // =====================================================================
-import { validParts } from './settle.js';
+import { validParts, isFundExpense } from './settle.js';
 
 export const EXPENSE_CATS = ['음식', '교통', '쇼핑', '카페', '관광', '숙박', '기타'];
 export const CAT_ICON = {
@@ -31,8 +31,8 @@ export const sharesOf = (e, memberIds) => {
   return p ? [...new Set([...(p.shared ? split : []), ...p.own.map(([id]) => id)])] : split;
 };
 
-// "어디서 냈나" 필터 값: 공금 지갑이면 w:<id>, 개인 돈이면 결제 수단(cash · card · other)
-export const sourceKey = (e) => (e.wallet_id ? `w:${e.wallet_id}` : e.method || 'other');
+// "어디서 냈나" 필터 값: 공금 지갑이면 w:<id>, 모은 여행비면 fund, 개인 돈이면 결제 수단(cash · card · other)
+export const sourceKey = (e) => (e.wallet_id ? `w:${e.wallet_id}` : isFundExpense(e) ? 'fund' : e.method || 'other');
 
 export function filterExpenses(list, f, memberIds) {
   return list.filter((e) => (!f.method.length || f.method.includes(sourceKey(e)))

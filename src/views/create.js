@@ -41,7 +41,7 @@ export async function render(app) {
           <div><label class="label">현지 통화</label>
             <select name="local" class="input">${currencyOptions('JPY').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select></div>
         </div>
-        <p class="text-[10px] text-slate-500 -mt-1">환율은 만들 때 자동으로 채워져요. 가계부 → 예산 관리에서 바꿀 수 있어요.</p>
+        <p class="text-[10px] text-slate-500 -mt-1">환율은 만들 때 자동으로 채워져요. 경비 → 예산 관리에서 바꿀 수 있어요.</p>
         <div><label class="label">내 이름 (이 여행에서 표시) *</label>
           <input name="owner" class="input" required maxlength="20" placeholder="예: 준"></div>
       </div>

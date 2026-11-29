@@ -1,6 +1,6 @@
 # Trip Guide
 
-여행 일정 · 장소 · 가계부 · 할 일를 여러 사람이 링크로 함께 편집하는 웹앱.
+여행 일정 · 장소 · 경비 · 할 일를 여러 사람이 링크로 함께 편집하는 웹앱.
 GitHub Pages(정적 호스팅) + Supabase(DB, 인증, Realtime, Edge Function) 무료 구성.
 
 ## 구조

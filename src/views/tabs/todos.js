@@ -199,7 +199,7 @@ export function toggleTodo(store, id) {
     store.update('places', p.id, { visited_at: new Date().toISOString() });
     toast(`"${p.name}" 도 다녀온 곳으로 표시했어요.`);
   } else if (t.kind === 'shop') {
-    toast('샀어요! 가계부에도 적을까요?', 'info', { action: { label: '지출 기록', onClick: () => openShopExpense(store, t, p) } });
+    toast('샀어요! 경비에도 적을까요?', 'info', { action: { label: '지출 기록', onClick: () => openShopExpense(store, t, p) } });
   }
 }
 

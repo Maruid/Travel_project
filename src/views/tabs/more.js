@@ -137,7 +137,7 @@ export function mount(root, store) {
             : row({ ic: 'fa-brands fa-google', tint: TINT.green, title: 'Google 계정 연결됨', sub: '다른 기기에서도 같은 계정으로 로그인하면 돼요',
                 right: html`<i class="fa-solid fa-check text-emerald-300 text-xs"></i>` })}
           ${row({ action: 'device-code', ic: 'fa-solid fa-key', title: '다른 기기 연결 코드', sub: '로그인 없이 코드로 다른 기기에서 이 여행을 열어요' })}
-          ${row({ action: 'how-to', ic: 'fa-solid fa-book-open', title: '사용 방법', sub: '장소 · 일정 · 가이드 · 가계부 · 할 일 · 오프라인' })}
+          ${row({ action: 'how-to', ic: 'fa-solid fa-book-open', title: '사용 방법', sub: '장소 · 일정 · 가이드 · 경비 · 할 일 · 오프라인' })}
         </section>
 
         <div class="pt-3">
@@ -205,7 +205,7 @@ export function mount(root, store) {
           <input type="checkbox" data-action="view-toggle" ${on ? 'checked' : ''} class="accent-cyan-400 w-4 h-4"> 켜기</label>`
           : html`<span class="text-[10px] font-bold ${on ? 'text-emerald-300' : 'text-slate-500'}">${on ? '켜짐' : '꺼짐'}</span>`}
       </div>
-      <p class="text-[11px] text-slate-400 mb-3">로그인 없이 일정 · 장소 · 가이드만 볼 수 있어요. 가계부 · 할 일 · 멤버는 보이지 않고, 고칠 수 없어요. 부모님께 일정 공유할 때 좋아요.</p>
+      <p class="text-[11px] text-slate-400 mb-3">로그인 없이 일정 · 장소 · 가이드만 볼 수 있어요. 경비 · 할 일 · 멤버는 보이지 않고, 고칠 수 없어요. 부모님께 일정 공유할 때 좋아요.</p>
       ${on ? html`${linkBox(viewUrl(), 'copy-view', 'share-view')}
         ${store.isOwner ? html`<button data-action="view-regen" class="mt-3 text-[11px] text-amber-300 underline">링크 다시 만들기 (기존 링크는 더 이상 열리지 않아요)</button>` : ''}`
         : store.isOwner ? '' : html`<p class="text-[11px] text-slate-500">여행 관리자(owner)가 켤 수 있어요.</p>`}`;
