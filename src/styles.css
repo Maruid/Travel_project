@@ -95,6 +95,9 @@
 }
 .leaflet-control-attribution.attr-fold:not(.open)::before { content: "i"; font-size: 11px; font-weight: 800; color: var(--color-map-chip-text); font-style: italic; }
 .leaflet-control-attribution.attr-fold.open { max-width: 240px; border-radius: 8px; padding: 2px 6px !important; }
+/* 오른쪽 위(장소 탭): 왼쪽 기준점 버튼과 높이를 맞추고, 펼치면 버튼 아래 줄에 */
+.leaflet-top.leaflet-right .leaflet-control-attribution.attr-fold { margin: 14px 8px 0 0 !important; }
+.leaflet-top.leaflet-right .leaflet-control-attribution.attr-fold.open { margin-top: 46px !important; }
 
 /* 선택된 핀 위 이름 라벨 */
 .leaflet-tooltip.pin-label {

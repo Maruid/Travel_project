@@ -28,9 +28,9 @@ export function sheetMaxOff({ mapPx, compact, rootH, headerH, contentH }) {
   return Math.max(0, Math.min(full, needed));
 }
 
-// 지도 보기 카드: 카드가 다 보이는 데 모자란 만큼만 (작은 지도는 남김)
-export function sheetCardOff({ need, base, mapPx, compact }) {
-  return Math.max(0, Math.min(mapPx - compact, need - base));
+// 지도 보기 카드의 지도 높이: 카드(와 손잡이)가 차지하고 남는 만큼 (작은 지도보다는 크게)
+export function cardMapHeight({ rootH, need, compact }) {
+  return Math.max(compact, rootH - need);
 }
 
 // 손을 뗄 때 속도 (px/ms, 마지막 100ms)

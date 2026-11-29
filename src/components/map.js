@@ -15,10 +15,10 @@ registerMapCache(addProtocol);   // 안드로이드 앱만: 지도 요청을 기
 const ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 
 // OpenFreeMap 벡터 타일을 쓰는 Leaflet 지도 (키 없음, 출처 표기 필수)
-export function createMap(el, { center = [37.5665, 126.978], zoom = 13 } = {}) {
+export function createMap(el, { center = [37.5665, 126.978], zoom = 13, attribution = 'bottomleft' } = {}) {
   const map = L.map(el, { zoomControl: false, attributionControl: false }).setView(center, zoom);
-  // 출처는 왼쪽 아래 작은 ⓘ 로 접어 두고, 누르면 펼침 (OpenFreeMap 출처 표기 의무)
-  const attr = L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+  // 출처는 구석(기본 왼쪽 아래, 장소 탭은 오른쪽 위)의 작은 ⓘ 로 접어 두고, 누르면 펼침 (OpenFreeMap 출처 표기 의무)
+  const attr = L.control.attribution({ position: attribution, prefix: false }).addTo(map);
   const attrEl = attr.getContainer();
   attrEl.classList.add('attr-fold');
   attrEl.title = '지도 출처';

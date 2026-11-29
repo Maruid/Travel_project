@@ -21,7 +21,7 @@ import { progressTicker, timingText, sourceLabel } from '../../lib/ai-stream.js'
 import { isGoogleMapsUrl } from '../../lib/maps-link.js';
 import { takePendingShare } from '../../lib/share-in.js';
 import { color, icon } from '../../lib/safe.js';
-import { splitScroll, sheetTakesGesture, sheetMaxOff, sheetCardOff, releaseVelocity } from '../../lib/sheet-scroll.js';
+import { splitScroll, sheetTakesGesture, sheetMaxOff, cardMapHeight, releaseVelocity } from '../../lib/sheet-scroll.js';
 import { linkedPlaceIds } from '../../lib/place-link.js';
 import { navigate } from '../../router.js';
 import {
@@ -42,7 +42,6 @@ import { toZoned, fromZoned } from '../../lib/zoned-time.js';
 //   카드를 고르거나 목록 맨 위에서 더 내리거나 손잡이를 누르면 판이 내려감
 const MAP_DEFAULT_PCT = 45;
 const MAP_COMPACT_PX = 140;
-const FILTER_ROW_PX = 36;   // 지도 위 필터 버튼이 차지하는 높이
 const OLD_SIZES = { s: 30, m: 45, l: 70 };   // 예전 설정값(작게 · 기본 · 크게) 읽기
 function readMapPct(v) {
   if (OLD_SIZES[v]) return OLD_SIZES[v];
@@ -142,7 +141,7 @@ export function mount(root, store) {
         <button data-action="filter" id="btn-map-filter"></button>
       </div>
       <!-- 내 위치 · 초기화: 오른쪽 아래 세로로 -->
-      <div id="map-tools" class="absolute bottom-2 right-2 z-20 flex flex-col gap-1.5">
+      <div class="absolute bottom-2 right-2 z-20 flex flex-col gap-1.5">
         <button data-action="gps" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-brand border border-brand/40" title="내 위치">
           <i class="fa-solid fa-location-crosshairs text-sm"></i>
         </button>
@@ -211,7 +210,7 @@ export function mount(root, store) {
     const withCoords0 = store.list('places').filter((p) => p.lat != null);
     const a = anchorPoint();
     const start = a || anchors0[0] || withCoords0[0];
-    map = createMap($('#map', root), { center: start ? [start.lat, start.lng] : undefined, zoom: start ? 14 : 3 });
+    map = createMap($('#map', root), { center: start ? [start.lat, start.lng] : undefined, zoom: start ? 14 : 3, attribution: 'topright' });
     markerLayer = L.layerGroup().addTo(map);
     $('#map-loading', root)?.remove();
     setTimeout(() => map?.invalidateSize(), 100);
@@ -566,7 +565,7 @@ export function mount(root, store) {
     }
     if (map && onMap) {
       const zoom = Math.max(map.getZoom(), ZOOM_SELECT);
-      map.flyTo(visibleCenter([p.lat, p.lng], zoom), zoom, { duration: 0.5 });
+      map.flyTo([p.lat, p.lng], zoom, { duration: 0.5 });
     }
     // 선택한 카드가 (판이 내려간 뒤) 보이는 목록 영역 안에 다 들어오게 스크롤
     //  (지도 핀으로 선택한 경우에도 같은 방식으로 카드를 보여줌)
@@ -585,7 +584,7 @@ export function mount(root, store) {
     $('#map-handle .list-mode-btn', root).classList.toggle('invisible', on);
     scroller.scrollTop = 0;
     renderFilterBar();
-    if (!on) { sheetOff = 0; setOff(0, true); liftMapTools(0); }
+    if (!on) { cardPx = null; sheetOff = 0; applyHeights(); setOff(0); }
   }
   // 선택한 채로 목록 판을 끝까지 내렸는데 카드가 안 들어가면 다시 지도 보기 카드로
   function settleDown() {
@@ -595,35 +594,26 @@ export function mount(root, store) {
     setMapCard(true);
     renderList(filtered());
   }
-  // 카드가 다 보일 만큼만 판을 올림 (정해 둔 지도 높이는 그대로). 지도 아래 버튼 · 출처 표시는 판 위로
+  // 지도 높이를 카드에 맞춤: 카드는 늘 아래에 붙고 남는 곳은 지도 (정해 둔 지도 높이는 그대로)
   function fitCard() {
     scroller.scrollTop = 0;
-    const off = sheetCardOff({
-      need: headH() + $('#place-list', root).offsetHeight + 12,
-      base: rootH() - mapPx(), mapPx: mapPx(), compact: MAP_COMPACT_PX,
+    const px = cardMapHeight({
+      rootH: rootH(), need: headH() + $('#place-list', root).offsetHeight + 12, compact: MAP_COMPACT_PX,
     });
-    setOff(off, true);
-    liftMapTools(sheetOff);
-  }
-  function liftMapTools(px) {
-    const up = (el, y) => { if (el) el.style.transform = y ? `translateY(${-y}px)` : ''; };
-    up($('#map-tools', root), px);
-    up($('#map-filter', root), px);
-    up($('#map .leaflet-bottom.leaflet-left', root), px + (state.mapCard ? FILTER_ROW_PX : 0));   // 출처(i)는 필터 버튼 위
-  }
-  // 판이 지도를 가린 만큼, 보이는 부분의 가운데에 핀이 오도록 지도 중심을 아래로
-  function visibleCenter(at, zoom) {
-    if (!state.mapCard || !sheetOff) return at;
-    return map.unproject(map.project(at, zoom).add([0, sheetOff / 2]), zoom);
+    if (px !== cardPx) { cardPx = px; applyHeights(); }
+    setOff(0);
   }
   // 카드를 위로 밀면: 헤더와 전체 목록으로 돌아가 판을 올림 (선택은 유지)
   function leaveMapCard() {
     if (!state.mapCard) return;
-    const from = sheetOff;
+    const from = mapPx();
     setMapCard(false);
-    sheetOff = from;
     renderList(filtered());
     scrollToCard(state.selectedId);
+    // 카드가 있던 자리에서부터 올라오게
+    sheet.style.transition = 'none';
+    sheet.style.transform = `translate3d(0, ${from - mapPx()}px, 0)`;
+    void sheet.offsetHeight;
     setOff(maxOff(), true);
   }
   // 움직임 없이 그 카드를 맨 위에
@@ -663,24 +653,30 @@ export function mount(root, store) {
   const scroller = $('#place-scroll', root);
   let sheetOff = 0;
   let drag = null;   // 손잡이를 끄는 중
+  let cardPx = null; // 지도 보기 카드일 때의 지도 높이
   const rootH = () => root.clientHeight || 1;
-  const mapPx = () => (state.collapsed ? 0 : Math.max(MAP_COMPACT_PX, Math.round((rootH() * state.mapPct) / 100)));
+  const mapPx = () => (state.collapsed ? 0 : cardPx ?? Math.max(MAP_COMPACT_PX, Math.round((rootH() * state.mapPct) / 100)));
   const headH = () => $('#map-handle', root).offsetHeight + $('#map-bar', root).offsetHeight + $('#sheet-head', root).offsetHeight;
   const maxOff = () => (state.collapsed ? 0 : sheetMaxOff({
     mapPx: mapPx(), compact: MAP_COMPACT_PX, rootH: rootH(), headerH: headH(),
     contentH: $('#place-list', root).offsetHeight + 12,
   }));
   function setOff(v, animate = false) {
-    const top = state.mapCard ? Math.max(0, mapPx() - MAP_COMPACT_PX) : maxOff();
-    sheetOff = Math.max(0, Math.min(top, v));
+    sheetOff = Math.max(0, Math.min(state.mapCard ? 0 : maxOff(), v));
     sheet.style.transition = animate ? 'transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
     sheet.style.transform = `translate3d(0, ${-sheetOff}px, 0)`;
   }
-  function layoutSheet() {
+  function applyHeights() {
     const m = mapPx();
-    $('#map-wrap', root).style.height = `${m}px`;
+    const wrap = $('#map-wrap', root);
+    const changed = wrap.style.height !== `${m}px`;
+    wrap.style.height = `${m}px`;
     sheet.style.top = `${m}px`;
     sheet.style.height = `${rootH() - (state.collapsed ? 0 : MAP_COMPACT_PX)}px`;
+    if (changed && m && !drag) map?.invalidateSize();
+  }
+  function layoutSheet() {
+    applyHeights();
     if (state.mapCard && !drag?.moved) fitCard(); else setOff(sheetOff);
   }
   // 목록이 바뀌어 짧아지면 판도 그만큼만
@@ -778,7 +774,7 @@ export function mount(root, store) {
   const onHandleDown = (e) => {
     if (e.target.closest('button')) return;
     stopFling();
-    drag = { y: e.clientY, startPct: state.mapPct, moved: false };
+    drag = { y: e.clientY, startPct: state.mapPct, savedPct: state.mapPct, moved: false };
     handle.setPointerCapture?.(e.pointerId);
   };
   const onHandleMove = (e) => {
@@ -787,11 +783,11 @@ export function mount(root, store) {
     if (!drag.moved) {
       if (Math.abs(dy) <= 5) return;
       drag.moved = true;
-      // 판이 올라와 있으면 지금 보이는 경계를 지도 높이로 바꾸고 거기서부터
-      if (sheetOff > 0) {
+      // 판이 올라와 있거나 카드에 맞춘 높이면 지금 보이는 경계에서부터
+      if (sheetOff > 0 || cardPx != null) {
         drag.startPct = ((mapPx() - sheetOff) / rootH()) * 100;
+        cardPx = null;
         sheetOff = 0;
-        liftMapTools(0);
       }
     }
     state.mapPct = Math.min(80, Math.max(18, drag.startPct + (dy / rootH()) * 100));
@@ -799,7 +795,7 @@ export function mount(root, store) {
   };
   const onHandleUp = () => {
     if (!drag) return;
-    const { moved } = drag;
+    const { moved, savedPct } = drag;
     drag = null;
     if (!moved) {
       if (state.mapCard) leaveMapCard();
@@ -808,21 +804,23 @@ export function mount(root, store) {
       return;
     }
     state.mapPct = Math.round(state.mapPct);
-    setPrefStr(PREF_MAP_SIZE, String(state.mapPct));
-    if (state.mapCard) refitMapCard(); else layoutSheet();
+    if (state.mapCard) refitMapCard(savedPct);
+    else { saveMapPct(); layoutSheet(); }
     map?.invalidateSize();
   };
-  // 카드에서 크기를 바꾼 뒤: 목록에 카드가 다 들어가면 목록으로, 아니면 카드 그대로
-  function refitMapCard() {
+  function saveMapPct() { setPrefStr(PREF_MAP_SIZE, String(state.mapPct)); }
+  // 카드에서 끈 뒤: 목록에 카드가 다 들어갈 만큼 키웠으면 목록으로, 아니면 카드로 돌아가고 지도 크기는 그대로
+  function refitMapCard(savedPct) {
     const id = state.selectedId;
     setMapCard(false);
-    layoutSheet();
     renderList(filtered());
-    if (cardFits(id)) { scrollToCard(id); return; }
+    if (cardFits(id)) { saveMapPct(); scrollToCard(id); return; }
+    state.mapPct = savedPct;
+    applyHeights();
     setMapCard(true);
     renderList(filtered());
     const p = store.get('places', id);
-    if (map && p?.lat != null) setTimeout(() => map?.panTo(visibleCenter([p.lat, p.lng], map.getZoom())), 80);
+    if (map && p?.lat != null) setTimeout(() => map?.panTo([p.lat, p.lng]), 80);
   }
   handle.addEventListener('pointerdown', onHandleDown);
   handle.addEventListener('pointermove', onHandleMove);
