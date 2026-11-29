@@ -6,6 +6,7 @@ import { duplicateChecker } from '../lib/place-copy.js';
 import { priceRange, priceInHome } from '../lib/format.js';
 import { startGoogleLogin } from '../components/account.js';
 import { fetchPlaceDetails, googleColumns } from '../lib/google-place.js';
+import { fitMapsUrl } from '../lib/patch.js';
 import { namesMatch, normPlaceName } from '../lib/name-match.js';
 import { isCurrencyCode } from '../lib/currency.js';
 
@@ -245,7 +246,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
         price_min: pmin ?? null, price_max: pmax ?? null,
         price_currency: pmin != null || pmax != null ? cur : null,
         source: 'AI 추천',
-        maps_url: g?.mapsUrl || null,
+        maps_url: fitMapsUrl(g?.mapsUrl),
         map_query: g ? null : [it.local_name || it.name, it.zone, store.trip.destination].filter(Boolean).join(' ').slice(0, 200),
         is_anchor: false,
         lat: g?.lat ?? null, lng: g?.lng ?? null,

@@ -1,25 +1,27 @@
-// 장소 탭 필터 (카테고리 여러 개 · 안 간 곳만 · 찜) 와 이름 검색
+// 장소 탭 필터 (카테고리 여러 개 · 안 간 곳만 / 다녀온 곳만 · 찜) 와 이름 검색
 // 화면 코드와 분리해 테스트할 수 있게 둠
 
 export const KIND_LABEL = { food: '식당', cafe: '카페', bar: '술집', spot: '명소', shop: '쇼핑', lodging: '숙소', transit: '교통', etc: '기타' };
 const KIND_ORDER = Object.keys(KIND_LABEL);
 
-export const EMPTY_FILTER = Object.freeze({ cats: [], hideVisited: false, liked: false });
+export const EMPTY_FILTER = Object.freeze({ cats: [], hideVisited: false, onlyVisited: false, liked: false });
 
 // 저장된 문자열 → 필터 (깨진 값이면 빈 필터)
 export function parseFilter(raw, { hideVisited = false } = {}) {
   let v = null;
   try { v = raw ? JSON.parse(raw) : null; } catch { v = null; }
   const cats = Array.isArray(v?.cats) ? v.cats.filter((x) => typeof x === 'string').slice(0, 50) : [];
-  return { cats, hideVisited: typeof v?.hideVisited === 'boolean' ? v.hideVisited : !!hideVisited, liked: !!v?.liked };
+  const hide = typeof v?.hideVisited === 'boolean' ? v.hideVisited : !!hideVisited;
+  const only = !!v?.onlyVisited;   // 둘은 같이 켜지 않음 (다녀온 곳만을 골랐으면 그쪽)
+  return { cats, hideVisited: hide && !only, onlyVisited: only, liked: !!v?.liked };
 }
 export function filterToString(f) {
-  return JSON.stringify({ cats: f.cats, hideVisited: f.hideVisited, liked: f.liked });
+  return JSON.stringify({ cats: f.cats, hideVisited: f.hideVisited, onlyVisited: !!f.onlyVisited, liked: f.liked });
 }
 
 // 켜진 조건 개수 (필터 버튼 숫자)
 export function activeCount(f) {
-  return f.cats.length + (f.hideVisited ? 1 : 0) + (f.liked ? 1 : 0);
+  return f.cats.length + (f.hideVisited ? 1 : 0) + (f.onlyVisited ? 1 : 0) + (f.liked ? 1 : 0);
 }
 
 // 없어진 카테고리 id 는 조용히 빼기
@@ -31,6 +33,7 @@ export function pruneFilter(f, validIds) {
 export function passesFilter(p, f, { likedIds } = {}) {
   if (f.cats.length && !f.cats.includes(p.category_id)) return false;
   if (f.hideVisited && p.visited_at) return false;
+  if (f.onlyVisited && !p.visited_at) return false;
   if (f.liked && likedIds && !likedIds.has(p.id)) return false;
   return true;
 }

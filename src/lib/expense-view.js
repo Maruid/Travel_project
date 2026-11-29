@@ -3,6 +3,7 @@
 //   sort: 'date' 날짜별(그날 합계) · 'amount' 큰 금액부터 · 'cat' 카테고리별(합계 · 비율)
 //   filter: { method: [], payer: [], share: [], cat: [] }  — 비어 있으면 그 조건은 없음
 //     share: 그 사람 몫이 들어간 지출 (나눌 사람을 안 고른 지출은 전원 몫)
+//     link: ['none'] 이면 장소를 연결하지 않은 지출만 (지도에 핀만 찍은 것 · 지운 장소에 연결된 것 포함)
 // =====================================================================
 import { validParts, isFundExpense } from './settle.js';
 
@@ -14,16 +15,16 @@ export const CAT_ICON = {
 export const CAT_COLOR = {
   음식: '#fb923c', 교통: '#38bdf8', 쇼핑: '#f472b6', 카페: '#d6a46b', 관광: '#c084fc', 숙박: '#34d399', 기타: '#94a3b8',
 };
-export const EMPTY_EXPENSE_FILTER = { method: [], payer: [], share: [], cat: [] };
+export const EMPTY_EXPENSE_FILTER = { method: [], payer: [], share: [], cat: [], link: [] };
 
 export function parseExpenseFilter(s) {
   try {
     const o = JSON.parse(s || '{}');
     const arr = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 30) : []);
-    return { method: arr(o.method), payer: arr(o.payer), share: arr(o.share), cat: arr(o.cat) };
+    return { method: arr(o.method), payer: arr(o.payer), share: arr(o.share), cat: arr(o.cat), link: arr(o.link) };
   } catch { return { ...EMPTY_EXPENSE_FILTER }; }
 }
-export const expenseFilterCount = (f) => f.method.length + f.payer.length + f.share.length + f.cat.length;
+export const expenseFilterCount = (f) => f.method.length + f.payer.length + f.share.length + f.cat.length + (f.link?.length || 0);
 
 export const sharesOf = (e, memberIds) => {
   const split = e.split_with?.length ? e.split_with : memberIds;
@@ -34,8 +35,9 @@ export const sharesOf = (e, memberIds) => {
 // "어디서 냈나" 필터 값: 공금 지갑이면 w:<id>, 모은 여행비면 fund, 개인 돈이면 결제 수단(cash · card · other)
 export const sourceKey = (e) => (e.wallet_id ? `w:${e.wallet_id}` : isFundExpense(e) ? 'fund' : e.method || 'other');
 
-export function filterExpenses(list, f, memberIds) {
-  return list.filter((e) => (!f.method.length || f.method.includes(sourceKey(e)))
+export function filterExpenses(list, f, memberIds, hasPlace = (e) => !!e.place_id) {
+  return list.filter((e) => (!f.link?.includes('none') || !hasPlace(e))
+    && (!f.method.length || f.method.includes(sourceKey(e)))
     && (!f.payer.length || f.payer.includes(e.paid_by))
     && (!f.share.length || sharesOf(e, memberIds).some((id) => f.share.includes(id)))
     && (!f.cat.length || f.cat.includes(e.category || '기타')));

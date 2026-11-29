@@ -224,6 +224,7 @@ export function mount(root, store) {
       ...f.payer.map((v) => ['payer', v, `${d.memberOf(v)?.display_name || '?'} 결제`]),
       ...f.share.map((v) => ['share', v, `${d.memberOf(v)?.display_name || '?'} 몫`]),
       ...f.cat.map((v) => ['cat', v, v]),
+      ...f.link.map((v) => ['link', v, '장소 연결 안 됨']),
     ];
     const over = store.trip.end_date && todayIn(store.trip.timezone) > store.trip.end_date;
     setHTML($('#bd-head', root), html`
@@ -302,7 +303,7 @@ export function mount(root, store) {
     if (!d.expenses.length) return html`<div class="pt-2">${emptyCard('등록된 지출이 없어요. [+ 지출]로 첫 지출을 적어 보세요.')}</div>`;
     const L = d.b.local_currency;
     const toL = (e) => toLocal(store, e.amount, e.currency);
-    const rows = filterExpenses(d.expenses, state.filter, d.members.map((m) => m.id));
+    const rows = filterExpenses(d.expenses, state.filter, d.members.map((m) => m.id), (e) => linkedPlace(store, e));
     const groups = groupExpenses(rows, state.sort, toL);
     // 날짜순 · 필터 없음: 충전 · 인출도 그날 끝에 회색 줄로 (합계에는 안 들어감)
     if (d.pool && state.sort === 'date' && !expenseFilterCount(state.filter)) {
@@ -369,7 +370,7 @@ export function mount(root, store) {
     },
     'bd-view': (el) => { state.view = el.dataset.v; toTop(); update(); },
     'bd-sort': (el) => { state.sort = el.dataset.k; setPrefStr(PREF_SORT, state.sort); toTop(); update(); },
-    'bd-filter': () => openExpenseFilter(state.filter, data(), (f) => { state.filter = f; saveFilter(); toTop(); update(); }),
+    'bd-filter': () => openExpenseFilter(state.filter, data(), (e) => linkedPlace(store, e), (f) => { state.filter = f; saveFilter(); toTop(); update(); }),
     'bd-filter-off': (el) => {
       const k = el.dataset.k;
       state.filter = { ...state.filter, [k]: state.filter[k].filter((x) => x !== el.dataset.v) };
@@ -395,6 +396,12 @@ export function mount(root, store) {
   };
 }
 
+// 지출에 연결한 장소가 아직 있는지 (지운 장소는 연결 안 된 것으로)
+function linkedPlace(store, e) {
+  const p = e.place_id ? store.get('places', e.place_id) : null;
+  return !!p && !p.deleted_at;
+}
+
 function sourceLabel(v, d) {
   if (v.startsWith('w:')) return d.walletOf(v.slice(2))?.name || '지갑';
   if (v === 'fund') return '모은 여행비';
@@ -404,8 +411,9 @@ function sourceLabel(v, d) {
 const fundOpt = (d) => (d.expenses.some(isFundExpense) ? [['fund', '모은 여행비']] : []);
 
 // 필터: 결제 수단 · 낸 사람 · 누구 몫 · 카테고리 (누르면 바로 적용)
-function openExpenseFilter(current, d, onChange) {
-  let f = { ...current, method: [...current.method], payer: [...current.payer], share: [...current.share], cat: [...current.cat] };
+function openExpenseFilter(current, d, hasPlace, onChange) {
+  let f = { ...current, method: [...current.method], payer: [...current.payer], share: [...current.share], cat: [...current.cat], link: [...current.link] };
+  const unlinked = d.expenses.filter((e) => !hasPlace(e)).length;
   const on = 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50 font-bold';
   const offc = 'bg-slate-800/80 text-slate-200 border-white/10';
   const usedCats = EXPENSE_CATS.filter((c) => d.expenses.some((e) => (e.category || '기타') === c));
@@ -418,6 +426,7 @@ function openExpenseFilter(current, d, onChange) {
       ['payer', '낸 사람', d.members.map((m) => [m.id, m.display_name])],
       ['share', '누구 몫', d.members.map((m) => [m.id, m.display_name])],
       ['cat', '카테고리', usedCats.map((c) => [c, c])],
+      ['link', '장소', [['none', `장소 연결 안 됨 ${unlinked}`]]],
     ].map(([k, title, opts]) => html`
       <p class="text-[11px] font-bold text-slate-400 mb-1.5 mt-3 first:mt-0">${title}</p>
       <div class="flex flex-wrap gap-1.5">${opts.map(([v, t]) => html`

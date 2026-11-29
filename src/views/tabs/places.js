@@ -12,7 +12,7 @@ export function loadMapLib() {
   return mapLibPromise;
 }
 import { openSheet, closeSheet, toast, emptyCard, confirmAction } from '../../components/ui.js';
-import { changedFields, placeLinkFields } from '../../lib/patch.js';
+import { changedFields, placeLinkFields, fitMapsUrl, isLongMapsUrl, MAPS_URL_MAX } from '../../lib/patch.js';
 import { walkInfo, priceRange, priceInHome, distanceKm, money } from '../../lib/format.js';
 import { isCurrencyCode } from '../../lib/currency.js';
 import { lookupMapsLink, geocode, currentPosition, enrichPlace } from '../../lib/place-lookup.js';
@@ -313,6 +313,7 @@ export function mount(root, store) {
       ${f.cats.map((id) => { const c = store.category(id); return c ? html`
         <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''; })}
       ${f.hideVisited ? html`<button data-action="filter-off" data-key="hideVisited" class="${chip}"><i class="fa-solid fa-check text-[9px] text-emerald-300"></i>안 간 곳만<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
+      ${f.onlyVisited ? html`<button data-action="filter-off" data-key="onlyVisited" class="${chip}"><i class="fa-solid fa-circle-check text-[9px] text-emerald-300"></i>다녀온 곳만<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
       ${f.liked ? html`<button data-action="filter-off" data-key="liked" class="${chip}"><i class="fa-solid fa-heart text-[9px] text-rose-400"></i>찜한 곳<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
       <button data-action="filter-clear" class="flex-shrink-0 h-6 px-2 text-[10px] text-slate-400 underline underline-offset-2">모두 해제</button>`);
   }
@@ -328,7 +329,7 @@ export function mount(root, store) {
     $('#place-scroll', root).scrollTop = 0;
   }
 
-  // 필터 창: 위에 이름 검색, 아래 종류별 카테고리 (여러 개 선택) · 안 간 곳만 · 찜
+  // 필터 창: 위에 이름 검색, 아래 종류별 카테고리 (여러 개 선택) · 안 간 곳만 / 다녀온 곳만 · 찜
   function openFilterSheet() {
     openSheet(html`<div id="filter-sheet"></div>`, (el) => {
       let q = '';
@@ -349,9 +350,11 @@ export function mount(root, store) {
             ${activeCount(f) ? html`<button data-fs="clear" class="text-[11px] text-slate-400 underline underline-offset-2">모두 해제</button>` : ''}
           </div>`);
         setHTML($('#fs-body', body), html`
-          <div class="grid grid-cols-2 gap-1.5 mb-3">
+          <div class="grid grid-cols-3 gap-1.5 mb-3">
             <button data-fs="hideVisited" ${hasVisited || f.hideVisited ? '' : 'disabled'} class="h-9 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40 ${f.hideVisited ? on : off}">
               <i class="fa-solid fa-check text-[10px]"></i>안 간 곳만</button>
+            <button data-fs="onlyVisited" ${hasVisited || f.onlyVisited ? '' : 'disabled'} class="h-9 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40 ${f.onlyVisited ? on : off}">
+              <i class="fa-solid fa-circle-check text-[10px]"></i>다녀온 곳만</button>
             <button data-fs="liked" ${likedIds.size || f.liked ? '' : 'disabled'} class="h-9 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40 ${f.liked ? on : off}">
               <i class="fa-solid fa-heart text-[10px] ${f.liked ? '' : 'text-rose-400'}"></i>찜한 곳 <span class="text-[10px] ${f.liked ? 'text-night-950/70' : 'text-slate-500'}">${likedIds.size}</span></button>
           </div>
@@ -413,7 +416,8 @@ export function mount(root, store) {
           return;
         }
         if (act === 'clear') setFilter({ ...EMPTY_FILTER, cats: [] });
-        else if (act === 'hideVisited') setFilter({ ...f, hideVisited: !f.hideVisited });
+        else if (act === 'hideVisited') setFilter({ ...f, hideVisited: !f.hideVisited, onlyVisited: false });
+        else if (act === 'onlyVisited') setFilter({ ...f, onlyVisited: !f.onlyVisited, hideVisited: false });
         else if (act === 'liked') setFilter({ ...f, liked: !f.liked });
         else if (act === 'cat') {
           const id = b.dataset.id;
@@ -435,7 +439,7 @@ export function mount(root, store) {
     for (const { p, cat } of rows) {
       if (p.lat == null) continue;
       const selected = p.id === state.selectedId;
-      const visited = !!p.visited_at && !selected;   // 다녀온 곳: 흐리고 작게, 다른 핀 아래로
+      const visited = !!p.visited_at && !selected && !state.filter.onlyVisited;   // 다녀온 곳: 흐리고 작게, 다른 핀 아래로 (다녀온 곳만 볼 때는 그대로)
       const anchor = !!p.is_anchor;
       const size = pinSize(zoom, { selected, anchor, visited });
       const m = L.marker([p.lat, p.lng], {
@@ -474,7 +478,7 @@ export function mount(root, store) {
       // 간단히: 한 줄 (아이콘 · 이름 · 별점 · 거리). 고르면 아래 자세한 카드로
       if (state.compactList && !selected) {
         return html`
-        <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card px-3 h-11 rounded-xl cursor-pointer flex items-center gap-2 min-w-0 ${p.visited_at ? 'opacity-60' : ''}">
+        <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card px-3 h-11 rounded-xl cursor-pointer flex items-center gap-2 min-w-0 ${p.visited_at && !state.filter.onlyVisited ? 'opacity-60' : ''}">
           <i class="fa-solid ${icon(cat?.icon)} w-4 text-center text-[11px] flex-shrink-0" style="color:${color(cat?.color, '#94a3b8')}"></i>
           <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-white">${p.name}</span>
           ${p.rating ? html`<span class="flex-shrink-0 text-[10px] font-bold ${sk === 'rating' ? 'text-amber-200' : 'text-amber-300'}">★${Number(p.rating).toFixed(1)}</span>` : ''}
@@ -483,7 +487,7 @@ export function mount(root, store) {
         </div>`;
       }
       return html`
-      <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer hover:border-slate-500 transition ${selected ? 'neon-border-cyan' : ''} ${p.visited_at && !selected ? 'opacity-60' : ''}">
+      <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer hover:border-slate-500 transition ${selected ? 'neon-border-cyan' : ''} ${p.visited_at && !selected && !state.filter.onlyVisited ? 'opacity-60' : ''}">
         <div class="flex gap-2">
           <div class="flex-1 min-w-0 space-y-1">
             <h4 class="font-bold text-[13px] text-white truncate leading-tight">${p.name}</h4>
@@ -1469,6 +1473,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       const link = $('#link-input', el).value.trim();
       const cur = (v.price_currency || '').toUpperCase();
       if (link && link !== (p.maps_url || '') && !safeUrl(link)) { toast('지도 링크는 https:// 로 시작해야 해요. 지우려면 칸을 비워 주세요.', 'error'); return; }
+      if (v.youtube_url && v.youtube_url.length > MAPS_URL_MAX) { toast('유튜브 링크가 너무 길어요(500자까지). 짧은 공유 링크를 넣어 주세요.', 'error'); return; }
       if (v.youtube_url && !safeUrl(v.youtube_url)) { toast('유튜브 링크는 https:// 로 시작해야 해요.', 'error'); return; }
       const hadPin = p.lat != null; const hasPin = pos.lat != null;
       const pinMovedM = !id ? 0 : hadPin && hasPin ? distanceKm(p, pos) * 1000 : hadPin !== hasPin ? Infinity : 0;
@@ -1487,7 +1492,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         source: v.source,
         youtube_url: safeUrl(v.youtube_url),
         ...(id ? placeLinkFields({ before: p, link, pinMovedM, googleFetched: googleChanged, googleUrl: google?.mapsUrl })
-          : { maps_url: safeUrl(link) || google?.mapsUrl || null, map_query: null }),
+          : { maps_url: fitMapsUrl(link) || fitMapsUrl(google?.mapsUrl), map_query: null }),
         is_anchor: !!form.elements.is_anchor.checked,
         lat: pos.lat, lng: pos.lng,
         ...(googleChanged ? googleColumns(google) : {}),
@@ -1499,7 +1504,13 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         if (Object.keys(patch).length) store.update('places', id, patch);
       } else store.insert('places', data);
       closeSheet();
-      toast(id ? '수정했습니다.' : '장소를 추가했습니다.');
+      const done = id ? '수정했습니다.' : '장소를 추가했습니다.';
+      // 긴 링크를 그대로 못 넣은 경우: 장소는 저장하고 링크가 어떻게 됐는지 알림
+      if (isLongMapsUrl(link) && link !== (p.maps_url || '')) {
+        const kept = data.maps_url;
+        toast(`${done} 지도 링크는 500자를 넘어 넣지 못했어요. ${!kept ? '링크 없이 저장했고, 길찾기는 위치나 이름으로 찾아요.'
+          : kept === p.maps_url ? '예전 링크를 그대로 뒀어요.' : '구글에서 받은 짧은 링크로 저장했어요.'}`);
+      } else toast(done);
     });
 
     return () => { off(); pm.remove(); };

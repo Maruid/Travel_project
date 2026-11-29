@@ -32,6 +32,6 @@ test('금액순 · 카테고리별', () => {
 });
 
 test('필터 저장값 읽기', () => {
-  assert.deepEqual(parseExpenseFilter('{"cat":["음식",3],"method":"x"}'), { method: [], payer: [], share: [], cat: ['음식'] });
+  assert.deepEqual(parseExpenseFilter('{"cat":["음식",3],"method":"x"}'), { method: [], payer: [], share: [], cat: ['음식'], link: [] });
   assert.equal(expenseFilterCount(parseExpenseFilter('bad')), 0);
 });

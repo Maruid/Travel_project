@@ -40,3 +40,13 @@ export function shortAmount(v, currency) {
   if (currency === 'KRW' || currency === 'JPY') return Math.abs(n) >= 10000 ? `${cut(n / 10000)}만` : n.toLocaleString('ko-KR');
   return Math.abs(n) >= 1000 ? `${cut(n / 1000)}k` : String(n);
 }
+
+// 이름표가 서로 덮지 않게 고름 (화면 좌표). items 는 중요한 것부터. 반환: 이름을 보여줄 것의 인덱스
+export function pickLabels(items, { width = 104, height = 34 } = {}) {
+  const taken = []; const out = new Set();
+  items.forEach((p, i) => {
+    if (taken.some((q) => Math.abs(p.x - q.x) < width && Math.abs(p.y - q.y) < height)) return;
+    taken.push(p); out.add(i);
+  });
+  return out;
+}

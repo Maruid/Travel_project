@@ -109,7 +109,8 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
           <button type="button" data-action="loc-clear" class="btn-ghost !py-1 text-slate-400" title="위치 지우기"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="x-link-box" class="hidden flex gap-1.5 mt-1.5"><input id="x-link" class="input" placeholder="구글 맵 링크 붙여넣기"><button type="button" data-action="loc-link-go" class="btn-ghost flex-shrink-0">확인</button></div>
-        <div id="x-map" class="hidden relative z-0 isolate h-48 mt-1.5 rounded-xl overflow-hidden border border-white/10"></div>
+        <div id="x-map" class="hidden relative z-0 isolate h-64 mt-1.5 rounded-xl overflow-hidden border border-white/10"></div>
+        <p id="x-map-note" class="hidden text-[10px] text-slate-500 mt-1"></p>
       </div>` : ''}
       <details ${e.note ? 'open' : ''}><summary class="label cursor-pointer">메모 <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
         <input name="note" class="input mt-1" maxlength="200" value="${e.note || ''}"></details>
@@ -256,7 +257,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
       const box = $('#x-map', el);
       box.classList.remove('hidden');
       if (miniMap) return;
-      const { createMap, draggablePin } = await import('../components/map.js');
+      const { createMap, draggablePin, addLandmarks } = await import('../components/map.js');
       if (!box.isConnected) return;
       const pl = st.loc.place_id ? store.get('places', st.loc.place_id) : null;
       const near = st.loc.lat != null ? st.loc : pl?.lat != null ? pl : places.find((p) => p.is_anchor && p.lat != null) || places.find((p) => p.lat != null);
@@ -266,6 +267,14 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
         else pin.setLatLng([lat, lng]);
       };
       if (st.loc.lat != null) put(st.loc.lat, st.loc.lng);
+      // 장소 탭에 저장한 명소 · 기준점 이름을 참고용으로 띄움
+      const marks = places.filter((p) => p.lat != null && p.lng != null && (p.is_anchor || store.category(p.category_id)?.kind === 'spot'))
+        .map((p) => ({ name: p.name, lat: p.lat, lng: p.lng, anchor: !!p.is_anchor }));
+      if (marks.length) addLandmarks(miniMap, marks);
+      const note = $('#x-map-note', el);
+      note.textContent = marks.length ? '보라색은 저장한 명소, 주황색은 기준점이에요. 지도를 눌러 위치를 찍어요.'
+        : '장소 탭에 명소 카테고리나 기준점을 저장하면 지도에 이름이 보여요.';
+      note.classList.remove('hidden');
       miniMap.on('click', (ev) => { const lat = +ev.latlng.lat.toFixed(6); const lng = +ev.latlng.lng.toFixed(6); put(lat, lng); setLoc({ lat, lng, loc_name: null }); });
       setTimeout(() => miniMap?.invalidateSize(), 300);
     }

@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { fitMapsUrl } from './patch.js';
 
 // =====================================================================
 // 구글 장소 정보 (Edge Function place-details → Places API)
@@ -80,7 +81,7 @@ export function mergeIntoExisting(p, g, distance) {
   } else if (empty(p.warn_badge) && g.warnBadge) {
     patch.warn_badge = g.warnBadge;
   }
-  if (empty(p.maps_url) && g.mapsUrl) patch.maps_url = g.mapsUrl;
+  if (empty(p.maps_url) && fitMapsUrl(g.mapsUrl)) patch.maps_url = g.mapsUrl;
 
   // 위치 검토 기록 (places.geo_review): 새로 조회할 때마다 다시 정함
   const at = new Date().toISOString();

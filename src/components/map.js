@@ -7,6 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_STYLE, MAP_STYLE_FALLBACK } from '../config.js';
 import { esc } from '../lib/dom.js';
 import { registerMapCache, mapTransformRequest, toCacheUrl, useAppMapCache } from '../lib/map-cache.js';
+import { pickLabels } from '../lib/map-cluster.js';
 
 setWorkerUrl(workerUrl);
 registerMapCache(addProtocol);   // 안드로이드 앱만: 지도 요청을 기기 저장소로 (웹은 Service Worker)
@@ -110,6 +111,38 @@ export function spendIcon({ color = '#38bdf8', icon = 'fa-receipt', size = 46, l
       ${count > 1 ? `<span style="position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 6px;border-radius:9999px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.4);font:700 10px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap">${Number(count)}곳</span>` : ''}
     </div>`,
   });
+}
+
+// 참고용 이름표 (명소 · 기준점): 지도 글자가 현지어 · 영어라 위치를 가늠하기 쉽게
+//  누를 수 없음 → 이름표 위를 눌러도 지도에 핀이 찍힘. 겹치면 이름은 감추고 점만
+//  items: [{ name, lat, lng, anchor }]
+export function addLandmarks(map, items) {
+  const layer = L.layerGroup().addTo(map);
+  const draw = () => {
+    layer.clearLayers();
+    const bounds = map.getBounds().pad(0.1);
+    const c = map.latLngToContainerPoint(map.getCenter());
+    const seen = items.filter((x) => bounds.contains([x.lat, x.lng]))
+      .map((x) => ({ x, pt: map.latLngToContainerPoint([x.lat, x.lng]) }))
+      // 기준점 먼저, 그다음 화면 가운데에 가까운 것
+      .sort((a, b) => Number(!!b.x.anchor) - Number(!!a.x.anchor) || a.pt.distanceTo(c) - b.pt.distanceTo(c));
+    const named = pickLabels(seen.map((s) => s.pt));
+    seen.forEach((s, i) => {
+      const clr = s.x.anchor ? '#fb923c' : '#c084fc';
+      L.marker([s.x.lat, s.x.lng], {
+        interactive: false, keyboard: false, zIndexOffset: -500,
+        icon: L.divIcon({
+          className: 'landmark-mark', iconSize: [0, 0], iconAnchor: [0, 0],
+          html: `<div style="position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:${s.x.anchor ? '28%' : '9999px'};background:${clr};border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#0b1020;pointer-events:none">
+            <i class="fa-solid ${s.x.anchor ? 'fa-hotel' : 'fa-landmark'}" style="font-size:11px"></i></div>
+            ${named.has(i) ? `<span style="position:absolute;left:0;top:13px;transform:translateX(-50%);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(6,9,17,.9);border:1px solid ${clr};color:#fff;font:700 11px/1.4 'Noto Sans KR',sans-serif;pointer-events:none">${esc(String(s.x.name || ''))}</span>` : ''}`,
+        }),
+      }).addTo(layer);
+    });
+  };
+  map.on('zoomend moveend', draw);
+  draw();
+  return () => { map.off('zoomend moveend', draw); layer.remove(); };
 }
 
 export function draggablePin(map, latlng, onMove) {
