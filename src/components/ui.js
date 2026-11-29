@@ -6,9 +6,9 @@ let toastTimer;
 // action: { label, onClick } → 알림 오른쪽 버튼 (되돌리기 · 지출 기록 등). 누르면 알림을 닫고 실행
 export function toast(msg, kind = 'info', { action = null } = {}) {
   const el = document.getElementById('toast');
-  const icon = kind === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-neon-cyan';
+  const icon = kind === 'error' ? 'fa-circle-exclamation text-danger-400' : 'fa-circle-check text-brand';
   setHTML(el, html`<span class="flex items-start gap-2"><i class="fa-solid ${icon} mt-0.5 flex-shrink-0"></i><span class="min-w-0 break-keep">${msg}</span>${action ? html`
-    <button data-toast-action class="self-center flex-shrink-0 ml-1 px-2 py-1 rounded-lg bg-neon-cyan/15 border border-neon-cyan/40 text-neon-cyan font-bold whitespace-nowrap">${action.label}</button>` : ''}</span>`);
+    <button data-toast-action class="self-center flex-shrink-0 ml-1 px-2 py-1 rounded-lg bg-brand/15 border border-brand/40 text-brand font-bold whitespace-nowrap">${action.label}</button>` : ''}</span>`);
   el.onclick = action ? (e) => {
     if (!e.target.closest('[data-toast-action]')) return;
     el.classList.add('hidden');
@@ -31,7 +31,7 @@ export function openSheet(content, onMount) {
   closeSheetSync();
   setHTML(document.getElementById('sheet-content'), html`
     ${content}
-    <button data-sheet-close class="w-full mt-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 transition">닫기</button>
+    <button data-sheet-close class="w-full mt-4 py-2.5 rounded-xl bg-field text-soft font-bold text-xs hover:bg-raised transition">닫기</button>
   `);
   backdrop.classList.remove('hidden');
   requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
@@ -82,12 +82,12 @@ export function confirmAction(message) {
 
 // ---------- 공통 조각 ----------
 export const spinner = (text = '불러오는 중...') => html`
-  <div class="p-10 text-center text-slate-400 text-xs flex flex-col items-center gap-3">
-    <i class="fa-solid fa-spinner fa-spin text-neon-cyan text-xl"></i><span>${text}</span>
+  <div class="p-10 text-center text-muted text-xs flex flex-col items-center gap-3">
+    <i class="fa-solid fa-spinner fa-spin text-brand text-xl"></i><span>${text}</span>
   </div>`;
 
 export const emptyCard = (text) => html`
-  <div class="glass-card p-6 text-center text-slate-500 text-xs rounded-2xl">${text}</div>`;
+  <div class="glass-card p-6 text-center text-faint text-xs rounded-2xl">${text}</div>`;
 
 export async function copyText(text, label = '텍스트') {
   try {

@@ -20,20 +20,20 @@ export function transportCardsHtml(store, date, { readOnly = false, firstDay = n
   const needBack = !readOnly && date === lastDay && !all.some((t) => t.direction === 'back');
   if (!rows.length && !needOut && !needBack) return '';
   const addBtn = (dir, label) => html`
-    <button data-action="transport-add" data-dir="${dir}" class="w-full p-2.5 rounded-2xl border border-dashed border-sky-400/40 text-[11px] text-sky-200 flex items-center justify-center gap-1.5">
+    <button data-action="transport-add" data-dir="${dir}" class="w-full p-2.5 rounded-2xl border border-dashed border-info-400/40 text-[11px] text-info-200 flex items-center justify-center gap-1.5">
       <i class="fa-solid fa-plane"></i>${label}</button>`;
   return html`
     ${needOut ? addBtn('out', '가는 편 (항공편 등) 등록') : ''}
     ${rows.map((t) => html`
-      <div data-action="${readOnly ? 'none' : 'transport'}" data-id="${t.id}" class="glass-card p-3 rounded-2xl border-l-4 border-sky-400 flex items-start gap-3 ${readOnly ? '' : 'cursor-pointer'}">
-        <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 text-xs flex-shrink-0 mt-0.5">
+      <div data-action="${readOnly ? 'none' : 'transport'}" data-id="${t.id}" class="glass-card p-3 rounded-2xl border-l-4 border-info-400 flex items-start gap-3 ${readOnly ? '' : 'cursor-pointer'}">
+        <div class="w-8 h-8 rounded-xl bg-info-500/15 border border-info-400/30 flex items-center justify-center text-info-300 text-xs flex-shrink-0 mt-0.5">
           <i class="fa-solid ${modeOf(t).icon}"></i></div>
         <div class="flex-1 min-w-0">
-          <p class="text-[10px] font-bold text-sky-300 truncate">${titleText(t)}</p>
-          <p class="text-xs font-bold text-white break-keep">${routeText(t)}</p>
-          ${t.note ? html`<p class="text-[11px] text-slate-400 mt-0.5 whitespace-pre-line">${t.note}</p>` : ''}
+          <p class="text-[10px] font-bold text-info-300 truncate">${titleText(t)}</p>
+          <p class="text-xs font-bold text-strong break-keep">${routeText(t)}</p>
+          ${t.note ? html`<p class="text-[11px] text-muted mt-0.5 whitespace-pre-line">${t.note}</p>` : ''}
         </div>
-        ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-slate-500 mt-1"></i>`}
+        ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-faint mt-1"></i>`}
       </div>`)}
     ${needBack ? addBtn('back', '오는 편 (항공편 등) 등록') : ''}`;
 }
@@ -54,15 +54,15 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
   const paid = id ? store.list('expenses').find((e) => e.transport_id === id) : null;   // 경비 사전 결제
   const radio = (name, value, label, cur) => html`
     <label class="flex-1"><input type="radio" name="${name}" value="${value}" class="peer sr-only" ${cur === value ? 'checked' : ''}>
-      <span class="block text-center py-2 rounded-xl text-[11px] font-bold border border-white/10 bg-slate-800 text-slate-300 peer-checked:bg-sky-500/20 peer-checked:text-sky-200 peer-checked:border-sky-400/50">${label}</span></label>`;
+      <span class="block text-center py-2 rounded-xl text-[11px] font-bold border border-line/10 bg-field text-soft peer-checked:bg-info-500/20 peer-checked:text-info-200 peer-checked:border-info-400/50">${label}</span></label>`;
   const side = (key, label) => html`
     <div class="p-2.5 rounded-2xl glass-card space-y-2 min-w-0">
-      <span class="text-[10px] font-bold text-slate-400">${label}</span>
+      <span class="text-[10px] font-bold text-muted">${label}</span>
       <div class="flex gap-1.5 min-w-0">
         <input name="${key}_name" class="input min-w-0 flex-1" maxlength="60" autocomplete="off"
               value="${t[`${key}_name`] || ''}" placeholder="${key === 'dep' ? '예: 인천 ICN' : '예: 간사이 KIX'}">
         <button type="button" data-action="pick-airport" data-key="${key}"
-                class="flex-shrink-0 px-2.5 rounded-xl bg-slate-800 border border-white/10 text-[11px] text-sky-200 font-bold whitespace-nowrap">
+                class="flex-shrink-0 px-2.5 rounded-xl bg-field border border-line/10 text-[11px] text-info-200 font-bold whitespace-nowrap">
           <i class="fa-solid fa-magnifying-glass mr-1"></i>찾기</button>
       </div>
       <div class="grid grid-cols-2 gap-1.5 min-w-0">
@@ -72,7 +72,7 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
       <input name="${key}_terminal" class="input" maxlength="20" value="${t[`${key}_terminal`] || ''}" placeholder="터미널 (선택)">
     </div>`;
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-3">${id ? '이동편 수정' : '이동편 등록'}</h3>
+    <h3 class="text-base font-black text-strong mb-3">${id ? '이동편 수정' : '이동편 등록'}</h3>
     <form id="tr-form" class="space-y-2.5">      
       <div class="flex gap-1.5">${Object.entries(DIRECTIONS).map(([k, v]) => radio('direction', k, v, t.direction))}</div>
       <div class="flex gap-1.5">${Object.entries(MODES).map(([k, v]) => radio('mode', k, v.label, t.mode))}</div>
@@ -83,15 +83,15 @@ export function openTransportEditor(store, id, { direction = 'out' } = {}) {
       ${side('dep', '출발 (현지 시각)')}
       ${side('arr', '도착 (현지 시각)')}
       <div><label class="label">메모</label><textarea name="note" class="input" rows="2" maxlength="300" placeholder="예약 번호 · 수하물 · 좌석">${t.note || ''}</textarea></div>
-      <p class="text-[10px] text-slate-500">도착 · 출발 시각을 넣으면 AI 일정 짜기가 첫날 · 마지막 날 일정을 그 시간에 맞춰요.</p>
+      <p class="text-[10px] text-faint">도착 · 출발 시각을 넣으면 AI 일정 짜기가 첫날 · 마지막 날 일정을 그 시간에 맞춰요.</p>
       ${id && 'money_mode' in (store.budget || {}) ? html`
-        <button type="button" data-action="tr-pay" class="w-full p-2.5 rounded-xl bg-violet-500/10 border border-violet-400/30 text-[11px] text-violet-100 flex items-center gap-2">
-          <i class="fa-solid fa-receipt text-violet-300"></i>
+        <button type="button" data-action="tr-pay" class="w-full p-2.5 rounded-xl bg-prepaid-500/10 border border-prepaid-400/30 text-[11px] text-prepaid-100 flex items-center gap-2">
+          <i class="fa-solid fa-receipt text-prepaid-300"></i>
           <span class="flex-1 text-left">${paid ? html`결제 금액 <b class="font-mono">${money(paid.amount, paid.currency)}</b> · 경비 사전 결제` : '결제 금액 넣기 (경비 사전 결제)'}</span>
-          <i class="fa-solid fa-chevron-right text-[10px] text-violet-300/70"></i>
+          <i class="fa-solid fa-chevron-right text-[10px] text-prepaid-300/70"></i>
         </button>` : ''}
       <button class="btn-primary">${id ? '수정 저장' : '등록'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#tr-form', el);
     // 출발 날짜를 바꾸면 도착 날짜가 비었거나 더 이르면 따라감

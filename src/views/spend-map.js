@@ -12,14 +12,14 @@ import { clusterPins, sizeOf, topCategory, shortAmount } from '../lib/map-cluste
 
 const MAX_ZOOM = 19;
 const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[11px] whitespace-nowrap ${on
-  ? 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50 font-bold' : 'bg-slate-800/80 text-slate-200 border-white/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line/10'}`;
 
 // box: #st-map-box. ctx: { store, onExpense(id) }
 export function createSpendMap(box, { store, onExpense }) {
   setHTML(box, html`<div class="p-2 space-y-1.5"><div data-m="days" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       <div data-m="cats" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div></div>
     <div class="relative z-0 isolate"><div data-m="map" class="w-full h-80"></div></div>
-    <div data-m="legend" class="flex flex-wrap gap-x-2.5 gap-y-1 px-2 pt-2 text-[10px] text-slate-400"></div>
+    <div data-m="legend" class="flex flex-wrap gap-x-2.5 gap-y-1 px-2 pt-2 text-[10px] text-muted"></div>
     <div data-m="list" class="p-2 space-y-1"></div>`);
   const q = (k) => box.querySelector(`[data-m="${k}"]`);
   let day = ''; let cat = '';
@@ -39,10 +39,10 @@ export function createSpendMap(box, { store, onExpense }) {
 
   function openRows(title, list) {
     const sorted = [...list].sort((a, b) => value(b) - value(a));
-    openSheet(html`<h3 class="text-base font-black text-white mb-1">${title}</h3>
-      <p class="text-[11px] text-slate-400 mb-2">${sorted.length}건 · <b class="font-mono text-white">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
-      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-white/5 text-xs text-left">
-        <span class="truncate text-slate-200"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" style="color:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
+    openSheet(html`<h3 class="text-base font-black text-strong mb-1">${title}</h3>
+      <p class="text-[11px] text-muted mb-2">${sorted.length}건 · <b class="font-mono text-strong">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
+      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line/5 text-xs text-left">
+        <span class="truncate text-body"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" style="color:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
         <b class="font-mono whitespace-nowrap">${money(value(e), H)}</b></button>`)}`,
     (el) => delegate(el, { 'm-exp': (btn) => onExpense(btn.dataset.id) }));
   }
@@ -110,12 +110,12 @@ export function createSpendMap(box, { store, onExpense }) {
     const placed = pins.reduce((s, p) => s + p.rows.length, 0);
     setHTML(q('list'), pins.length ? html`${pins.map((p) => {
       const top = topCategory(p.rows, value);
-      return html`<button data-action="m-pin" data-v="${keyOf(p)}" class="w-full flex items-center gap-2 py-1.5 px-1 rounded-lg text-[11px] text-left ${focus === keyOf(p) ? 'bg-slate-700/70' : ''}">
+      return html`<button data-action="m-pin" data-v="${keyOf(p)}" class="w-full flex items-center gap-2 py-1.5 px-1 rounded-lg text-[11px] text-left ${focus === keyOf(p) ? 'bg-raised/70' : ''}">
         <i class="fa-solid ${CAT_ICON[top] || 'fa-receipt'} w-4 text-center" style="color:${color(CAT_COLOR[top], '#94a3b8')}"></i>
-        <span class="flex-1 min-w-0 truncate text-slate-200">${p.name} <span class="text-slate-500">${p.rows.length}건</span></span><b class="font-mono whitespace-nowrap">${money(p.total, H)}</b></button>`;
+        <span class="flex-1 min-w-0 truncate text-body">${p.name} <span class="text-faint">${p.rows.length}건</span></span><b class="font-mono whitespace-nowrap">${money(p.total, H)}</b></button>`;
     })}
-      <p class="text-[10px] text-slate-500 px-1">목록을 누르면 지도가 그곳으로 가요. 원을 누르면 지출이 보여요.${shown.length > placed ? ` 위치 없는 지출 ${shown.length - placed}건은 빠졌어요.` : ''}</p>`
-      : html`<p class="text-[11px] text-slate-500">위치가 있는 지출이 없어요. 지출 수정에서 위치를 넣거나 장소와 연결해 주세요.</p>`);
+      <p class="text-[10px] text-faint px-1">목록을 누르면 지도가 그곳으로 가요. 원을 누르면 지출이 보여요.${shown.length > placed ? ` 위치 없는 지출 ${shown.length - placed}건은 빠졌어요.` : ''}</p>`
+      : html`<p class="text-[11px] text-faint">위치가 있는 지출이 없어요. 지출 수정에서 위치를 넣거나 장소와 연결해 주세요.</p>`);
     const key = `${day}|${cat}|${pins.map(keyOf).sort().join(';')}`;
     const refit = key !== fitKey;
     fitKey = key;

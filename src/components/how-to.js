@@ -92,32 +92,32 @@ const SECTIONS = () => [
 export function howToButtonHtml() {
   return html`
     <button data-action="how-to" class="w-full glass-card px-4 py-3 rounded-2xl flex items-center gap-3 text-left">
-      <span class="w-8 h-8 rounded-xl bg-neon-cyan/15 text-neon-cyan flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-book-open text-sm"></i></span>
+      <span class="w-8 h-8 rounded-xl bg-brand/15 text-brand flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-book-open text-sm"></i></span>
       <span class="flex-1 min-w-0">
-        <span class="block text-xs font-bold text-white">사용 방법</span>
-        <span class="block text-[10px] text-slate-400 truncate">장소 · 일정 · AI 가이드 · 경비 · 할 일 · 오프라인</span>
+        <span class="block text-xs font-bold text-strong">사용 방법</span>
+        <span class="block text-[10px] text-muted truncate">장소 · 일정 · AI 가이드 · 경비 · 할 일 · 오프라인</span>
       </span>
-      <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+      <i class="fa-solid fa-chevron-right text-[10px] text-faint"></i>
     </button>`;
 }
 
 export function openHowTo() {
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1"><i class="fa-solid fa-book-open text-neon-cyan mr-1.5"></i>사용 방법</h3>
-    <p class="text-[11px] text-slate-400 mb-3">여행 하나를 만들면 아래 탭으로 준비부터 정산까지 함께 써요.</p>
+    <h3 class="text-base font-black text-strong mb-1"><i class="fa-solid fa-book-open text-brand mr-1.5"></i>사용 방법</h3>
+    <p class="text-[11px] text-muted mb-3">여행 하나를 만들면 아래 탭으로 준비부터 정산까지 함께 써요.</p>
     <div class="space-y-2">
       ${SECTIONS().map((s) => html`
         <details class="glass-card rounded-2xl group" ${s.open ? 'open' : ''}>
           <summary class="px-3 py-2.5 flex items-center gap-2 cursor-pointer list-none">
             <i class="fa-solid ${s.icon} w-4 text-center text-xs" style="color:${s.color}"></i>
-            <span class="flex-1 text-xs font-bold text-white">${s.title}</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 group-open:rotate-180 transition"></i>
+            <span class="flex-1 text-xs font-bold text-strong">${s.title}</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-faint group-open:rotate-180 transition"></i>
           </summary>
           <ul class="px-3 pb-3 space-y-2">
             ${s.items.filter(Boolean).map(([k, v]) => html`
               <li class="text-[11px] leading-relaxed">
                 <span class="block text-[10px] font-bold" style="color:${s.color}">${k}</span>
-                <span class="text-slate-300">${v}</span>
+                <span class="text-soft">${v}</span>
               </li>`)}
           </ul>
         </details>`)}

@@ -22,7 +22,7 @@ import { openRefundReceive } from './refund-receive.js';
 const METHODS = { card: '카드', cash: '현금', other: '기타' };
 const WALLET_ICON = { card: 'fa-credit-card', cash: 'fa-money-bill-wave' };
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${on
-  ? 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50' : 'bg-slate-800 text-slate-300 border-white/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line/10'}`;
 const chips = (name, list, cur) => html`<div class="flex flex-wrap gap-1.5">${list.map(([v, label, ic]) => html`
   <button type="button" data-chip="${name}" data-v="${v}" class="${chipCls(v === cur)}">${ic ? html`<i class="fa-solid ${ic} text-[10px]"></i>` : ''}${label}</button>`)}</div>`;
 
@@ -80,7 +80,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
   const cats = EXPENSE_CATS.includes(st.category) ? EXPENSE_CATS : [...EXPENSE_CATS, st.category];
 
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-2">${id ? (st.prepaid ? '사전 결제 수정' : '지출 수정') : st.prepaid ? '사전 결제' : '새 지출'}</h3>
+    <h3 class="text-base font-black text-strong mb-2">${id ? (st.prepaid ? '사전 결제 수정' : '지출 수정') : st.prepaid ? '사전 결제' : '새 지출'}</h3>
     <form id="exp-form" class="space-y-2.5">
       <div class="flex gap-2">
         <input name="amount" type="number" min="0" step="any" inputmode="decimal" class="input flex-1 !text-2xl font-black font-mono" required placeholder="금액" value="${e.amount ?? ''}">
@@ -95,7 +95,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       <div id="x-share"></div>
       ${v21 ? html`<div id="x-refund"></div>` : ''}
 
-      <details ${id ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 시간 <span class="font-mono text-slate-200">${dayLabel(e.spent_date)} ${shortTime(e.spent_time)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
+      <details ${id ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 시간 <span class="font-mono text-body">${dayLabel(e.spent_date)} ${shortTime(e.spent_time)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
         <div class="grid grid-cols-2 gap-2 pt-1">
           <input type="date" name="spent_date" class="input" required value="${e.spent_date}">
           <input type="time" name="spent_time" class="input" value="${shortTime(e.spent_time)}">
@@ -107,21 +107,21 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
           <button type="button" data-action="loc-link" class="btn-ghost !py-1">링크</button>
           <button type="button" data-action="loc-here" class="btn-ghost !py-1">현재</button>
           <button type="button" data-action="loc-map" class="btn-ghost !py-1">지도</button>
-          <button type="button" data-action="loc-clear" class="btn-ghost !py-1 text-slate-400" title="위치 지우기"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" data-action="loc-clear" class="btn-ghost !py-1 text-muted" title="위치 지우기"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="x-link-box" class="hidden flex gap-1.5 mt-1.5"><input id="x-link" class="input" placeholder="구글 맵 링크 붙여넣기"><button type="button" data-action="loc-link-go" class="btn-ghost flex-shrink-0">확인</button></div>
-        <div id="x-map" class="hidden relative z-0 isolate h-64 mt-1.5 rounded-xl overflow-hidden border border-white/10"></div>
-        <p id="x-map-note" class="hidden text-[10px] text-slate-500 mt-1"></p>
+        <div id="x-map" class="hidden relative z-0 isolate h-64 mt-1.5 rounded-xl overflow-hidden border border-line/10"></div>
+        <p id="x-map-note" class="hidden text-[10px] text-faint mt-1"></p>
       </div>` : ''}
       <details ${e.note ? 'open' : ''}><summary class="label cursor-pointer">메모 <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
         <input name="note" class="input mt-1" maxlength="200" value="${e.note || ''}"></details>
-      ${ready ? html`<label class="flex items-center gap-2 text-[11px] text-violet-200">
-        <input type="checkbox" name="prepaid" ${st.prepaid ? 'checked' : ''} class="accent-violet-400">사전 결제 (여행 전에 낸 돈)</label>` : ''}
-      ${v20 && id ? html`<label id="x-settled-box" class="flex items-center gap-2 text-[11px] text-emerald-200">
-        <input type="checkbox" name="settled" ${e.settled_at ? 'checked' : ''} class="accent-emerald-400">정산 끝남 (정산 계산에서 빼요)</label>` : ''}
+      ${ready ? html`<label class="flex items-center gap-2 text-[11px] text-prepaid-200">
+        <input type="checkbox" name="prepaid" ${st.prepaid ? 'checked' : ''} class="accent-prepaid-400">사전 결제 (여행 전에 낸 돈)</label>` : ''}
+      ${v20 && id ? html`<label id="x-settled-box" class="flex items-center gap-2 text-[11px] text-ok-200">
+        <input type="checkbox" name="settled" ${e.settled_at ? 'checked' : ''} class="accent-ok-400">정산 끝남 (정산 계산에서 빼요)</label>` : ''}
 
       <div class="sticky bottom-0 z-10 py-1"><button class="btn-primary">${id ? '수정 저장' : '저장'}</button></div>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#exp-form', el);
     const total = () => Number(form.elements.amount.value) || 0;
@@ -136,16 +136,16 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       cat: () => setHTML($('#x-cat', el), chips('category', cats.map((c) => [c, c, CAT_ICON[c]]), st.category)),
       src: () => {
         $('#x-src-box', el).classList.toggle('hidden', !srcShown());
-        setHTML($('#x-src', el), html`${st.multi ? html`<div class="p-2.5 rounded-xl bg-night-950/60 border border-white/10 space-y-1.5">
+        setHTML($('#x-src', el), html`${st.multi ? html`<div class="p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
             ${sources().map(([v, label]) => html`<div class="flex items-center gap-2">
-              <span class="w-24 text-[11px] truncate text-slate-200">${label}</span>
+              <span class="w-24 text-[11px] truncate text-body">${label}</span>
               <input data-pay="${v}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.pays[v] ?? ''}">
               <button type="button" data-rest="${v}" class="btn-ghost !py-1 flex-shrink-0">나머지</button></div>`)}
             <p id="x-pay-note" class="text-[11px]"></p>
-            <p class="text-[10px] text-slate-500">저장하면 지갑마다 지출이 한 건씩 생겨요. 고칠 때는 각각 고쳐요.</p></div>`
+            <p class="text-[10px] text-faint">저장하면 지갑마다 지출이 한 건씩 생겨요. 고칠 때는 각각 고쳐요.</p></div>`
           : chips('source', sources(), st.source)}
-          ${usingFund() ? html`<p class="text-[10px] text-sky-200 mt-1">함께 모은 돈에서 낸 것으로 계산해요. 누가 따로 낸 것으로 치지 않아요.</p>` : ''}
-          <button type="button" data-multi class="mt-1.5 text-[11px] text-neon-cyan">${st.multi ? '한 곳에서 냈어요' : '+ 여러 지갑으로 나눠 냈어요'}</button>`);
+          ${usingFund() ? html`<p class="text-[10px] text-info-200 mt-1">함께 모은 돈에서 낸 것으로 계산해요. 누가 따로 낸 것으로 치지 않아요.</p>` : ''}
+          <button type="button" data-multi class="mt-1.5 text-[11px] text-brand">${st.multi ? '한 곳에서 냈어요' : '+ 여러 지갑으로 나눠 냈어요'}</button>`);
         $('#x-settled-box', el)?.classList.toggle('hidden', usingWallet() || usingFund() || isMulti());
         payNote();
       },
@@ -158,16 +158,16 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
         setHTML($('#x-share', el), html`<span class="label">누구 몫</span>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-share="all" class="${chipCls(all)}">모두</button>
-            ${members.map((m) => html`<button type="button" data-share="${m.id}" class="${chipCls(!st.parts && !all && st.split.has(m.id))}" style="${!st.parts && !all && st.split.has(m.id) ? '' : `color:${color(m.color, '#cbd5e1')}`}">${m.display_name}</button>`)}
+            ${members.map((m) => html`<button type="button" data-share="${m.id}" class="${chipCls(!st.parts && !all && st.split.has(m.id))}" style="${!st.parts && !all && st.split.has(m.id) ? '' : `color:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}
             ${v20 ? html`<button type="button" data-share="parts" class="${chipCls(st.parts)}"><i class="fa-solid fa-scissors text-[10px]"></i>나눠 적기</button>` : ''}
           </div>
-          ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-night-950/60 border border-white/10 space-y-1.5">
-            <p class="text-[10px] text-slate-400">개인 몫만 적으면 남는 금액은 함께 쓴 돈이에요.</p>
+          ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
+            <p class="text-[10px] text-muted">개인 몫만 적으면 남는 금액은 함께 쓴 돈이에요.</p>
             ${members.map((m) => html`<div class="flex items-center gap-2">
-              <span class="w-20 text-[11px] truncate" style="color:${color(m.color, '#e2e8f0')}">${m.display_name} 개인</span>
+              <span class="w-20 text-[11px] truncate" style="color:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
               <input data-own="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.own[m.id] ?? ''}"></div>`)}
             <p id="x-parts-note" class="text-[11px]"></p></div>`
-            : st.split.size < ids.length && st.split.size > 1 ? html`<p class="text-[10px] text-slate-500 mt-1">${[...st.split].map(nameOf).join(' · ')} 이 나눠요.</p>` : ''}`);
+            : st.split.size < ids.length && st.split.size > 1 ? html`<p class="text-[10px] text-faint mt-1">${[...st.split].map(nameOf).join(' · ')} 이 나눠요.</p>` : ''}`);
         partsNote();
       },
       loc: () => {
@@ -181,7 +181,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       const n = $('#x-pay-note', el);
       if (!n) return;
       const r = splitPayment(total(), Object.entries(st.pays));
-      n.className = `text-[11px] ${r.error ? 'text-amber-300' : 'text-emerald-300'}`;
+      n.className = `text-[11px] ${r.error ? 'text-warn-300' : 'text-ok-300'}`;
       n.textContent = r.error || '결제 금액과 합이 맞아요.';
     }
     function partsNote() {
@@ -189,7 +189,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       if (!n) return;
       const r = buildParts(total(), st.own);
       const used = Object.values(st.own).reduce((s, v) => s + (Number(v) || 0), 0);
-      n.className = `text-[11px] ${r.error ? 'text-amber-300' : 'text-emerald-300'}`;
+      n.className = `text-[11px] ${r.error ? 'text-warn-300' : 'text-ok-300'}`;
       n.textContent = r.error || `함께 쓴 돈 ${(total() - used).toLocaleString('ko-KR')}${unit()}`;
     }
     // ---------- 택스리펀 ----------
@@ -215,21 +215,21 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       const r = st.refund;
       const c = REFUND_COUNTRIES.find((x) => x.code === r.country);
       const got = refundReceived(e);
-      setHTML(box, html`<label class="flex items-center gap-2 text-[11px] text-amber-200">
-          <input type="checkbox" data-refund="on" ${r.on ? 'checked' : ''} class="accent-amber-400">택스리펀 대상</label>
-        ${r.on ? html`<div class="mt-1.5 p-2.5 rounded-xl bg-night-950/60 border border-white/10 space-y-1.5">
+      setHTML(box, html`<label class="flex items-center gap-2 text-[11px] text-warn-200">
+          <input type="checkbox" data-refund="on" ${r.on ? 'checked' : ''} class="accent-warn-400">택스리펀 대상</label>
+        ${r.on ? html`<div class="mt-1.5 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
           <div class="grid grid-cols-2 gap-2">
             <select data-refund="country" class="input !py-1.5"><option value="">나라 직접 입력</option>
               ${REFUND_COUNTRIES.map((x) => html`<option value="${x.code}" ${x.code === r.country ? 'selected' : ''}>${x.name}</option>`)}</select>
-            <div class="flex items-center gap-1"><input data-refund="rate" type="number" min="0" max="50" step="any" inputmode="decimal" class="input font-mono !py-1.5" placeholder="세율" value="${r.rate}"><span class="text-xs text-slate-300">%</span>
-              <span id="x-ref-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 whitespace-nowrap">추천값</span></div>
+            <div class="flex items-center gap-1"><input data-refund="rate" type="number" min="0" max="50" step="any" inputmode="decimal" class="input font-mono !py-1.5" placeholder="세율" value="${r.rate}"><span class="text-xs text-soft">%</span>
+              <span id="x-ref-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-warn-400/20 text-warn-200 whitespace-nowrap">추천값</span></div>
           </div>
           ${c && c.rates.length > 1 ? html`<div class="flex gap-1.5">${c.rates.map((v) => html`<button type="button" data-refund-rate="${v}" class="${chipCls(Number(r.rate) === v)}">${v}%</button>`)}</div>` : ''}
-          <p class="text-[10px] text-slate-500">${c ? `${c.name} 표준 세율이에요${c.note ? ` · ${c.note}` : ''}. 가게 · 품목에 따라 다를 수 있어요.` : '나라를 고르면 추천 세율이 들어가요.'}</p>
+          <p class="text-[10px] text-faint">${c ? `${c.name} 표준 세율이에요${c.note ? ` · ${c.note}` : ''}. 가게 · 품목에 따라 다를 수 있어요.` : '나라를 고르면 추천 세율이 들어가요.'}</p>
           <input data-refund="base" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" placeholder="대상 금액 (세금 포함, 비우면 결제액 전부)" value="${r.base}">
-          <p id="x-ref-note" class="text-[11px] font-bold text-amber-200"></p>
-          ${got ? html`<p class="text-[11px] text-emerald-300">받음 ${money(e.refund_got, e.refund_currency || e.currency)} · ${nameOf(e.refund_to)}${e.refund_date ? ` · ${dayLabel(e.refund_date)}` : ''}</p>` : ''}
-          ${got ? '' : html`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] text-slate-400">받을 사람</span>
+          <p id="x-ref-note" class="text-[11px] font-bold text-warn-200"></p>
+          ${got ? html`<p class="text-[11px] text-ok-300">받음 ${money(e.refund_got, e.refund_currency || e.currency)} · ${nameOf(e.refund_to)}${e.refund_date ? ` · ${dayLabel(e.refund_date)}` : ''}</p>` : ''}
+          ${got ? '' : html`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] text-muted">받을 사람</span>
             ${members.map((m) => html`<button type="button" data-refund-to="${m.id}" class="${chipCls(r.to === m.id)}">${m.display_name}</button>`)}</div>`}
           <button type="button" data-action="refund-receive" class="btn-ghost w-full">${got ? '받은 금액 고치기' : id ? '저장하고 받은 금액 입력' : '저장하고 바로 받음 입력'}</button>
         </div>` : ''}`);

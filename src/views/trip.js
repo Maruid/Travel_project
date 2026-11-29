@@ -48,9 +48,9 @@ export async function render(app, params) {
     // 오프라인 · 로그인 확인 전이면 "볼 수 없음"이 아니라 아직 못 받은 것
     const notYet = !navigator.onLine || store.status === 'offline';
     setHTML(app, html`<main class="p-6 text-center mt-20 space-y-3" style="margin-top:calc(5rem + var(--sat))">
-      <p class="text-sm text-slate-300">${admin ? (notYet ? '관리자 보기는 인터넷에 연결된 상태에서만 열 수 있어요.' : '이 여행을 불러오지 못했어요. 관리자 계정인지 확인해 주세요.')
+      <p class="text-sm text-soft">${admin ? (notYet ? '관리자 보기는 인터넷에 연결된 상태에서만 열 수 있어요.' : '이 여행을 불러오지 못했어요. 관리자 계정인지 확인해 주세요.')
         : notYet ? '이 여행은 이 기기에 아직 저장되지 않았어요.' : '이 여행을 볼 수 없습니다. 초대 링크로 다시 참여해 주세요.'}</p>
-      ${notYet && !admin ? html`<p class="text-[11px] text-slate-500">인터넷에 연결된 뒤 다시 열어 주세요.</p>` : ''}
+      ${notYet && !admin ? html`<p class="text-[11px] text-faint">인터넷에 연결된 뒤 다시 열어 주세요.</p>` : ''}
       <button data-action="home" class="btn-ghost">${admin ? '관리자 화면으로' : '홈으로'}</button></main>`);
     store.destroy(); markClosed(params.id);
     return { cleanup: delegate(app, { home: () => navigate(admin ? '/admin' : '/') }) };
@@ -62,20 +62,20 @@ export async function render(app, params) {
   setHTML(app, html`
     <!-- 한 줄 헤더: ← 이름 · D-18      [환율] ● -->
     <header class="px-2 flex items-center gap-1 glass-nav sticky top-0 z-40" style="height:calc(2.75rem + var(--sat)); padding-top:var(--sat)">
-      <button data-action="home" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white flex-shrink-0"><i class="fa-solid fa-chevron-left"></i></button>
-      <h1 class="flex-1 min-w-0 truncate text-sm font-black text-white">
-        ${admin ? html`<span class="mr-1 align-middle text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black"><i class="fa-solid fa-user-shield mr-0.5"></i>관리자 보기</span>` : ''}
-        <span id="trip-title"></span><span id="trip-sub" class="ml-1.5 text-[11px] font-bold font-mono text-neon-cyan"></span></h1>
-      <button data-action="fx" id="btn-fx" class="hidden w-8 h-8 rounded-lg text-emerald-300 flex-shrink-0" title="환율 계산"><i class="fa-solid fa-calculator text-sm"></i></button>
+      <button data-action="home" class="w-8 h-8 rounded-lg text-muted hover:text-strong flex-shrink-0"><i class="fa-solid fa-chevron-left"></i></button>
+      <h1 class="flex-1 min-w-0 truncate text-sm font-black text-strong">
+        ${admin ? html`<span class="mr-1 align-middle text-[9px] px-1.5 py-0.5 rounded bg-warn-500/20 text-warn-300 font-black"><i class="fa-solid fa-user-shield mr-0.5"></i>관리자 보기</span>` : ''}
+        <span id="trip-title"></span><span id="trip-sub" class="ml-1.5 text-[11px] font-bold font-mono text-brand"></span></h1>
+      <button data-action="fx" id="btn-fx" class="hidden w-8 h-8 rounded-lg text-ok-300 flex-shrink-0" title="환율 계산"><i class="fa-solid fa-calculator text-sm"></i></button>
       <button data-action="sync-info" id="sync-dot" class="h-8 min-w-8 px-1.5 rounded-lg flex items-center justify-center gap-1 flex-shrink-0" title="동기화 상태">
-        <span id="sync-dot-c" class="w-2.5 h-2.5 rounded-full"></span><span id="sync-count" class="text-[10px] font-mono font-bold text-amber-300"></span>
+        <span id="sync-dot-c" class="w-2.5 h-2.5 rounded-full"></span><span id="sync-count" class="text-[10px] font-mono font-bold text-warn-300"></span>
       </button>
     </header>
     <div id="photo-notice"></div>
     <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(3.5rem + var(--sab))"></section>
     <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-center justify-around px-1 z-40" style="height:calc(3.5rem + var(--sab)); padding-bottom:var(--sab)">
       ${tabs.filter((t) => !t.hidden).map((t) => html`
-        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-slate-400 transition">
+        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-muted transition">
           <i class="fa-solid ${t.icon} text-base"></i><span class="text-[10px]">${t.label}</span>
         </button>`)}
     </nav>
@@ -92,7 +92,7 @@ export async function render(app, params) {
     $('#btn-fx', app).classList.toggle('hidden', !(b.local_currency && b.home_currency && b.local_currency !== b.home_currency && Number(b.rate) > 0));
     // 동기화: 점 하나 (초록 동기화됨 / 파랑 깜빡임 동기화 중 / 주황 오프라인 + 대기 건수 / 빨강 오류)
     const pending = store.pendingCount;
-    const dot = { idle: 'bg-emerald-400', syncing: 'bg-neon-cyan animate-pulse', offline: 'bg-amber-400', error: 'bg-rose-500' };
+    const dot = { idle: 'bg-ok-400', syncing: 'bg-brand animate-pulse', offline: 'bg-warn-400', error: 'bg-danger-500' };
     $('#sync-dot-c', app).className = `w-2.5 h-2.5 rounded-full ${dot[store.status] || dot.idle}`;
     $('#sync-count', app).textContent = pending ? String(pending) : '';
     // 사진 보관 기간 안내 (삭제 7일 전부터)
@@ -106,9 +106,9 @@ export async function render(app, params) {
     const tab = tabs.find((t) => t.key === key) || tabs[0];
     app.querySelectorAll('.tab-btn').forEach((b) => {
       const on = b.dataset.tab === (tab.parent || tab.key);
-      b.classList.toggle('text-neon-cyan', on);
+      b.classList.toggle('text-brand', on);
       b.classList.toggle('font-bold', on);
-      b.classList.toggle('text-slate-400', !on);
+      b.classList.toggle('text-muted', !on);
     });
     if (active?.key === tab.key) return;
     active?.instance?.destroy?.();

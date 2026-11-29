@@ -14,14 +14,14 @@ import { navigate } from '../router.js';
 export function accountChip(user) {
   if (user?.offline) {
     const label = navigator.onLine ? '연결 확인 중' : '오프라인';
-    return html`<button data-action="account-offline" class="text-[10px] px-2 py-1 rounded-lg glass-card text-amber-300 max-w-48 truncate">
+    return html`<button data-action="account-offline" class="text-[10px] px-2 py-1 rounded-lg glass-card text-warn-300 max-w-48 truncate">
       <i class="fa-solid ${navigator.onLine ? 'fa-rotate' : 'fa-plane'} mr-1"></i>${user.email && !isAnonymous(user) ? `${user.email} · ` : ''}${label}</button>`;
   }
   if (!user || isAnonymous(user)) {
-    return html`<button data-action="account-login" class="text-[10px] px-2 py-1 rounded-lg glass-card text-slate-300">
-      <i class="fa-brands fa-google mr-1 text-neon-cyan"></i>로그인</button>`;
+    return html`<button data-action="account-login" class="text-[10px] px-2 py-1 rounded-lg glass-card text-soft">
+      <i class="fa-brands fa-google mr-1 text-brand"></i>로그인</button>`;
   }
-  return html`<button data-action="account-menu" class="text-[10px] px-2 py-1 rounded-lg glass-card text-emerald-300 max-w-40 truncate">
+  return html`<button data-action="account-menu" class="text-[10px] px-2 py-1 rounded-lg glass-card text-ok-300 max-w-40 truncate">
     <i class="fa-solid fa-circle-user mr-1"></i>${user.email || 'Google 계정'}</button>`;
 }
 
@@ -36,16 +36,16 @@ export async function startGoogleLogin({ hasLocalTrips = false } = {}) {
     return signInWithGoogle().catch((e) => toast(errorText(e), 'error'));
   }
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1">Google 로그인</h3>
-    <p class="text-[11px] text-slate-400 mb-3">이 기기에서 이미 참여 중인 여행이 있어요. 어떤 경우인가요?</p>
+    <h3 class="text-base font-black text-strong mb-1">Google 로그인</h3>
+    <p class="text-[11px] text-muted mb-3">이 기기에서 이미 참여 중인 여행이 있어요. 어떤 경우인가요?</p>
     <div class="space-y-2">
       <button data-action="link" class="w-full text-left glass-card p-3 rounded-2xl">
-        <b class="text-xs text-white">처음으로 Google 계정을 쓰는 경우</b>
-        <span class="block text-[10px] text-slate-400 mt-0.5">지금 이 기기의 참여 기록을 Google 계정에 그대로 연결합니다. 이후 다른 기기에서 같은 계정으로 로그인하면 됩니다.</span>
+        <b class="text-xs text-strong">처음으로 Google 계정을 쓰는 경우</b>
+        <span class="block text-[10px] text-muted mt-0.5">지금 이 기기의 참여 기록을 Google 계정에 그대로 연결합니다. 이후 다른 기기에서 같은 계정으로 로그인하면 됩니다.</span>
       </button>
       <button data-action="login" class="w-full text-left glass-card p-3 rounded-2xl">
-        <b class="text-xs text-white">이미 다른 기기에서 Google 로 쓰고 있는 경우</b>
-        <span class="block text-[10px] text-slate-400 mt-0.5">그 계정으로 로그인합니다. 이 기기에서 임시로 참여한 이름은 그 계정과 합쳐지지 않아요.</span>
+        <b class="text-xs text-strong">이미 다른 기기에서 Google 로 쓰고 있는 경우</b>
+        <span class="block text-[10px] text-muted mt-0.5">그 계정으로 로그인합니다. 이 기기에서 임시로 참여한 이름은 그 계정과 합쳐지지 않아요.</span>
       </button>
     </div>`, (el) => delegate(el, {
     link: () => linkGoogle().catch((e) => toast(errorText(e), 'error')),
@@ -55,10 +55,10 @@ export async function startGoogleLogin({ hasLocalTrips = false } = {}) {
 
 export function openAccountMenu(user) {
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1">내 계정</h3>
-    <p class="text-[11px] text-slate-400 mb-3">${user?.email || ''}</p>
-    <p class="text-[11px] text-slate-300 leading-relaxed mb-3">다른 기기에서도 같은 Google 계정으로 로그인하면 같은 사람으로 인식돼요.</p>
-    <button data-action="logout" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">로그아웃</button>
+    <h3 class="text-base font-black text-strong mb-1">내 계정</h3>
+    <p class="text-[11px] text-muted mb-3">${user?.email || ''}</p>
+    <p class="text-[11px] text-soft leading-relaxed mb-3">다른 기기에서도 같은 Google 계정으로 로그인하면 같은 사람으로 인식돼요.</p>
+    <button data-action="logout" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">로그아웃</button>
   `, (el) => delegate(el, {
     logout: async () => {
       const pending = pendingChanges();
@@ -76,9 +76,9 @@ export function openAccountMenu(user) {
 // 다른 기기에서 받은 코드 입력 → 같은 멤버로 연결
 export function openDeviceCodeEntry() {
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1">기기 추가 코드 입력</h3>
-    <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">
-      이미 쓰고 있는 기기에서 <b class="text-slate-200">설정 탭 → 다른 기기에서도 쓰기</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
+    <h3 class="text-base font-black text-strong mb-1">기기 추가 코드 입력</h3>
+    <p class="text-[11px] text-muted mb-3 leading-relaxed">
+      이미 쓰고 있는 기기에서 <b class="text-body">설정 탭 → 다른 기기에서도 쓰기</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
     <form id="device-code-form" class="space-y-2.5">
       <input name="code" class="input text-center font-mono text-lg tracking-[0.3em] uppercase" maxlength="12"
              autocomplete="off" autocapitalize="characters" placeholder="ABCD2345" required>
@@ -111,13 +111,13 @@ export async function openDeviceCodeIssue(tripId) {
   const expires = new Date(res.expires_at).getTime();
   let timer;
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1">다른 기기에서도 쓰기</h3>
-    <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">새 기기에서 이 사이트를 열고 <b class="text-slate-200">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력하세요.</p>
+    <h3 class="text-base font-black text-strong mb-1">다른 기기에서도 쓰기</h3>
+    <p class="text-[11px] text-muted mb-3 leading-relaxed">새 기기에서 이 사이트를 열고 <b class="text-body">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력하세요.</p>
     <div class="glass-card rounded-2xl p-5 text-center">
-      <div class="text-3xl font-black font-mono tracking-[0.25em] text-neon-cyan select-all">${pretty}</div>
-      <div id="code-timer" class="text-[11px] text-slate-400 mt-2 font-mono"></div>
+      <div class="text-3xl font-black font-mono tracking-[0.25em] text-brand select-all">${pretty}</div>
+      <div id="code-timer" class="text-[11px] text-muted mt-2 font-mono"></div>
     </div>
-    <p class="text-[10px] text-slate-500 mt-2">한 번만 쓸 수 있어요. 코드를 다른 사람에게 보내면 그 사람도 내 이름으로 연결되니 주의하세요.</p>
+    <p class="text-[10px] text-faint mt-2">한 번만 쓸 수 있어요. 코드를 다른 사람에게 보내면 그 사람도 내 이름으로 연결되니 주의하세요.</p>
   `, (el) => {
     const tick = () => {
       const left = Math.max(0, Math.round((expires - Date.now()) / 1000));

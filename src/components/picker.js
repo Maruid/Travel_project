@@ -42,19 +42,19 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   let timer = null;
 
   const el = document.createElement('div');
-  el.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-black/60 transition-opacity duration-200 opacity-0';
-  el.innerHTML = `<div data-panel class="w-full max-w-md bg-night-950 border-t border-white/20 rounded-t-[28px] p-4 pb-[calc(1rem+var(--sab))] max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
+  el.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-scrim/60 transition-opacity duration-200 opacity-0';
+  el.innerHTML = `<div data-panel class="w-full max-w-md bg-page border-t border-line/20 rounded-t-[28px] p-4 pb-[calc(1rem+var(--sab))] max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
   document.body.appendChild(el);
   const panel = el.querySelector('[data-panel]');
 
   setHTML(panel, html`
     <div class="flex items-center justify-between mb-2 flex-shrink-0">
-      <h3 class="text-sm font-black text-white">${title}</h3>
-      <button data-close class="w-8 h-8 rounded-lg text-slate-400" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+      <h3 class="text-sm font-black text-strong">${title}</h3>
+      <button data-close class="w-8 h-8 rounded-lg text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
     </div>
     ${searchable ? html`
       <div class="relative mb-2 flex-shrink-0">
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500"></i>
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-faint"></i>
         <input data-q type="search" class="input pl-8" placeholder="${placeholder}" value="${q}" autocomplete="off" enterkeyhint="search">
       </div>
       ${usedCats.length > 1 ? html`<div data-cats class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 flex-shrink-0"></div>` : ''}` : ''}
@@ -63,14 +63,14 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   const row = (it) => {
     const on = it.id === selected;
     return html`
-      <button data-pick="${it.id}" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 border ${on ? 'bg-neon-cyan/10 border-neon-cyan/50' : 'bg-slate-800/60 border-white/5 active:bg-slate-700'}">
+      <button data-pick="${it.id}" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 border ${on ? 'bg-brand/10 border-brand/50' : 'bg-field/60 border-line/5 active:bg-raised'}">
         <i class="fa-solid ${icon(it.icon)} text-xs w-4 text-center flex-shrink-0" style="color:${color(it.color, '#94a3b8')}"></i>
         <span class="flex-1 min-w-0">
-          <span class="block text-xs font-bold text-white truncate">${it.title}</span>
-          ${it.sub ? html`<span class="block text-[10px] text-slate-400 truncate">${it.sub}</span>` : ''}
+          <span class="block text-xs font-bold text-strong truncate">${it.title}</span>
+          ${it.sub ? html`<span class="block text-[10px] text-muted truncate">${it.sub}</span>` : ''}
         </span>
-        ${(it.badges || []).map((b) => html`<span class="flex-shrink-0 text-[9px] px-1.5 py-0.5 rounded ${b.cls || 'bg-slate-700 text-slate-300'}">${b.text}</span>`)}
-        ${on ? html`<i class="fa-solid fa-check text-neon-cyan text-xs flex-shrink-0"></i>` : ''}
+        ${(it.badges || []).map((b) => html`<span class="flex-shrink-0 text-[9px] px-1.5 py-0.5 rounded ${b.cls || 'bg-raised text-soft'}">${b.text}</span>`)}
+        ${on ? html`<i class="fa-solid fa-check text-brand text-xs flex-shrink-0"></i>` : ''}
       </button>`;
   };
 
@@ -83,7 +83,7 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   function drawCats() {
     const box = panel.querySelector('[data-cats]');
     if (!box) return;
-    const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-neon-cyan text-night-950 border-neon-cyan' : 'bg-slate-800 text-slate-300 border-white/10'}`;
+    const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-brand text-on-brand border-brand' : 'bg-field text-soft border-line/10'}`;
     setHTML(box, html`
       <button data-cat="" class="${chip(!cat)}">전체</button>
       ${usedCats.map((c) => html`<button data-cat="${c.id}" class="${chip(cat === c.id)}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${cat === c.id ? 'inherit' : color(c.color)}"></i>${c.name}</button>`)}`);
@@ -98,11 +98,11 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
       const hits = secs.flatMap((s) => s.items)
         .map((it) => ({ it, s: it.place ? matchScore(it.place, q) : 1 }))
         .sort((a, b) => b.s - a.s).map((x) => x.it);
-      body = hits.length ? html`${hits.map(row)}` : html`<p class="text-center text-[11px] text-slate-500 py-6">${emptyText}</p>`;
+      body = hits.length ? html`${hits.map(row)}` : html`<p class="text-center text-[11px] text-faint py-6">${emptyText}</p>`;
     } else {
       body = secs.length ? html`${secs.map((s) => html`
-        ${s.label ? html`<p class="text-[10px] font-bold text-slate-500 pt-2 pb-0.5 px-1">${s.label}</p>` : ''}
-        ${s.items.map(row)}`)}` : html`<p class="text-center text-[11px] text-slate-500 py-6">${emptyText}</p>`;
+        ${s.label ? html`<p class="text-[10px] font-bold text-faint pt-2 pb-0.5 px-1">${s.label}</p>` : ''}
+        ${s.items.map(row)}`)}` : html`<p class="text-center text-[11px] text-faint py-6">${emptyText}</p>`;
     }
     setHTML(panel.querySelector('[data-list]'), html`${filtering ? '' : top.map(row)}${body}`);
   }

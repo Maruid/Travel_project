@@ -63,15 +63,15 @@ export function googleMapsHref(p) {
 export function aiEvidence(r) {
   const t = timingText(r.timings);
   return html`
-    ${r.queries?.length ? html`<p class="text-slate-300"><span class="text-slate-400">AI가 검색한 말:</span> ${r.queries.join(' · ')}</p>` : ''}
+    ${r.queries?.length ? html`<p class="text-soft"><span class="text-muted">AI가 검색한 말:</span> ${r.queries.join(' · ')}</p>` : ''}
     ${r.sources?.length ? html`
       <div class="space-y-0.5">
-        <p class="text-slate-400">참고한 페이지</p>
+        <p class="text-muted">참고한 페이지</p>
         ${r.sources.map((s) => html`
-          <a href="${s.uri}" target="_blank" rel="noopener" class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-night-950/60 text-purple-200">
-            <span class="truncate">${sourceLabel(s)}</span><span class="flex-shrink-0 text-[9px] text-slate-400">열기 <i class="fa-solid fa-arrow-up-right-from-square"></i></span></a>`)}
+          <a href="${s.uri}" target="_blank" rel="noopener" class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-page/60 text-ai-200">
+            <span class="truncate">${sourceLabel(s)}</span><span class="flex-shrink-0 text-[9px] text-muted">열기 <i class="fa-solid fa-arrow-up-right-from-square"></i></span></a>`)}
       </div>` : ''}
-    ${t ? html`<p class="text-slate-500">${t}</p>` : ''}`;
+    ${t ? html`<p class="text-faint">${t}</p>` : ''}`;
 }
 
 // 뱃지: 이모지가 들어가도 높이가 같도록 고정 높이 + 가운데 정렬
@@ -80,11 +80,11 @@ const BADGE_COLLAPSED_MAX = 3;   // 접힌 카드에서 보이는 뱃지 수 (�
 
 // 영업 상태 뱃지 색
 const HOURS_CLS = {
-  open: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  closing: 'bg-amber-500/20 text-amber-200 border-amber-500/50',
-  before: 'bg-slate-700/60 text-slate-300 border-white/10',
-  closed_now: 'bg-slate-700/60 text-slate-400 border-white/10',
-  closed_today: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+  open: 'bg-ok-500/15 text-ok-300 border-ok-500/40',
+  closing: 'bg-warn-500/20 text-warn-200 border-warn-500/50',
+  before: 'bg-raised/60 text-soft border-line/10',
+  closed_now: 'bg-raised/60 text-muted border-line/10',
+  closed_today: 'bg-danger-500/20 text-danger-300 border-danger-500/40',
 };
 
 export function placeBadges(p, cat, tz) {
@@ -92,11 +92,11 @@ export function placeBadges(p, cat, tz) {
   // 영업 상태 (구글 영업시간이 있는 곳만, 여행지 시간 기준)
   const hs = tz ? hoursStatus(p.opening_hours, tz) : null;
   if (hs) out.push(html`<span class="${BADGE} ${HOURS_CLS[hs.state]}"><i class="fa-solid fa-clock text-[8px]"></i>${hs.text}</span>`);
-  if (p.visited_at) out.push(html`<span class="${BADGE} bg-emerald-500/20 text-emerald-200 border-emerald-500/40"><i class="fa-solid fa-check text-[8px]"></i>다녀옴</span>`);
+  if (p.visited_at) out.push(html`<span class="${BADGE} bg-ok-500/20 text-ok-200 border-ok-500/40"><i class="fa-solid fa-check text-[8px]"></i>다녀옴</span>`);
   if (cat) out.push(html`<span class="${BADGE}" style="color:${color(cat.color)};border-color:${color(cat.color)}66"><i class="fa-solid ${icon(cat.icon)} text-[8px]"></i>${cat.name}</span>`);
-  if (p.warn_badge) out.push(html`<span class="${BADGE} bg-rose-500/20 text-rose-300 border-rose-500/40">⚠️ ${p.warn_badge}</span>`);
-  if (p.is_anchor) out.push(html`<span class="${BADGE} bg-amber-500/20 text-amber-300 border-amber-500/30">기준점</span>`);
-  if (p.source) out.push(html`<span class="${BADGE} bg-purple-500/20 text-purple-300 border-purple-500/30">📺 ${p.source}</span>`);
+  if (p.warn_badge) out.push(html`<span class="${BADGE} bg-danger-500/20 text-danger-300 border-danger-500/40">⚠️ ${p.warn_badge}</span>`);
+  if (p.is_anchor) out.push(html`<span class="${BADGE} bg-warn-500/20 text-warn-300 border-warn-500/30">기준점</span>`);
+  if (p.source) out.push(html`<span class="${BADGE} bg-ai-500/20 text-ai-300 border-ai-500/30">📺 ${p.source}</span>`);
   return out;
 }
 
@@ -125,34 +125,34 @@ export function mount(root, store) {
 
   setHTML(root, html`
     <div id="map-wrap" class="absolute inset-x-0 top-0 z-0 isolate" style="height:${state.mapPct}%">
-      <div id="map-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-500">
+      <div id="map-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-faint">
         <i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
       <div id="map" class="w-full h-full z-10"></div>
       <!-- 기준점: 작은 버튼 하나 → 고르기 창 -->
-      <button data-action="anchor-pick" class="absolute top-2 left-2 z-20 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-night-950/85 border border-white/20 flex items-center gap-1 text-[11px] text-slate-100 font-bold" aria-label="거리 기준점">
-        <i class="fa-solid fa-location-dot text-neon-cyan text-[10px]"></i>
+      <button data-action="anchor-pick" class="absolute top-2 left-2 z-20 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-page/85 border border-line/20 flex items-center gap-1 text-[11px] text-title font-bold" aria-label="거리 기준점">
+        <i class="fa-solid fa-location-dot text-brand text-[10px]"></i>
         <span id="anchor-label" class="truncate">기준점</span>
-        <i class="fa-solid fa-caret-down text-slate-400 text-[10px]"></i>
+        <i class="fa-solid fa-caret-down text-muted text-[10px]"></i>
       </button>
       <!-- 내 위치 · 초기화: 오른쪽 아래 세로로 -->
       <div class="absolute bottom-2 right-2 z-20 flex flex-col gap-1.5">
-        <button data-action="gps" class="w-9 h-9 rounded-full glass-card bg-night-950/85 flex items-center justify-center text-neon-cyan border border-neon-cyan/40" title="내 위치">
+        <button data-action="gps" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-brand border border-brand/40" title="내 위치">
           <i class="fa-solid fa-location-crosshairs text-sm"></i>
         </button>
-        <button data-action="reset-view" id="btn-reset-view" class="w-9 h-9 rounded-full glass-card bg-night-950/85 flex items-center justify-center text-slate-200 border border-white/20"></button>
+        <button data-action="reset-view" id="btn-reset-view" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-body border border-line/20"></button>
       </div>
     </div>
     <!-- 목록 판: 지도 위로 손가락을 따라 올라옴 (transform 만 바뀌어서 지도를 다시 그리지 않음) -->
-    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-night-950 rounded-t-2xl border-t border-white/10 shadow-[0_-8px_24px_rgba(0,0,0,0.45)] will-change-transform">
+    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_rgba(0,0,0,0.45)] will-change-transform">
     <!-- 손잡이: 끌면 지도 기본 높이를 바꾸고, 누르면 판 올리기 ↔ 내리기. 왼쪽은 목록 보기 방식 -->
     <div id="map-handle" class="relative h-6 flex-shrink-0 flex items-center justify-center rounded-t-2xl touch-none select-none cursor-row-resize">
-      <span class="w-10 h-1 rounded-full bg-slate-500"></span>
+      <span class="w-10 h-1 rounded-full bg-dim"></span>
       <button data-action="list-mode" class="list-mode-btn absolute left-2 h-5 px-2 rounded-md text-[10px] font-bold"></button>
-      <button data-action="toggle-map" class="absolute right-2 h-5 px-2 rounded-md text-[10px] text-slate-400 font-bold"><i class="fa-solid fa-chevron-up mr-0.5"></i>접기</button>
+      <button data-action="toggle-map" class="absolute right-2 h-5 px-2 rounded-md text-[10px] text-muted font-bold"><i class="fa-solid fa-chevron-up mr-0.5"></i>접기</button>
     </div>
-    <div id="map-bar" class="hidden relative w-full h-9 flex-shrink-0 border-b border-white/10">
-      <button data-action="toggle-map" class="w-full h-full flex items-center justify-center gap-2 text-[11px] text-slate-300 font-bold">
-        <i class="fa-solid fa-map text-neon-cyan"></i><span id="map-bar-text">지도 펼치기</span><i class="fa-solid fa-chevron-down"></i>
+    <div id="map-bar" class="hidden relative w-full h-9 flex-shrink-0 border-b border-line/10">
+      <button data-action="toggle-map" class="w-full h-full flex items-center justify-center gap-2 text-[11px] text-soft font-bold">
+        <i class="fa-solid fa-map text-brand"></i><span id="map-bar-text">지도 펼치기</span><i class="fa-solid fa-chevron-down"></i>
       </button>
       <button data-action="list-mode" class="list-mode-btn absolute left-2 top-2 h-5 px-2 rounded-md text-[10px] font-bold"></button>
     </div>
@@ -162,12 +162,12 @@ export function mount(root, store) {
       <div class="flex items-center gap-1.5 text-xs py-1 mb-1 flex-shrink-0 min-w-0">
         <button data-action="filter" id="btn-filter" class="flex-shrink-0 h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1"></button>
         <div id="sort-chips" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
-        <button data-action="recommend" title="AI 추천" class="flex-shrink-0 w-7 h-7 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/40 text-[11px]"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-        <button data-action="add" title="장소 추가" class="flex-shrink-0 w-7 h-7 rounded-lg bg-neon-cyan text-night-950 text-xs font-black"><i class="fa-solid fa-plus"></i></button>
+        <button data-action="recommend" title="AI 추천" class="flex-shrink-0 w-7 h-7 rounded-lg bg-ai-500/20 text-ai-200 border border-ai-400/40 text-[11px]"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+        <button data-action="add" title="장소 추가" class="flex-shrink-0 w-7 h-7 rounded-lg bg-brand text-on-brand text-xs font-black"><i class="fa-solid fa-plus"></i></button>
       </div>
       <div id="filter-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 flex-shrink-0"></div>
-      <button data-action="geo-review" id="geo-banner" class="hidden w-full mb-1.5 px-3 h-8 flex-shrink-0 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 font-bold flex items-center justify-between">
-        <span><i class="fa-solid fa-location-dot mr-1"></i><span id="geo-banner-text"></span></span><span class="text-amber-300">검토 <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
+      <button data-action="geo-review" id="geo-banner" class="hidden w-full mb-1.5 px-3 h-8 flex-shrink-0 rounded-xl bg-warn-500/10 border border-warn-500/30 text-[11px] text-warn-200 font-bold flex items-center justify-between">
+        <span><i class="fa-solid fa-location-dot mr-1"></i><span id="geo-banner-text"></span></span><span class="text-warn-300">검토 <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
       </button>
     </div>
     <div id="place-scroll" class="relative flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-3 pb-3">
@@ -231,7 +231,7 @@ export function mount(root, store) {
     gpsMarker?.remove();
     gpsMarker = L.marker([state.gps.lat, state.gps.lng], {
       icon: L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8],
-        html: '<div class="w-4 h-4 rounded-full bg-neon-cyan border-2 border-white shadow-[0_0_12px_#00f2fe]"></div>' }),
+        html: '<div class="w-4 h-4 rounded-full bg-brand border-2 border-on-color shadow-[0_0_12px_var(--color-brand)]"></div>' }),
     }).addTo(map);
   }
 
@@ -304,19 +304,19 @@ export function mount(root, store) {
     const f = state.filter;
     const n = activeCount(f);
     const btn = $('#btn-filter', root);
-    btn.className = `flex-shrink-0 h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${n ? 'bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/50' : 'glass-card text-slate-300'}`;
+    btn.className = `flex-shrink-0 h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${n ? 'bg-brand/15 text-brand border border-brand/50' : 'glass-card text-soft'}`;
     setHTML(btn, html`<i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? html` · ${n}` : ''}`);
     const bar = $('#filter-chips', root);
     bar.classList.toggle('hidden', !n);
     if (!n) { setHTML(bar, html``); return; }
-    const chip = 'flex-shrink-0 h-6 pl-2 pr-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 bg-slate-800 border border-white/15 text-slate-200';
+    const chip = 'flex-shrink-0 h-6 pl-2 pr-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 bg-field border border-line/15 text-body';
     setHTML(bar, html`
       ${f.cats.map((id) => { const c = store.category(id); return c ? html`
-        <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''; })}
-      ${f.hideVisited ? html`<button data-action="filter-off" data-key="hideVisited" class="${chip}"><i class="fa-solid fa-check text-[9px] text-emerald-300"></i>안 간 곳만<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
-      ${f.onlyVisited ? html`<button data-action="filter-off" data-key="onlyVisited" class="${chip}"><i class="fa-solid fa-circle-check text-[9px] text-emerald-300"></i>다녀온 곳만<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
-      ${f.liked ? html`<button data-action="filter-off" data-key="liked" class="${chip}"><i class="fa-solid fa-heart text-[9px] text-rose-400"></i>찜한 곳<i class="fa-solid fa-xmark text-[9px] text-slate-400 ml-0.5"></i></button>` : ''}
-      <button data-action="filter-clear" class="flex-shrink-0 h-6 px-2 text-[10px] text-slate-400 underline underline-offset-2">모두 해제</button>`);
+        <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" style="color:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''; })}
+      ${f.hideVisited ? html`<button data-action="filter-off" data-key="hideVisited" class="${chip}"><i class="fa-solid fa-check text-[9px] text-ok-300"></i>안 간 곳만<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
+      ${f.onlyVisited ? html`<button data-action="filter-off" data-key="onlyVisited" class="${chip}"><i class="fa-solid fa-circle-check text-[9px] text-ok-300"></i>다녀온 곳만<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
+      ${f.liked ? html`<button data-action="filter-off" data-key="liked" class="${chip}"><i class="fa-solid fa-heart text-[9px] text-danger-400"></i>찜한 곳<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''}
+      <button data-action="filter-clear" class="flex-shrink-0 h-6 px-2 text-[10px] text-muted underline underline-offset-2">모두 해제</button>`);
   }
 
   function saveFilter(f) {
@@ -343,12 +343,12 @@ export function mount(root, store) {
         const shown = places.filter((p) => passesFilter(p, f, { likedIds })).length;
         const { groups, uncategorized } = groupCategories(store.categories(), places);
         const hasVisited = places.some((p) => p.visited_at);
-        const on = 'bg-neon-cyan text-night-950 border-neon-cyan font-bold';
-        const off = 'bg-slate-800/80 text-slate-200 border-white/10';
+        const on = 'bg-brand text-on-brand border-brand font-bold';
+        const off = 'bg-field/80 text-body border-line/10';
         setHTML($('#fs-head', body), html`
           <div class="flex items-center justify-between mb-2.5">
-            <h3 class="text-sm font-black text-white">필터 <span class="text-neon-cyan">${shown}</span><span class="text-slate-400 font-bold text-xs"> / ${places.length}곳</span></h3>
-            ${activeCount(f) ? html`<button data-fs="clear" class="text-[11px] text-slate-400 underline underline-offset-2">모두 해제</button>` : ''}
+            <h3 class="text-sm font-black text-strong">필터 <span class="text-brand">${shown}</span><span class="text-muted font-bold text-xs"> / ${places.length}곳</span></h3>
+            ${activeCount(f) ? html`<button data-fs="clear" class="text-[11px] text-muted underline underline-offset-2">모두 해제</button>` : ''}
           </div>`);
         setHTML($('#fs-body', body), html`
           <div class="grid grid-cols-3 gap-1.5 mb-3">
@@ -357,21 +357,21 @@ export function mount(root, store) {
             <button data-fs="onlyVisited" ${hasVisited || f.onlyVisited ? '' : 'disabled'} class="h-9 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40 ${f.onlyVisited ? on : off}">
               <i class="fa-solid fa-circle-check text-[10px]"></i>다녀온 곳만</button>
             <button data-fs="liked" ${likedIds.size || f.liked ? '' : 'disabled'} class="h-9 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-40 ${f.liked ? on : off}">
-              <i class="fa-solid fa-heart text-[10px] ${f.liked ? '' : 'text-rose-400'}"></i>찜한 곳 <span class="text-[10px] ${f.liked ? 'text-night-950/70' : 'text-slate-500'}">${likedIds.size}</span></button>
+              <i class="fa-solid fa-heart text-[10px] ${f.liked ? '' : 'text-danger-400'}"></i>찜한 곳 <span class="text-[10px] ${f.liked ? 'text-on-brand/70' : 'text-faint'}">${likedIds.size}</span></button>
           </div>
-          ${groups.length ? html`<p class="text-[10px] text-slate-400 mb-1.5">카테고리 <span class="text-slate-500">· 여러 개 고를 수 있어요</span></p>` : ''}
+          ${groups.length ? html`<p class="text-[10px] text-muted mb-1.5">카테고리 <span class="text-faint">· 여러 개 고를 수 있어요</span></p>` : ''}
           <div class="space-y-2.5">
             ${groups.map((g) => html`
               <div>
-                <p class="text-[10px] font-bold text-slate-500 mb-1">${g.label}</p>
+                <p class="text-[10px] font-bold text-faint mb-1">${g.label}</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${g.cats.map((c) => { const sel = f.cats.includes(c.id); return html`
                     <button data-fs="cat" data-id="${c.id}" class="h-8 px-2.5 rounded-full border text-[11px] flex items-center gap-1 ${sel ? on : off}">
                       <i class="fa-solid ${icon(c.icon)} text-[10px]" style="color:${sel ? 'inherit' : color(c.color)}"></i>${c.name}
-                      <span class="${sel ? 'text-night-950/70' : 'text-slate-500'} text-[10px]">${c.count}</span></button>`; })}
+                      <span class="${sel ? 'text-on-brand/70' : 'text-faint'} text-[10px]">${c.count}</span></button>`; })}
                 </div>
               </div>`)}
-            ${uncategorized ? html`<p class="text-[10px] text-slate-500">카테고리 없는 장소 ${uncategorized}곳은 카테고리를 고르면 숨겨져요.</p>` : ''}
+            ${uncategorized ? html`<p class="text-[10px] text-faint">카테고리 없는 장소 ${uncategorized}곳은 카테고리를 고르면 숨겨져요.</p>` : ''}
           </div>`);
       };
       const drawResults = () => {
@@ -380,20 +380,20 @@ export function mount(root, store) {
         if (!q.trim()) { setHTML(box, html``); box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
         setHTML(box, hits.length ? html`${hits.map((p) => { const c = store.category(p.category_id); const hidden = !passesFilter(p, state.filter, { likedIds: likedSet() }); return html`
-          <button data-fs="jump" data-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-xl bg-slate-800/70 border border-white/10 flex items-center gap-2">
+          <button data-fs="jump" data-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-xl bg-field/70 border border-line/10 flex items-center gap-2">
             <i class="fa-solid ${icon(c?.icon)} text-[11px] w-4 text-center" style="color:${color(c?.color)}"></i>
             <span class="flex-1 min-w-0">
-              <span class="block text-xs font-bold text-white truncate">${p.name}</span>
-              <span class="block text-[10px] text-slate-400 truncate">${[p.zone, p.signature].filter(Boolean).join(' · ')}</span>
+              <span class="block text-xs font-bold text-strong truncate">${p.name}</span>
+              <span class="block text-[10px] text-muted truncate">${[p.zone, p.signature].filter(Boolean).join(' · ')}</span>
             </span>
-            ${hidden ? html`<span class="text-[9px] text-amber-300 flex-shrink-0">필터로 숨김</span>` : ''}
-            ${p.visited_at ? html`<i class="fa-solid fa-check text-[10px] text-emerald-400 flex-shrink-0"></i>` : ''}
-          </button>`; })}` : html`<p class="text-[11px] text-slate-500 text-center py-2">'${q.trim()}' 에 맞는 장소가 없어요.</p>`);
+            ${hidden ? html`<span class="text-[9px] text-warn-300 flex-shrink-0">필터로 숨김</span>` : ''}
+            ${p.visited_at ? html`<i class="fa-solid fa-check text-[10px] text-ok-400 flex-shrink-0"></i>` : ''}
+          </button>`; })}` : html`<p class="text-[11px] text-faint text-center py-2">'${q.trim()}' 에 맞는 장소가 없어요.</p>`);
       };
       setHTML(body, html`
         <div id="fs-head"></div>
         <div class="relative mb-2">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500"></i>
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-faint"></i>
           <input id="fs-q" type="search" class="input pl-8" placeholder="이름 · 동네 · 대표 메뉴 검색" autocomplete="off" enterkeyhint="search">
         </div>
         <div id="fs-results" class="hidden space-y-1.5 mb-3 max-h-[40vh] overflow-y-auto no-scrollbar"></div>
@@ -458,7 +458,7 @@ export function mount(root, store) {
     // 정렬 칩: 켜진 칩은 방향 이름(예: 별점 높은 순)과 화살표, 다시 누르면 방향 반전
     setHTML($('#sort-chips', root), html`${Object.entries(SORTS).map(([key, def]) => {
       const on = state.sort.key === key;
-      return html`<button data-action="sort" data-key="${key}" class="text-[11px] px-2 py-0.5 rounded-lg whitespace-nowrap ${on ? 'bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/50 font-bold' : 'glass-card text-slate-400'}">
+      return html`<button data-action="sort" data-key="${key}" class="text-[11px] px-2 py-0.5 rounded-lg whitespace-nowrap ${on ? 'bg-brand/15 text-brand border border-brand/50 font-bold' : 'glass-card text-muted'}">
         ${on ? html`${def.dirLabel[state.sort.dir]} <i class="fa-solid ${state.sort.dir === 'asc' ? 'fa-arrow-up' : 'fa-arrow-down'} text-[9px]"></i>` : def.label}</button>`;
     })}`);
     const sk = state.sort.key;
@@ -471,9 +471,9 @@ export function mount(root, store) {
       // 2줄: 별점(리뷰 수) · 가격 · 지역 — 지금 정렬 기준은 강조
       const hl = 'px-1 rounded border';
       const meta = [
-        p.rating ? html`<span class="font-bold flex-shrink-0 ${sk === 'rating' ? `${hl} bg-amber-400/15 text-amber-200 border-amber-400/40` : 'text-amber-300'}">★${Number(p.rating).toFixed(1)}${p.rating_count != null ? html`<span class="font-normal text-slate-400"> (${Number(p.rating_count).toLocaleString()})</span>` : ''}</span>` : null,
+        p.rating ? html`<span class="font-bold flex-shrink-0 ${sk === 'rating' ? `${hl} bg-warn-400/15 text-warn-200 border-warn-400/40` : 'text-warn-300'}">★${Number(p.rating).toFixed(1)}${p.rating_count != null ? html`<span class="font-normal text-muted"> (${Number(p.rating_count).toLocaleString()})</span>` : ''}</span>` : null,
         // 원화 환산은 펼친 카드에서만 (목록에서는 동네가 잘리지 않게)
-        priceRange(p) ? html`<span class="font-mono font-bold flex-shrink-0 ${sk === 'price' ? `${hl} bg-emerald-400/15 text-emerald-300 border-emerald-400/40` : 'text-emerald-400'}">${priceRange(p)}</span>${selected && priceInHome(p, store.budget) ? html`<span class="flex-shrink-0 text-slate-400">(${priceInHome(p, store.budget)})</span>` : ''}` : null,
+        priceRange(p) ? html`<span class="font-mono font-bold flex-shrink-0 ${sk === 'price' ? `${hl} bg-ok-400/15 text-ok-300 border-ok-400/40` : 'text-ok-400'}">${priceRange(p)}</span>${selected && priceInHome(p, store.budget) ? html`<span class="flex-shrink-0 text-muted">(${priceInHome(p, store.budget)})</span>` : ''}` : null,
         p.zone ? html`<span class="truncate">${p.zone}</span>` : null,
       ].filter(Boolean);
       // 간단히: 한 줄 (아이콘 · 이름 · 별점 · 거리). 고르면 아래 자세한 카드로
@@ -481,50 +481,50 @@ export function mount(root, store) {
         return html`
         <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card px-3 h-11 rounded-xl cursor-pointer flex items-center gap-2 min-w-0 ${p.visited_at && !state.filter.onlyVisited ? 'opacity-60' : ''}">
           <i class="fa-solid ${icon(cat?.icon)} w-4 text-center text-[11px] flex-shrink-0" style="color:${color(cat?.color, '#94a3b8')}"></i>
-          <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-white">${p.name}</span>
-          ${p.rating ? html`<span class="flex-shrink-0 text-[10px] font-bold ${sk === 'rating' ? 'text-amber-200' : 'text-amber-300'}">★${Number(p.rating).toFixed(1)}</span>` : ''}
-          ${sk === 'price' && priceRange(p) ? html`<span class="flex-shrink-0 font-mono text-[10px] font-bold text-emerald-400">${priceRange(p)}</span>` : ''}
-          ${walk.text ? html`<span class="flex-shrink-0 text-[10px] ${sk === 'distance' ? 'text-emerald-300 font-bold' : 'text-emerald-400'}">${walk.text}</span>` : ''}
+          <span class="flex-1 min-w-0 truncate text-[12px] font-bold text-strong">${p.name}</span>
+          ${p.rating ? html`<span class="flex-shrink-0 text-[10px] font-bold ${sk === 'rating' ? 'text-warn-200' : 'text-warn-300'}">★${Number(p.rating).toFixed(1)}</span>` : ''}
+          ${sk === 'price' && priceRange(p) ? html`<span class="flex-shrink-0 font-mono text-[10px] font-bold text-ok-400">${priceRange(p)}</span>` : ''}
+          ${walk.text ? html`<span class="flex-shrink-0 text-[10px] ${sk === 'distance' ? 'text-ok-300 font-bold' : 'text-ok-400'}">${walk.text}</span>` : ''}
         </div>`;
       }
       return html`
-      <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer hover:border-slate-500 transition ${selected ? 'neon-border-cyan' : ''} ${p.visited_at && !selected && !state.filter.onlyVisited ? 'opacity-60' : ''}">
+      <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer hover:border-edge transition ${selected ? 'brand-glow' : ''} ${p.visited_at && !selected && !state.filter.onlyVisited ? 'opacity-60' : ''}">
         <div class="flex gap-2">
           <div class="flex-1 min-w-0 space-y-1">
-            <h4 class="font-bold text-[13px] text-white truncate leading-tight">${p.name}</h4>
-            ${meta.length ? html`<div class="flex items-center gap-1 text-[10px] text-slate-400 min-w-0 ${selected ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap'}">
-              ${meta.map((m, i) => html`${i ? html`<span class="text-slate-600">·</span>` : ''}${m}`)}</div>` : ''}
+            <h4 class="font-bold text-[13px] text-strong truncate leading-tight">${p.name}</h4>
+            ${meta.length ? html`<div class="flex items-center gap-1 text-[10px] text-muted min-w-0 ${selected ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap'}">
+              ${meta.map((m, i) => html`${i ? html`<span class="text-ghost">·</span>` : ''}${m}`)}</div>` : ''}
             ${badges.length ? html`<div class="flex items-center gap-1 ${selected ? 'flex-wrap' : 'overflow-hidden'}">
               ${selected ? badges : badges.slice(0, BADGE_COLLAPSED_MAX)}
-              ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} bg-slate-800 text-slate-300 border-white/10">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
+              ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} bg-field text-soft border-line/10">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
             </div>` : ''}
             ${p.signature || p.description ? html`<p class="text-[11px] ${selected ? '' : 'line-clamp-2'}">
-              ${p.signature ? html`<span class="font-medium text-neon-cyan">${p.signature}</span>` : ''}
-              ${p.description ? html`<span class="text-slate-400">${p.signature ? ' · ' : ''}${p.description}</span>` : ''}</p>` : ''}
+              ${p.signature ? html`<span class="font-medium text-brand">${p.signature}</span>` : ''}
+              ${p.description ? html`<span class="text-muted">${p.signature ? ' · ' : ''}${p.description}</span>` : ''}</p>` : ''}
           </div>
           <div class="flex flex-col items-end justify-between gap-1 flex-shrink-0">
-            ${walk.text ? html`<span class="${BADGE} ${sk === 'distance' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}">${walk.text}</span>`
-              : p.lat == null ? html`<span class="text-[10px] text-slate-500">위치 없음</span>` : html`<span></span>`}
+            ${walk.text ? html`<span class="${BADGE} ${sk === 'distance' ? 'bg-ok-500/20 text-ok-300 border-ok-400/50' : 'bg-ok-500/10 text-ok-400 border-ok-500/20'}">${walk.text}</span>`
+              : p.lat == null ? html`<span class="text-[10px] text-faint">위치 없음</span>` : html`<span></span>`}
             <div class="flex items-center gap-1">
               ${likeButton(likes.get(p.id) || [], meId, p.id)}
-              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" title="구글 맵 길찾기" class="w-8 h-8 rounded-lg bg-slate-800 text-neon-cyan border border-white/10 flex items-center justify-center text-xs">
+              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" title="구글 맵 길찾기" class="w-8 h-8 rounded-lg bg-field text-brand border border-line/10 flex items-center justify-center text-xs">
                 <i class="fa-solid fa-diamond-turn-right"></i></a>
             </div>
           </div>
         </div>
         ${selected ? html`
           <!-- 길찾기는 오른쪽 아이콘과 같아서 빼고 얇은 한 줄로 -->
-          <div class="grid ${state.collapsed && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mt-2 pt-2 border-t border-white/10">
+          <div class="grid ${state.collapsed && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mt-2 pt-2 border-t border-line/10">
             ${state.collapsed && p.lat != null ? html`
-              <button data-action="show-on-map" data-id="${p.id}" class="py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[11px] font-bold border border-white/10">
-                <i class="fa-solid fa-map-location-dot mr-1 text-neon-cyan"></i>지도에서 보기</button>` : ''}
-            <button data-action="detail" data-id="${p.id}" class="py-1.5 rounded-lg bg-slate-800 text-slate-100 text-[11px] font-bold border border-white/10">
+              <button data-action="show-on-map" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line/10">
+                <i class="fa-solid fa-map-location-dot mr-1 text-brand"></i>지도에서 보기</button>` : ''}
+            <button data-action="detail" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line/10">
               <i class="fa-solid fa-circle-info mr-1"></i>상세 보기</button>
           </div>` : ''}
       </div>`;
     })}` : store.list('places').length ? emptyCard('조건에 맞는 장소가 없습니다.') : html`
       <div class="glass-card p-5 rounded-2xl text-center space-y-3">
-        <p class="text-xs text-slate-300">아직 등록된 장소가 없어요.</p>
+        <p class="text-xs text-soft">아직 등록된 장소가 없어요.</p>
         <div class="grid grid-cols-2 gap-2">
           <button data-action="add" class="btn-ghost py-2.5"><i class="fa-solid fa-plus mr-1"></i>직접 추가</button>
           <button data-action="import-places" class="btn-ghost py-2.5"><i class="fa-solid fa-file-import mr-1"></i>다른 여행에서</button>
@@ -714,7 +714,7 @@ export function mount(root, store) {
   // 목록 보기 방식: 자세히(카드) ↔ 간단히(한 줄)
   function renderListModeButtons() {
     root.querySelectorAll('.list-mode-btn').forEach((b) => {
-      b.className = `list-mode-btn absolute left-2 ${b.closest('#map-bar') ? 'top-2' : ''} h-5 px-2 rounded-md text-[10px] font-bold whitespace-nowrap ${state.compactList ? 'bg-neon-cyan/15 text-neon-cyan' : 'text-slate-400'}`;
+      b.className = `list-mode-btn absolute left-2 ${b.closest('#map-bar') ? 'top-2' : ''} h-5 px-2 rounded-md text-[10px] font-bold whitespace-nowrap ${state.compactList ? 'bg-brand/15 text-brand' : 'text-muted'}`;
       setHTML(b, state.compactList ? html`<i class="fa-solid fa-list mr-0.5"></i>간단히` : html`<i class="fa-solid fa-table-list mr-0.5"></i>자세히`);
     });
   }
@@ -732,7 +732,7 @@ export function mount(root, store) {
     const toAll = state.resetNext === 'all';
     const btn = $('#btn-reset-view', root);
     btn.title = toAll ? '전체 보기' : '기준점으로';
-    setHTML(btn, toAll ? html`<i class="fa-solid fa-expand text-sm"></i>` : html`<i class="fa-solid fa-house-flag text-sm text-amber-300"></i>`);
+    setHTML(btn, toAll ? html`<i class="fa-solid fa-expand text-sm"></i>` : html`<i class="fa-solid fa-house-flag text-sm text-warn-300"></i>`);
   }
   function resetView() {
     if (!map) { toast('지도를 불러오는 중이에요.'); return; }
@@ -881,7 +881,7 @@ function likeButton(memberIds, meId, placeId) {
   const mine = meId && memberIds.includes(meId);
   const n = memberIds.length;
   return html`<button data-action="like" data-id="${placeId}" title="찜" aria-pressed="${mine ? 'true' : 'false'}"
-    class="h-8 min-w-8 px-1.5 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-bold ${mine ? 'bg-rose-500/20 text-rose-300 border-rose-500/50' : 'bg-slate-800 border-white/10 ' + (n ? 'text-rose-300/80' : 'text-slate-500')}">
+    class="h-8 min-w-8 px-1.5 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-bold ${mine ? 'bg-danger-500/20 text-danger-300 border-danger-500/50' : 'bg-field border-line/10 ' + (n ? 'text-danger-300/80' : 'text-faint')}">
     <i class="fa-solid fa-heart text-[11px]"></i>${n ? html`<span>${n}</span>` : ''}</button>`;
 }
 
@@ -912,14 +912,14 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
   const mine = !readOnly && store.likedByMe(p.id);
   const names = readOnly ? [] : likeNames(store, likeIds);
   const meta = [
-    p.rating ? html`<span class="text-amber-300 font-bold">★${Number(p.rating).toFixed(1)}${p.rating_count ? html`<span class="text-slate-400 font-normal"> (${Number(p.rating_count).toLocaleString()})</span>` : ''}</span>` : null,
-    priceRange(p) ? html`<span class="font-mono text-emerald-400 font-bold">${priceRange(p)}</span>${priceInHome(p, store.budget) ? html`<span class="text-slate-400"> (${priceInHome(p, store.budget)})</span>` : ''}` : null,
+    p.rating ? html`<span class="text-warn-300 font-bold">★${Number(p.rating).toFixed(1)}${p.rating_count ? html`<span class="text-muted font-normal"> (${Number(p.rating_count).toLocaleString()})</span>` : ''}</span>` : null,
+    priceRange(p) ? html`<span class="font-mono text-ok-400 font-bold">${priceRange(p)}</span>${priceInHome(p, store.budget) ? html`<span class="text-muted"> (${priceInHome(p, store.budget)})</span>` : ''}` : null,
     p.zone ? html`<span>${p.zone}</span>` : null,
   ].filter(Boolean);
   const act = (attrs, iconCls, label, on = false, extra = '') => html`
     <span class="flex flex-col items-center gap-1 min-w-0">
-      <span class="w-11 h-11 rounded-full flex items-center justify-center border ${on ? 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50' : 'bg-slate-800 text-slate-200 border-white/10'}">${raw(iconCls)}</span>
-      <span class="text-[10px] ${on ? 'text-neon-cyan font-bold' : 'text-slate-400'} whitespace-nowrap">${label}${extra}</span>
+      <span class="w-11 h-11 rounded-full flex items-center justify-center border ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-body border-line/10'}">${raw(iconCls)}</span>
+      <span class="text-[10px] ${on ? 'text-brand font-bold' : 'text-muted'} whitespace-nowrap">${label}${extra}</span>
     </span>`;
   const hours = p.opening_hours?.weekday || [];
   const today = todayIndexMondayFirst(tz);
@@ -931,54 +931,54 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
   const site = safeUrl(p.website);
   return html`
     ${readOnly ? '' : geoReviewCard(p)}
-    ${STATUS_TEXT[p.business_status] ? html`<p class="p-2 mb-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-[11px] font-bold">⚠️ ${STATUS_TEXT[p.business_status]}</p>` : ''}
+    ${STATUS_TEXT[p.business_status] ? html`<p class="p-2 mb-2 rounded-xl bg-danger-500/15 border border-danger-500/40 text-danger-200 text-[11px] font-bold">⚠️ ${STATUS_TEXT[p.business_status]}</p>` : ''}
     <div class="flex items-center gap-1.5 flex-wrap">${placeBadges(p, cat, tz)}</div>
     <div class="flex items-start justify-between gap-2 mt-1.5">
-      <h3 class="text-lg font-black text-white leading-snug min-w-0 break-keep">${p.name}</h3>
-      ${walk.text ? html`<span class="flex-shrink-0 mt-1 text-[11px] font-bold text-emerald-400 whitespace-nowrap">${walk.text}</span>` : ''}
+      <h3 class="text-lg font-black text-strong leading-snug min-w-0 break-keep">${p.name}</h3>
+      ${walk.text ? html`<span class="flex-shrink-0 mt-1 text-[11px] font-bold text-ok-400 whitespace-nowrap">${walk.text}</span>` : ''}
     </div>
-    ${meta.length ? html`<p class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5">${meta.map((m, i) => html`${i ? html`<span class="text-slate-600">·</span>` : ''}${m}`)}</p>` : ''}
+    ${meta.length ? html`<p class="text-[11px] text-muted mt-0.5 flex flex-wrap items-center gap-x-1.5">${meta.map((m, i) => html`${i ? html`<span class="text-ghost">·</span>` : ''}${m}`)}</p>` : ''}
 
     <div class="grid ${readOnly ? 'grid-cols-1' : 'grid-cols-5'} gap-1 my-3">
       <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" class="flex justify-center">${act('', '<i class="fa-solid fa-diamond-turn-right"></i>', '길찾기', true)}</a>
       ${readOnly ? '' : html`
-        <button data-action="like" class="flex justify-center" aria-pressed="${mine ? 'true' : 'false'}">${act('', `<i class="fa-solid fa-heart ${mine ? 'text-rose-400' : ''}"></i>`, '찜', false, likeIds.length ? ` ${likeIds.length}` : '')}</button>
+        <button data-action="like" class="flex justify-center" aria-pressed="${mine ? 'true' : 'false'}">${act('', `<i class="fa-solid fa-heart ${mine ? 'text-danger-400' : ''}"></i>`, '찜', false, likeIds.length ? ` ${likeIds.length}` : '')}</button>
         <button data-action="to-schedule" class="flex justify-center">${act('', '<i class="fa-solid fa-calendar-plus"></i>', '일정에')}</button>
         <button data-action="toggle-visited" class="flex justify-center">${act('', '<i class="fa-solid fa-check"></i>', p.visited_at ? '다녀옴 ✓' : '다녀옴', !!p.visited_at)}</button>
         <button data-action="more" class="flex justify-center">${act('', '<i class="fa-solid fa-ellipsis"></i>', '더보기')}</button>`}
     </div>
     ${readOnly ? '' : html`
-      <button data-action="spend-here" class="btn-ghost w-full mb-2 py-2.5 !text-emerald-200 !border-emerald-400/40"><i class="fa-solid fa-receipt mr-1.5"></i>지금 경비 넣기</button>`}
-    ${names.length ? html`<p class="-mt-1 mb-2 text-[11px] text-rose-200 truncate"><i class="fa-solid fa-heart text-rose-400 mr-1"></i>${names.join(', ')}</p>` : ''}
+      <button data-action="spend-here" class="btn-ghost w-full mb-2 py-2.5 !text-ok-200 !border-ok-400/40"><i class="fa-solid fa-receipt mr-1.5"></i>지금 경비 넣기</button>`}
+    ${names.length ? html`<p class="-mt-1 mb-2 text-[11px] text-danger-200 truncate"><i class="fa-solid fa-heart text-danger-400 mr-1"></i>${names.join(', ')}</p>` : ''}
     ${stayPay ? html`
-      <button data-action="stay-pay" class="w-full mb-2 p-2.5 rounded-2xl bg-violet-500/10 border border-violet-400/30 text-left flex items-center gap-2">
-        <i class="fa-solid fa-receipt text-violet-300 text-xs"></i>
-        <span class="flex-1 min-w-0 text-[11px] text-violet-100 truncate">${stayPay.row ? html`숙박비 <b class="font-mono">${money(stayPay.row.amount, stayPay.row.currency)}</b> · 경비 사전 결제` : '숙박비 넣기 (경비 사전 결제)'}</span>
-        <i class="fa-solid fa-chevron-right text-[10px] text-violet-300/70"></i>
+      <button data-action="stay-pay" class="w-full mb-2 p-2.5 rounded-2xl bg-prepaid-500/10 border border-prepaid-400/30 text-left flex items-center gap-2">
+        <i class="fa-solid fa-receipt text-prepaid-300 text-xs"></i>
+        <span class="flex-1 min-w-0 text-[11px] text-prepaid-100 truncate">${stayPay.row ? html`숙박비 <b class="font-mono">${money(stayPay.row.amount, stayPay.row.currency)}</b> · 경비 사전 결제` : '숙박비 넣기 (경비 사전 결제)'}</span>
+        <i class="fa-solid fa-chevron-right text-[10px] text-prepaid-300/70"></i>
       </button>` : ''}
     ${guidesFor.length ? html`
-      <button data-action="guide-open" class="w-full mb-2 p-2.5 rounded-2xl bg-purple-500/10 border border-purple-400/30 text-left flex items-center gap-2">
-        <i class="fa-solid fa-book-open text-purple-300 text-xs"></i>
-        <span class="flex-1 min-w-0 text-[11px] text-purple-100 truncate">가이드에서 보기 · ${guidesFor.map((g) => g.title).join(', ')}</span>
-        <i class="fa-solid fa-chevron-right text-[10px] text-purple-300/70"></i>
+      <button data-action="guide-open" class="w-full mb-2 p-2.5 rounded-2xl bg-ai-500/10 border border-ai-400/30 text-left flex items-center gap-2">
+        <i class="fa-solid fa-book-open text-ai-300 text-xs"></i>
+        <span class="flex-1 min-w-0 text-[11px] text-ai-100 truncate">가이드에서 보기 · ${guidesFor.map((g) => g.title).join(', ')}</span>
+        <i class="fa-solid fa-chevron-right text-[10px] text-ai-300/70"></i>
       </button>` : ''}
 
     <div class="space-y-2 text-xs">
-      ${p.signature ? html`<div class="p-3 rounded-2xl glass-card"><span class="text-[10px] font-bold text-slate-400 block mb-0.5">대표 메뉴 & 볼거리</span><p class="font-bold text-white">${p.signature}</p></div>` : ''}
-      ${p.description ? html`<div class="p-3 rounded-2xl glass-card"><span class="text-[10px] font-bold text-slate-400 block mb-0.5">소개</span><p class="text-slate-300 leading-relaxed whitespace-pre-line">${p.description}</p></div>` : ''}
-      ${p.visit_tip ? html`<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30"><span class="text-[10px] font-bold text-amber-400 block mb-0.5">웨이팅 / 방문 팁</span><p class="text-amber-200 font-medium">${p.visit_tip}</p></div>` : ''}
+      ${p.signature ? html`<div class="p-3 rounded-2xl glass-card"><span class="text-[10px] font-bold text-muted block mb-0.5">대표 메뉴 & 볼거리</span><p class="font-bold text-strong">${p.signature}</p></div>` : ''}
+      ${p.description ? html`<div class="p-3 rounded-2xl glass-card"><span class="text-[10px] font-bold text-muted block mb-0.5">소개</span><p class="text-soft leading-relaxed whitespace-pre-line">${p.description}</p></div>` : ''}
+      ${p.visit_tip ? html`<div class="p-3 rounded-2xl bg-warn-500/10 border border-warn-500/30"><span class="text-[10px] font-bold text-warn-400 block mb-0.5">웨이팅 / 방문 팁</span><p class="text-warn-200 font-medium">${p.visit_tip}</p></div>` : ''}
       ${hours.length ? html`
         <details class="p-3 rounded-2xl glass-card group">
           <summary class="flex items-center justify-between cursor-pointer list-none">
-            <span class="min-w-0 truncate"><i class="fa-solid fa-clock text-slate-400 mr-1.5"></i><span class="text-slate-400">오늘</span> <b class="text-white">${String(hours[today] || '').replace(/^[^:：]+[:：]\s*/, '') || '-'}</b></span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 group-open:rotate-180 transition"></i>
+            <span class="min-w-0 truncate"><i class="fa-solid fa-clock text-muted mr-1.5"></i><span class="text-muted">오늘</span> <b class="text-strong">${String(hours[today] || '').replace(/^[^:：]+[:：]\s*/, '') || '-'}</b></span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-faint group-open:rotate-180 transition"></i>
           </summary>
-          <ul class="mt-2 space-y-0.5">${hours.map((h, i) => html`<li class="${i === today ? 'text-white font-bold' : 'text-slate-400'}">${h}</li>`)}</ul>
-          <p class="text-[10px] text-slate-500 mt-1">공휴일 · 연말연시 특별 휴무는 구글 지도에서 확인하세요.</p>
+          <ul class="mt-2 space-y-0.5">${hours.map((h, i) => html`<li class="${i === today ? 'text-strong font-bold' : 'text-muted'}">${h}</li>`)}</ul>
+          <p class="text-[10px] text-faint mt-1">공휴일 · 연말연시 특별 휴무는 구글 지도에서 확인하세요.</p>
         </details>` : ''}
       ${p.phone || site ? html`<div class="flex gap-4 text-[11px] px-1">
-        ${p.phone ? html`<a href="tel:${p.phone.replace(/[^\d+]/g, '')}" class="text-neon-cyan"><i class="fa-solid fa-phone mr-1"></i>${p.phone}</a>` : ''}
-        ${site ? html`<a href="${site}" target="_blank" rel="noopener" class="text-neon-cyan truncate"><i class="fa-solid fa-globe mr-1"></i>웹사이트</a>` : ''}
+        ${p.phone ? html`<a href="tel:${p.phone.replace(/[^\d+]/g, '')}" class="text-brand"><i class="fa-solid fa-phone mr-1"></i>${p.phone}</a>` : ''}
+        ${site ? html`<a href="${site}" target="_blank" rel="noopener" class="text-brand truncate"><i class="fa-solid fa-globe mr-1"></i>웹사이트</a>` : ''}
       </div>` : ''}
     </div>`;
 }
@@ -1081,7 +1081,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
   const pos = { lat: p.lat ?? null, lng: p.lng ?? null };
 
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-3">${id ? '장소 수정' : '새 장소 추가'}</h3>
+    <h3 class="text-base font-black text-strong mb-3">${id ? '장소 수정' : '새 장소 추가'}</h3>
 
     <div class="glass-card p-3 rounded-2xl space-y-2 mb-3">
       <label class="label">구글 맵 링크로 가져오기</label>
@@ -1094,19 +1094,19 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <button data-action="search" class="btn-ghost flex-shrink-0">검색</button>
       </div>
       <div id="search-results" class="space-y-1"></div>
-      <div class="relative h-44 rounded-xl overflow-hidden border border-white/10">
+      <div class="relative h-44 rounded-xl overflow-hidden border border-line/10">
         <div id="picker-map" class="w-full h-full"></div>
-        <div id="picker-hint" class="absolute inset-x-0 bottom-0 z-[500] text-center text-[10px] bg-night-950/80 py-1 text-slate-300">지도를 눌러 위치를 지정하세요</div>
+        <div id="picker-hint" class="absolute inset-x-0 bottom-0 z-[500] text-center text-[10px] bg-page/80 py-1 text-soft">지도를 눌러 위치를 지정하세요</div>
       </div>
       <div class="flex items-center justify-between gap-2 text-[10px]">
-        <span id="coord-text" class="font-mono text-slate-400 min-w-0 break-keep"></span>
+        <span id="coord-text" class="font-mono text-muted min-w-0 break-keep"></span>
         <div class="flex gap-1.5 flex-shrink-0">
           <button data-action="here" class="btn-ghost !py-1 whitespace-nowrap"><i class="fa-solid fa-location-crosshairs mr-1"></i>현재 위치</button>
-          <button data-action="clear-pos" class="btn-ghost !py-1 text-slate-400 whitespace-nowrap">위치 지우기</button>
+          <button data-action="clear-pos" class="btn-ghost !py-1 text-muted whitespace-nowrap">위치 지우기</button>
         </div>
       </div>
-      <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
-        <span id="google-status" class="text-[10px] text-slate-400 min-w-0">구글 지도 정보: 링크를 넣으면 자동으로 가져와요</span>
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-line/5">
+        <span id="google-status" class="text-[10px] text-muted min-w-0">구글 지도 정보: 링크를 넣으면 자동으로 가져와요</span>
         <button data-action="google" class="btn-ghost !py-1 flex-shrink-0"><i class="fa-brands fa-google mr-1"></i>가져오기</button>
       </div>
     </div>
@@ -1115,11 +1115,11 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       <div>
         <div class="flex items-center justify-between mb-1">
           <label class="label !mb-0">이름 *</label>
-          <button type="button" data-action="ai-fill" class="text-[10px] px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-400/40 font-bold">
+          <button type="button" data-action="ai-fill" class="text-[10px] px-2 py-0.5 rounded-lg bg-ai-500/20 text-ai-200 border border-ai-400/40 font-bold">
             <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI로 정보 채우기</button>
         </div>
         <input name="name" class="input" required maxlength="100" value="${p.name || ''}">
-        <div id="ai-result" class="hidden mt-2 p-2.5 rounded-xl bg-purple-500/10 border border-purple-400/30 text-[10px] text-purple-100 space-y-1.5"></div>
+        <div id="ai-result" class="hidden mt-2 p-2.5 rounded-xl bg-ai-500/10 border border-ai-400/30 text-[10px] text-ai-100 space-y-1.5"></div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="label">카테고리</label>
@@ -1130,7 +1130,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <div><label class="label">지역</label><input name="zone" class="input" maxlength="50" value="${p.zone || ''}" placeholder="예: 난바"></div>
       </div>
       <div><label class="label">대표 메뉴 / 볼거리</label><input name="signature" class="input" maxlength="200" value="${p.signature || ''}"></div>
-      <details class="rounded-xl border border-white/10 p-2" ${['description', 'visit_tip', 'warn_badge', 'price_min', 'price_max', 'source', 'youtube_url']
+      <details class="rounded-xl border border-line/10 p-2" ${['description', 'visit_tip', 'warn_badge', 'price_min', 'price_max', 'source', 'youtube_url']
         .some((k) => p[k] != null && p[k] !== '') ? 'open' : ''}>
         <summary class="label !mb-0 cursor-pointer">더 적기 · 상세 안내, 팁, 가격, 출처</summary>
         <div class="space-y-2.5 pt-2">
@@ -1150,8 +1150,8 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       </div>
         </div>
       </details>
-      <label class="flex items-center gap-2 text-xs text-slate-300 py-1">
-        <input type="checkbox" name="is_anchor" ${p.is_anchor ? 'checked' : ''} class="accent-cyan-400"> 거리 계산 기준점으로 사용 (숙소, 역 등)
+      <label class="flex items-center gap-2 text-xs text-soft py-1">
+        <input type="checkbox" name="is_anchor" ${p.is_anchor ? 'checked' : ''} class="accent-brand-check"> 거리 계산 기준점으로 사용 (숙소, 역 등)
       </label>
       <button class="btn-primary" type="submit">${id ? '수정 저장' : '장소 추가'}</button>
     </form>
@@ -1182,15 +1182,15 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       const box = $('#ai-result', el);
       setHTML(box, html`
         <p><i class="fa-solid fa-wand-magic-sparkles mr-1"></i><b>AI 초안</b>${count ? ` · ${count}개 항목 채움` : ''} · 가격·휴무는 틀릴 수 있으니 확인하세요.
-          ${!r.grounded ? html`<span class="text-amber-300">검색 없이 만든 결과라 대표 메뉴·소개만 채웠어요.</span>`
-            : !r.sources?.length ? html`<span class="text-slate-300">검색은 했지만 근거 링크를 받지 못했어요.</span>` : ''}</p>
+          ${!r.grounded ? html`<span class="text-warn-300">검색 없이 만든 결과라 대표 메뉴·소개만 채웠어요.</span>`
+            : !r.sources?.length ? html`<span class="text-soft">검색은 했지만 근거 링크를 받지 못했어요.</span>` : ''}</p>
         ${!r.grounded && hasEstimate(r.fields) ? html`
-          <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-100 space-y-1">
+          <div class="p-2 rounded-lg bg-warn-500/10 border border-warn-500/30 text-warn-100 space-y-1">
             <p><b>AI 추정 (검색 근거 없음)</b></p>
             ${r.fields.price_min || r.fields.price_max ? html`<p>1인 ${r.fields.price_min ?? '?'} ~ ${r.fields.price_max ?? '?'} ${r.fields.price_currency || ''}</p>` : ''}
             ${r.fields.warn_badge ? html`<p>주의: ${r.fields.warn_badge}</p>` : ''}
             ${r.fields.visit_tip ? html`<p>팁: ${r.fields.visit_tip}</p>` : ''}
-            <button type="button" data-action="ai-apply-estimate" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-bold">그래도 빈 칸에 넣기</button>
+            <button type="button" data-action="ai-apply-estimate" class="px-2 py-0.5 rounded bg-warn-500/20 border border-warn-400/40 font-bold">그래도 빈 칸에 넣기</button>
           </div>` : ''}
         ${aiEvidence(r)}`);
       box._estimate = r.grounded ? null : r.fields;
@@ -1206,8 +1206,8 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       if (!e.attempts?.length) return;
       const box = $('#ai-result', el);
       setHTML(box, html`
-        <p class="text-rose-200"><b>AI 호출 실패 상세</b> (이 내용을 알려주시면 원인을 바로 알 수 있어요)</p>
-        ${e.attempts.map((a) => html`<p class="font-mono break-all text-slate-300">${a.model} · ${a.grounded ? '검색' : '검색 없음'} · ${a.status}${a.quota ? ` · ${a.quota}` : ''}</p>`)}`);
+        <p class="text-danger-200"><b>AI 호출 실패 상세</b> (이 내용을 알려주시면 원인을 바로 알 수 있어요)</p>
+        ${e.attempts.map((a) => html`<p class="font-mono break-all text-soft">${a.model} · ${a.grounded ? '검색' : '검색 없음'} · ${a.status}${a.quota ? ` · ${a.quota}` : ''}</p>`)}`);
       box.classList.remove('hidden');
     }
 
@@ -1223,7 +1223,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       input.value = String(value);
       input.closest('details')?.setAttribute('open', '');   // 자동으로 채운 칸은 보이게
       autoFilled[name] = { value: input.value.trim(), source };
-      const ring = source === 'google' ? 'ring-emerald-400/60' : 'ring-purple-400/60';
+      const ring = source === 'google' ? 'ring-ok-400/60' : 'ring-ai-400/60';
       input.classList.add('ring-1', ring);
       setTimeout(() => input.classList.remove('ring-1', ring), 1500);
       return true;
@@ -1234,7 +1234,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
     let googleChanged = false;         // 이번 편집에서 새로 가져왔을 때만 구글 칸을 저장
     function renderGoogleStatus(text, tone = 'muted') {
       const elS = $('#google-status', el);
-      elS.className = `text-[10px] min-w-0 ${tone === 'ok' ? 'text-emerald-300' : tone === 'warn' ? 'text-amber-300' : tone === 'error' ? 'text-rose-300' : 'text-slate-400'}`;
+      elS.className = `text-[10px] min-w-0 ${tone === 'ok' ? 'text-ok-300' : tone === 'warn' ? 'text-warn-300' : tone === 'error' ? 'text-danger-300' : 'text-muted'}`;
       elS.textContent = text;
     }
     if (google) {
@@ -1333,16 +1333,16 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
       if (Date.now() - lastSearch < 1100) return;   // Nominatim 초당 1회 제한
       lastSearch = Date.now();
       const box = $('#search-results', el);
-      setHTML(box, html`<p class="text-[10px] text-slate-400">검색 중...</p>`);
+      setHTML(box, html`<p class="text-[10px] text-muted">검색 중...</p>`);
       try {
         const rows = await geocode(q, { near: pos.lat != null ? pos : near });
         setHTML(box, rows.length ? html`${rows.map((r, i) => html`
-          <button type="button" data-action="pick" data-i="${i}" class="w-full text-left text-[11px] px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 truncate">
-            <i class="fa-solid fa-location-dot text-neon-cyan mr-1"></i>${r.label}</button>`)}`
-          : html`<p class="text-[10px] text-slate-400">검색 결과가 없습니다. 지도를 눌러 직접 지정해 주세요.</p>`);
+          <button type="button" data-action="pick" data-i="${i}" class="w-full text-left text-[11px] px-2 py-1.5 rounded-lg bg-field/80 hover:bg-raised text-body truncate">
+            <i class="fa-solid fa-location-dot text-brand mr-1"></i>${r.label}</button>`)}`
+          : html`<p class="text-[10px] text-muted">검색 결과가 없습니다. 지도를 눌러 직접 지정해 주세요.</p>`);
         box._rows = rows;
       } catch (e) {
-        setHTML(box, html`<p class="text-[10px] text-rose-300">${e.message}</p>`);
+        setHTML(box, html`<p class="text-[10px] text-danger-300">${e.message}</p>`);
       }
     }
 
@@ -1371,9 +1371,9 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
     function renderAiMismatch(r, message, force) {
       const box = $('#ai-result', el);
       setHTML(box, html`
-        <p class="text-amber-200"><i class="fa-solid fa-triangle-exclamation mr-1"></i><b>넣지 않았어요</b> · ${message}</p>
-        ${r.fields?.description ? html`<p class="text-slate-300">AI 답: ${r.fields.description}</p>` : ''}
-        <button type="button" data-action="ai-force" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-bold text-amber-100">그래도 빈 칸에 넣기</button>
+        <p class="text-warn-200"><i class="fa-solid fa-triangle-exclamation mr-1"></i><b>넣지 않았어요</b> · ${message}</p>
+        ${r.fields?.description ? html`<p class="text-soft">AI 답: ${r.fields.description}</p>` : ''}
+        <button type="button" data-action="ai-force" class="px-2 py-0.5 rounded bg-warn-500/20 border border-warn-400/40 font-bold text-warn-100">그래도 빈 칸에 넣기</button>
         ${aiEvidence(r)}`);
       box._force = () => { box._force = null; force(); };
       box.classList.remove('hidden');
@@ -1556,18 +1556,18 @@ function geoReviewCard(p) {
   if (!g) return '';
   if (g.type === 'review') {
     return html`
-      <div class="p-3 mb-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[11px]">
-        <p class="text-amber-200 font-bold"><i class="fa-solid fa-location-dot mr-1"></i>위치 확인 필요</p>
-        <p class="text-amber-100/80 mt-0.5">구글이 찾은 "${g.name || '?'}" 위치가 지금 핀과 ${distanceText(g.distance)} 떨어져 있어요.</p>
-        <button data-action="geo-open" class="mt-2 w-full py-2 rounded-xl bg-amber-500/20 text-amber-100 font-bold border border-amber-500/40">지도에서 비교하기</button>
+      <div class="p-3 mb-3 rounded-2xl bg-warn-500/10 border border-warn-500/30 text-[11px]">
+        <p class="text-warn-200 font-bold"><i class="fa-solid fa-location-dot mr-1"></i>위치 확인 필요</p>
+        <p class="text-warn-100/80 mt-0.5">구글이 찾은 "${g.name || '?'}" 위치가 지금 핀과 ${distanceText(g.distance)} 떨어져 있어요.</p>
+        <button data-action="geo-open" class="mt-2 w-full py-2 rounded-xl bg-warn-500/20 text-warn-100 font-bold border border-warn-500/40">지도에서 비교하기</button>
       </div>`;
   }
   return html`
-    <div class="flex items-center justify-between gap-2 px-3 py-2 mb-3 rounded-xl bg-slate-800/70 border border-white/10 text-[10px] text-slate-400">
+    <div class="flex items-center justify-between gap-2 px-3 py-2 mb-3 rounded-xl bg-field/70 border border-line/10 text-[10px] text-muted">
       <span><i class="fa-brands fa-google mr-1"></i>구글 좌표로 바뀜 (${distanceText(g.distance)})</span>
       <span class="flex gap-2 flex-shrink-0">
-        <button data-action="geo-open" class="text-neon-cyan font-bold">비교 · 되돌리기</button>
-        <button data-action="geo-keep" class="text-slate-300">확인</button>
+        <button data-action="geo-open" class="text-brand font-bold">비교 · 되돌리기</button>
+        <button data-action="geo-keep" class="text-soft">확인</button>
       </span>
     </div>`;
 }
@@ -1582,19 +1582,19 @@ export async function openGeoReview(store, type = 'review', { startId = null, on
   const isReview = type === 'review';
   openSheet(html`
     <div class="flex items-center justify-between mb-2">
-      <h3 class="text-sm font-black text-white">${isReview ? '위치 확인' : '자동으로 바뀐 위치'}</h3>
-      <span id="gr-count" class="text-[11px] text-slate-400 font-mono"></span>
+      <h3 class="text-sm font-black text-strong">${isReview ? '위치 확인' : '자동으로 바뀐 위치'}</h3>
+      <span id="gr-count" class="text-[11px] text-muted font-mono"></span>
     </div>
-    <div id="gr-map" class="w-full h-56 rounded-2xl overflow-hidden border border-white/10"></div>
-    <div class="flex items-center gap-3 text-[10px] text-slate-400 mt-1.5 px-1">
-      <span><span class="inline-block w-2 h-2 rounded-full bg-rose-400 mr-1"></span>${isReview ? '지금 저장된 핀' : '바뀌기 전'}</span>
-      <span><span class="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1"></span>${isReview ? '구글 위치' : '지금 (구글)'}</span>
+    <div id="gr-map" class="w-full h-56 rounded-2xl overflow-hidden border border-line/10"></div>
+    <div class="flex items-center gap-3 text-[10px] text-muted mt-1.5 px-1">
+      <span><span class="inline-block w-2 h-2 rounded-full bg-danger-400 mr-1"></span>${isReview ? '지금 저장된 핀' : '바뀌기 전'}</span>
+      <span><span class="inline-block w-2 h-2 rounded-full bg-info-400 mr-1"></span>${isReview ? '구글 위치' : '지금 (구글)'}</span>
     </div>
     <div id="gr-info" class="mt-2"></div>
     <div id="gr-actions" class="mt-2 space-y-2"></div>
     <div class="flex justify-between mt-2">
-      <button data-action="prev" class="text-[11px] text-slate-400 px-2 py-1"><i class="fa-solid fa-chevron-left mr-1"></i>이전</button>
-      <button data-action="next" class="text-[11px] text-slate-400 px-2 py-1">건너뛰기<i class="fa-solid fa-chevron-right ml-1"></i></button>
+      <button data-action="prev" class="text-[11px] text-muted px-2 py-1"><i class="fa-solid fa-chevron-left mr-1"></i>이전</button>
+      <button data-action="next" class="text-[11px] text-muted px-2 py-1">건너뛰기<i class="fa-solid fa-chevron-right ml-1"></i></button>
     </div>
   `, (el) => {
     const gm = createMap($('#gr-map', el), { zoom: 14 });
@@ -1608,7 +1608,7 @@ export async function openGeoReview(store, type = 'review', { startId = null, on
       $('#gr-count', el).textContent = `${idx + 1} / ${queue.length}`;
       layer.clearLayers();
       if (!p || !g || decided.has(p.id)) {
-        setHTML($('#gr-info', el), html`<p class="text-xs text-emerald-300 font-bold text-center py-3">${p ? `"${p.name}" 은(는) 처리했어요.` : '삭제된 장소예요.'}</p>`);
+        setHTML($('#gr-info', el), html`<p class="text-xs text-ok-300 font-bold text-center py-3">${p ? `"${p.name}" 은(는) 처리했어요.` : '삭제된 장소예요.'}</p>`);
         setHTML($('#gr-actions', el), '');
         return;
       }
@@ -1621,9 +1621,9 @@ export async function openGeoReview(store, type = 'review', { startId = null, on
 
       setHTML($('#gr-info', el), html`
         <div class="p-3 rounded-2xl glass-card text-[11px] space-y-0.5">
-          <p class="text-white font-bold truncate">${p.name}</p>
-          ${isReview ? html`<p class="text-slate-400 truncate">구글: <span class="text-sky-300">${g.name || '?'}</span></p>` : ''}
-          <p class="text-slate-400">두 위치 차이 <b class="text-amber-200">${distanceText(g.distance)}</b>${p.zone ? html` · ${p.zone}` : ''}</p>
+          <p class="text-strong font-bold truncate">${p.name}</p>
+          ${isReview ? html`<p class="text-muted truncate">구글: <span class="text-info-300">${g.name || '?'}</span></p>` : ''}
+          <p class="text-muted">두 위치 차이 <b class="text-warn-200">${distanceText(g.distance)}</b>${p.zone ? html` · ${p.zone}` : ''}</p>
         </div>`);
       setHTML($('#gr-actions', el), isReview ? html`
         <button data-action="use-google" class="btn-primary w-full">구글 위치로 바꾸기</button>
@@ -1633,7 +1633,7 @@ export async function openGeoReview(store, type = 'review', { startId = null, on
         </div>` : html`
         <div class="grid grid-cols-2 gap-2">
           <button data-action="keep" class="btn-ghost py-2.5">이대로 두기</button>
-          <button data-action="revert" class="btn-ghost py-2.5 text-amber-200"><i class="fa-solid fa-rotate-left mr-1"></i>되돌리기</button>
+          <button data-action="revert" class="btn-ghost py-2.5 text-warn-200"><i class="fa-solid fa-rotate-left mr-1"></i>되돌리기</button>
         </div>`);
     }
 

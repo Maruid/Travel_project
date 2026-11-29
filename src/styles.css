@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./theme.css";   /* 색은 theme.css 한 곳에서 */
 /* Font Awesome: solid 아이콘만 (regular·brands 글꼴은 받지 않음) */
 @import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 @import "@fortawesome/fontawesome-free/css/solid.min.css";
@@ -26,19 +27,6 @@
 
 /* 기존 index.html 의 tailwind.config 를 v4 @theme 로 이전 */
 @theme {
-  --color-night-950: #060911;
-  --color-night-900: #0a0f1d;
-  --color-night-850: #0f172a;
-  --color-night-800: #15203b;
-  --color-night-700: #1e293b;
-
-  --color-neon-cyan: #00f2fe;
-  --color-neon-blue: #4facfe;
-  --color-neon-rose: #f43f5e;
-  --color-neon-amber: #f59e0b;
-  --color-neon-emerald: #10b981;
-  --color-neon-purple: #c084fc;
-
   --font-sans: "Noto Sans KR", sans-serif;
   --font-display: "Noto Sans KR", sans-serif;
   --font-mono: "Outfit", monospace;
@@ -52,68 +40,68 @@
 /* 카드에는 배경 흐림(backdrop-filter)을 쓰지 않음: 카드 수십 장을 스크롤할 때 휴대폰 그래픽 부담이 큼.
    대신 불투명도를 높여 비슷한 느낌 유지. (헤더·하단 탭바처럼 한두 개뿐인 곳은 glass-nav 에서 흐림 유지) */
 @utility glass-card {
-  background: rgba(21, 32, 59, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--color-card) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 @utility glass-nav {
-  background: rgba(10, 15, 29, 0.88);
+  background: color-mix(in srgb, var(--color-bar) 88%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
 }
-@utility neon-border-cyan {
-  border: 1px solid rgba(0, 242, 254, 0.4);
-  box-shadow: 0 0 14px rgba(0, 242, 254, 0.2);
+@utility brand-glow {
+  border: 1px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-brand) 20%, transparent);
 }
 
 @layer components {
   /* 폼 공통 */
   .input {
-    @apply w-full bg-slate-800 border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-neon-cyan/60;
+    @apply w-full bg-field border border-line/10 rounded-xl px-3 py-2 text-strong text-xs outline-none focus:border-brand/60;
   }
-  .label { @apply text-[10px] text-slate-400 block mb-1; }
+  .label { @apply text-[10px] text-muted block mb-1; }
   .btn-primary {
-    @apply w-full py-3 rounded-xl bg-neon-cyan text-night-950 font-black text-xs shadow-lg active:scale-[0.99] transition disabled:opacity-50;
+    @apply w-full py-3 rounded-xl bg-brand text-on-brand font-black text-xs shadow-lg active:scale-[0.99] transition disabled:opacity-50;
   }
   .btn-ghost {
-    @apply px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-[11px] font-bold border border-white/10 hover:bg-slate-700 transition;
+    @apply px-2.5 py-1.5 rounded-xl bg-field text-body text-[11px] font-bold border border-line/10 hover:bg-raised transition;
   }
   .chip {
-    @apply flex-shrink-0 text-xs px-2.5 py-1 rounded-full font-medium glass-card text-slate-300;
+    @apply flex-shrink-0 text-xs px-2.5 py-1 rounded-full font-medium glass-card text-soft;
   }
   .chip-active {
-    @apply flex-shrink-0 text-xs px-3 py-1 rounded-full font-bold bg-neon-cyan text-night-950 shadow-md;
+    @apply flex-shrink-0 text-xs px-3 py-1 rounded-full font-bold bg-brand text-on-brand shadow-md;
   }
   /* 설정 탭: 묶음 카드 안의 한 줄 행 (아이콘 · 제목 · 설명 · 오른쪽 값) */
-  .set-group { @apply glass-card rounded-2xl overflow-hidden divide-y divide-white/5; }
+  .set-group { @apply glass-card rounded-2xl overflow-hidden divide-y divide-line/5; }
   .set-row {
     @apply w-full flex items-center gap-3 px-3.5 py-3 text-left transition;
   }
-  button.set-row, [role="button"].set-row { @apply cursor-pointer active:bg-white/5; }
+  button.set-row, [role="button"].set-row { @apply cursor-pointer active:bg-tint/5; }
   .set-ico { @apply w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm; }
-  .set-title { @apply block text-xs font-bold text-white; }
-  .set-sub { @apply block text-[10px] text-slate-400 leading-snug mt-0.5; }
+  .set-title { @apply block text-xs font-bold text-strong; }
+  .set-sub { @apply block text-[10px] text-muted leading-snug mt-0.5; }
 }
 
 /* 지도 */
-.leaflet-container { background: #090d16 !important; font-family: 'Noto Sans KR', sans-serif; }
-.leaflet-control-attribution { background: rgba(6, 9, 17, 0.7) !important; color: #94a3b8 !important; font-size: 9px !important; }
-.leaflet-control-attribution a { color: #cbd5e1 !important; }
+.leaflet-container { background: var(--color-map-bg) !important; font-family: 'Noto Sans KR', sans-serif; }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--color-map-chip) 70%, transparent) !important; color: var(--color-map-chip-sub) !important; font-size: 9px !important; }
+.leaflet-control-attribution a { color: var(--color-map-chip-text) !important; }
 /* 접힌 출처: ⓘ 동그라미만 보임 */
 .leaflet-control-attribution.attr-fold:not(.open) {
   width: 20px; height: 20px; padding: 0 !important; overflow: hidden; border-radius: 9999px;
   font-size: 0 !important; display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.leaflet-control-attribution.attr-fold:not(.open)::before { content: "i"; font-size: 11px; font-weight: 800; color: #cbd5e1; font-style: italic; }
+.leaflet-control-attribution.attr-fold:not(.open)::before { content: "i"; font-size: 11px; font-weight: 800; color: var(--color-map-chip-text); font-style: italic; }
 .leaflet-control-attribution.attr-fold.open { max-width: 240px; border-radius: 8px; padding: 2px 6px !important; }
 
 /* 선택된 핀 위 이름 라벨 */
 .leaflet-tooltip.pin-label {
-  background: rgba(6, 9, 17, 0.92); color: #fff; border: 1px solid rgba(0, 242, 254, 0.5);
+  background: color-mix(in srgb, var(--color-map-chip) 92%, transparent); color: var(--color-strong); border: 1px solid color-mix(in srgb, var(--color-brand) 50%, transparent);
   border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,.5);
 }
-.leaflet-tooltip.pin-label::before { border-top-color: rgba(0, 242, 254, 0.5); }
+.leaflet-tooltip.pin-label::before { border-top-color: color-mix(in srgb, var(--color-brand) 50%, transparent); }
 
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: 0.35; }
@@ -124,39 +112,39 @@
 @media (prefers-reduced-motion: reduce) { .pulse-marker { animation: none; opacity: 0; } }
 
 /* 마크다운 가이드 카드 */
-.md { font-size: 12px; line-height: 1.7; color: #cbd5e1; }
+.md { font-size: 12px; line-height: 1.7; color: var(--color-md-text); }
 .md p { margin: 0.4em 0; }
-.md strong { color: #fff; }
+.md strong { color: var(--color-strong); }
 .md ul, .md ol { padding-left: 1.2em; margin: 0.4em 0; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }
 .md li { margin: 0.2em 0; }
 .md li.md-li-label { margin: 0.5em 0; }
 .md .md-place { display: inline-flex; align-items: baseline; gap: 0.35em; color: inherit; font: inherit; text-align: left;
-  text-decoration: underline; text-decoration-color: rgba(103,232,249,0.45); text-underline-offset: 3px; }
-.md .md-place i { color: #67e8f9; font-size: 0.8em; }
+  text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-md-place) 45%, transparent); text-underline-offset: 3px; }
+.md .md-place i { color: var(--color-md-place); font-size: 0.8em; }
 .md .md-place.md-focus { animation: md-focus 1.6s ease-out; border-radius: 6px; }
-@keyframes md-focus { 0%, 40% { background: rgba(103,232,249,0.25); } 100% { background: transparent; } }
-.md .md-label { display: block; font-size: 10px; font-weight: 700; line-height: 1.5; color: #7dd3fc; letter-spacing: 0.02em; }
-.md hr { border-color: rgba(255,255,255,0.1); margin: 0.8em 0; }
-.md a { color: #00f2fe; text-decoration: underline; }
-.md h1, .md h2, .md h3 { color: #fff; font-weight: 800; margin: 0.6em 0 0.3em; }
+@keyframes md-focus { 0%, 40% { background: color-mix(in srgb, var(--color-md-place) 25%, transparent); } 100% { background: transparent; } }
+.md .md-label { display: block; font-size: 10px; font-weight: 700; line-height: 1.5; color: var(--color-md-label); letter-spacing: 0.02em; }
+.md hr { border-color: color-mix(in srgb, var(--color-line) 10%, transparent); margin: 0.8em 0; }
+.md a { color: var(--color-brand); text-decoration: underline; }
+.md h1, .md h2, .md h3 { color: var(--color-strong); font-weight: 800; margin: 0.6em 0 0.3em; }
 .md .md-table { overflow-x: auto; margin: 0.5em 0; scrollbar-width: none; }
 .md .md-table::-webkit-scrollbar { display: none; }
 .md table { width: 100%; border-collapse: collapse; font-size: 11px; }
-.md th, .md td { padding: 4px 3px; text-align: center; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.md th, .md td { padding: 4px 3px; text-align: center; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent); }
 .md th { font-size: 10px; }
-.md th { color: #94a3b8; font-weight: 700; }
-.md td { color: #fff; font-weight: 700; }
-.md em { color: #94a3b8; font-size: 11px; }
+.md th { color: var(--color-md-sub); font-weight: 700; }
+.md td { color: var(--color-strong); font-weight: 700; }
+.md em { color: var(--color-md-sub); font-size: 11px; }
 .md .copy-card {
   position: relative; margin: 0.6em 0; padding: 0.75em 0.9em; border-radius: 14px;
-  background: rgba(6, 9, 17, 0.7); border: 1px solid rgba(255,255,255,0.08);
-  font-size: 15px; font-weight: 800; color: #fff; line-height: 1.5; white-space: pre-wrap;
+  background: color-mix(in srgb, var(--color-md-card) 70%, transparent); border: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
+  font-size: 15px; font-weight: 800; color: var(--color-strong); line-height: 1.5; white-space: pre-wrap;
 }
 .md .copy-card button {
   position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 2px 8px; border-radius: 6px;
-  background: #1e293b; color: #00f2fe; border: 1px solid rgba(0,242,254,0.3); font-weight: 700;
+  background: var(--color-md-button); color: var(--color-brand); border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent); font-weight: 700;
 }
 .md .copy-card pre { padding-right: 3.5em; white-space: pre-wrap; font-family: inherit; }
 
@@ -182,4 +170,4 @@ html, body { overflow-x: clip; }
   --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
-select option { background-color: #1e293b; color: #f1f5f9; }
+select option { background-color: var(--color-option-bg); color: var(--color-option-text); }

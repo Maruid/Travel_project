@@ -16,8 +16,8 @@ export async function render(app) {
 
   setHTML(app, html`
     <header class="px-4 py-3 glass-nav sticky top-0 z-40 flex items-center gap-2" style="padding-top:calc(0.75rem + var(--sat))">
-      <button data-action="back" class="w-8 h-8 rounded-lg text-slate-300"><i class="fa-solid fa-chevron-left"></i></button>
-      <h1 class="text-sm font-black text-white">새 여행 만들기</h1>
+      <button data-action="back" class="w-8 h-8 rounded-lg text-soft"><i class="fa-solid fa-chevron-left"></i></button>
+      <h1 class="text-sm font-black text-strong">새 여행 만들기</h1>
     </header>
     <form id="create-form" class="p-4 space-y-3">
       <div class="glass-card p-4 rounded-2xl space-y-3">
@@ -41,7 +41,7 @@ export async function render(app) {
           <div><label class="label">현지 통화</label>
             <select name="local" class="input">${currencyOptions('JPY').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select></div>
         </div>
-        <p class="text-[10px] text-slate-500 -mt-1">환율은 만들 때 자동으로 채워져요. 경비 → 예산 관리에서 바꿀 수 있어요.</p>
+        <p class="text-[10px] text-faint -mt-1">환율은 만들 때 자동으로 채워져요. 경비 → 예산 관리에서 바꿀 수 있어요.</p>
         <div><label class="label">내 이름 (이 여행에서 표시) *</label>
           <input name="owner" class="input" required maxlength="20" placeholder="예: 준"></div>
       </div>

@@ -68,7 +68,8 @@ src/
   router.js                해시 라우터: / · /create · /join/:token · /trip/:id/:tab? · /admin · /view/:token
   config.js                공개 설정 (VITE_SUPABASE_URL/KEY, MAP_STYLE, APP_URL)
   fonts/                   내장 글꼴: noto-sans-kr.woff2(가변, 한글 11,172자 등 1.1MB), outfit.woff2 (Google Fonts 안 씀)
-  styles.css               Tailwind v4 @theme(색: night-950/900, neon-cyan …) + @utility(glass-card, btn-*, input …)
+  theme.css                앱 UI 색(역할 이름) 한 곳 관리 — §3-9
+  styles.css               Tailwind v4 @theme(글꼴) + @utility(glass-card, btn-*, input …). theme.css 를 불러옴
   components/
     ui.js                  openSheet/closeSheet(바텀시트), toast, copyText, confirmAction, emptyCard, spinner
     map.js                 createMap, pinIcon(점·흐림·번호·사각형), pinSize · routePinSize(줌 단계), arrowIcon, draggablePin, L (MapLibre 포함 → 무거움)
@@ -148,6 +149,13 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
 6. 바텀시트는 `openSheet(content, onMount)`로 엽니다. `onMount`가 cleanup 함수를 반환하면 닫힐 때 호출됩니다. 다른 시트를 열면 이전 시트의 cleanup이 먼저 실행됩니다.
 7. 서버 에러는 `raise exception 'CODE'`로 던지고, `supabase.js`의 `ERROR_TEXT`에 사용자 문구를 추가합니다.
 8. Tailwind v4: 사용자 정의 클래스는 `@utility`로 만듭니다(`@apply` 안에 사용자 클래스 쓰면 오류).
+9. **앱 UI 색은 `src/theme.css`에서만 정하고, 화면에서는 역할 이름만 씁니다** (2026-11-30). `slate-400`·`white` 같은 팔레트 이름과 직접 색값은 쓰지 않습니다(`tests/theme-colors.test.js`가 팔레트 클래스, 정의 안 된 색 이름, `styles.css`의 직접 색값을 검사. JS 안에 직접 적은 hex 는 검사하지 않으니 주의).
+   - 바탕 `page` `bar` `card` `field` `raised` · 글자 `strong` `title` `body` `soft` `muted` `faint` `ghost` · 선 `line` `edge` · 덧칠 `tint` · 강조 `brand` `on-brand`
+   - 상태 `warn` `danger` `ok` · 용도 `info`(교통·지갑) `ai` `prepaid` `task` `own` (뒤에 단계 번호: `text-warn-200`)
+   - 흰색은 구분: `strong`은 테마에 따라 바뀔 수 있는 제목색, `on-color`는 진한 채움·사진 위에서 계속 흰색. 검정은 `scrim`(가리는 막), `media`(사진 보기 바탕)
+   - 새 색이 필요하면 `theme.css`에 역할 이름으로 추가합니다.
+   - 따로 관리: 멤버·카테고리·가이드 카드처럼 데이터를 구분하는 색, 아이콘 구분색(고르기 창·사용 방법), 지도 위 핀·동선, 내보내기 이미지(`report-canvas.js`), 그림자 검정, `index.html` theme-color·앱 아이콘·manifest.
+   - 테마 선택 기능은 아직 없습니다. 추가할 때는 `:root[data-theme="…"]`에서 같은 변수 값을 덮어쓰고, `data-surface="dark"` 영역(사진 크게 보기)은 어두운 값을 다시 지정하며, 화면별 글자 대비를 확인합니다.
 
 ---
 

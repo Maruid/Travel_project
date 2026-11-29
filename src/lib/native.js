@@ -97,16 +97,16 @@ export function openInAppHtml(path, { compact = false } = {}) {
   const href = appIntentUrl(path, location.href);
   if (!href) return '';
   if (compact) {
-    return html`<a href="${href}" class="flex-shrink-0 text-[10px] px-2 py-1 rounded-full bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/40 whitespace-nowrap"><i class="fa-solid fa-mobile-screen-button mr-1"></i>앱에서 열기</a>`;
+    return html`<a href="${href}" class="flex-shrink-0 text-[10px] px-2 py-1 rounded-full bg-brand/15 text-brand border border-brand/40 whitespace-nowrap"><i class="fa-solid fa-mobile-screen-button mr-1"></i>앱에서 열기</a>`;
   }
   return html`
-    <a href="${href}" class="flex items-center gap-2.5 p-3 rounded-2xl bg-neon-cyan/10 border border-neon-cyan/40">
-      <i class="fa-solid fa-mobile-screen-button text-neon-cyan text-lg"></i>
+    <a href="${href}" class="flex items-center gap-2.5 p-3 rounded-2xl bg-brand/10 border border-brand/40">
+      <i class="fa-solid fa-mobile-screen-button text-brand text-lg"></i>
       <span class="flex-1 min-w-0">
-        <span class="block text-xs font-bold text-white">여행 앱이 있다면 앱에서 열기</span>
-        <span class="block text-[10px] text-slate-400">앱이 없으면 이 화면에 그대로 있어요.</span>
+        <span class="block text-xs font-bold text-strong">여행 앱이 있다면 앱에서 열기</span>
+        <span class="block text-[10px] text-muted">앱이 없으면 이 화면에 그대로 있어요.</span>
       </span>
-      <i class="fa-solid fa-chevron-right text-[10px] text-neon-cyan"></i>
+      <i class="fa-solid fa-chevron-right text-[10px] text-brand"></i>
     </a>`;
 }
 

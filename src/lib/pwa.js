@@ -52,11 +52,11 @@ export function showUpdateBar({ text, action, run }) {
     document.body.appendChild(el);
   }
   setHTML(el, html`
-    <div class="glass-card bg-night-950/95 border border-neon-cyan/50 rounded-2xl px-3 py-2.5 flex items-center gap-2 shadow-2xl">
-      <i class="fa-solid fa-rotate text-neon-cyan"></i>
-      <span class="flex-1 text-xs text-slate-200">${text}</span>
-      <button data-later class="text-[11px] text-slate-400 px-2">나중에</button>
-      <button data-reload class="px-3 py-1.5 rounded-xl bg-neon-cyan text-night-950 text-[11px] font-black">${action}</button>
+    <div class="glass-card bg-page/95 border border-brand/50 rounded-2xl px-3 py-2.5 flex items-center gap-2 shadow-2xl">
+      <i class="fa-solid fa-rotate text-brand"></i>
+      <span class="flex-1 text-xs text-body">${text}</span>
+      <button data-later class="text-[11px] text-muted px-2">나중에</button>
+      <button data-reload class="px-3 py-1.5 rounded-xl bg-brand text-on-brand text-[11px] font-black">${action}</button>
     </div>`);
   el.querySelector('[data-reload]').onclick = () => { el.remove(); run(); };
   el.querySelector('[data-later]').onclick = () => el.remove();

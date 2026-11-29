@@ -48,19 +48,19 @@ export function installBannerHtml() {
   if (isApp() || isStandalone() || bannerDismissed()) return '';
   if (canInstall()) {
     return html`
-      <div class="flex items-center gap-2 p-3 rounded-2xl bg-neon-cyan/10 border border-neon-cyan/40 text-[11px]">
-        <i class="fa-solid fa-mobile-screen-button text-neon-cyan"></i>
-        <span class="flex-1 text-slate-200">앱으로 설치하면 주소창 없이 넓게 써요.</span>
-        <button data-action="install" class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-neon-cyan text-night-950 font-black">설치</button>
-        <button data-action="install-dismiss" class="flex-shrink-0 w-6 h-6 text-slate-400" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center gap-2 p-3 rounded-2xl bg-brand/10 border border-brand/40 text-[11px]">
+        <i class="fa-solid fa-mobile-screen-button text-brand"></i>
+        <span class="flex-1 text-body">앱으로 설치하면 주소창 없이 넓게 써요.</span>
+        <button data-action="install" class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-brand text-on-brand font-black">설치</button>
+        <button data-action="install-dismiss" class="flex-shrink-0 w-6 h-6 text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
       </div>`;
   }
   if (isIOS()) {
     return html`
-      <div class="flex items-center gap-2 p-3 rounded-2xl bg-neon-cyan/10 border border-neon-cyan/40 text-[11px]">
-        <i class="fa-solid fa-mobile-screen-button text-neon-cyan"></i>
-        <span class="flex-1 text-slate-200">Safari 아래 <i class="fa-solid fa-arrow-up-from-bracket"></i> 공유 → "홈 화면에 추가"로 앱처럼 쓸 수 있어요.</span>
-        <button data-action="install-dismiss" class="flex-shrink-0 w-6 h-6 text-slate-400" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center gap-2 p-3 rounded-2xl bg-brand/10 border border-brand/40 text-[11px]">
+        <i class="fa-solid fa-mobile-screen-button text-brand"></i>
+        <span class="flex-1 text-body">Safari 아래 <i class="fa-solid fa-arrow-up-from-bracket"></i> 공유 → "홈 화면에 추가"로 앱처럼 쓸 수 있어요.</span>
+        <button data-action="install-dismiss" class="flex-shrink-0 w-6 h-6 text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
       </div>`;
   }
   return '';

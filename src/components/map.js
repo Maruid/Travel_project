@@ -68,7 +68,7 @@ export function pinIcon({ color = '#38bdf8', icon = 'fa-location-dot', size = 28
       <div class="flex items-center justify-center" style="width:${box}px;height:${box}px">
         <div class="relative flex items-center justify-center" style="width:${size}px;height:${size}px;${faded ? 'opacity:.35;filter:grayscale(1)' : ''}">
           ${pulse ? `<div class="absolute inset-0 rounded-full pulse-marker" style="background:${safeColor}"></div>` : ''}
-          <div class="relative w-full h-full flex items-center justify-center text-white"
+          <div class="relative w-full h-full flex items-center justify-center text-strong"
                style="border-radius:${radius};background:${safeColor};border:${border};box-shadow:0 1px 3px rgba(0,0,0,.45)${glow === 'none' ? '' : ',' + glow}">
             ${inner}
           </div>

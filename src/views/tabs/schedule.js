@@ -25,10 +25,10 @@ function moveLine(a, b) {
   if (!a || !b || a.id === b.id || a.lat == null || b.lat == null) return '';
   const seg = segmentInfo(a, b);
   return html`
-    <div class="pl-4 flex items-center gap-2 text-[10px] text-slate-500">
+    <div class="pl-4 flex items-center gap-2 text-[10px] text-faint">
       <i class="fa-solid ${seg.transit ? 'fa-train-subway' : 'fa-person-walking'} w-3 text-center"></i>
       <span class="truncate">${seg.text}</span>
-      <a href="${directionsHref(a, b, seg.transit)}" target="_blank" rel="noopener" class="flex-shrink-0 text-neon-cyan/80 font-bold">길찾기</a>
+      <a href="${directionsHref(a, b, seg.transit)}" target="_blank" rel="noopener" class="flex-shrink-0 text-brand/80 font-bold">길찾기</a>
     </div>`;
 }
 
@@ -42,11 +42,11 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     <div class="p-4 space-y-3">
       <div id="sched-tabs"></div>
       <div id="route-box" class="hidden glass-card rounded-2xl overflow-hidden">
-        <button data-action="route-toggle" id="route-head" class="w-full h-10 px-3 flex items-center gap-2 text-[11px] font-bold text-slate-200"></button>
-        <div id="route-panel" class="hidden border-t border-white/10">
+        <button data-action="route-toggle" id="route-head" class="w-full h-10 px-3 flex items-center gap-2 text-[11px] font-bold text-body"></button>
+        <div id="route-panel" class="hidden border-t border-line/10">
           <div class="relative h-56">
             <div id="route-map" class="w-full h-full z-10"></div>
-            <div id="route-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-500"><i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
+            <div id="route-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-faint"><i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
           </div>
           <div id="route-list" class="p-2.5 space-y-1"></div>
         </div>
@@ -83,23 +83,23 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     const undo = readOnly ? null : loadUndo(store.tripId);
     setHTML($('#sched-body', root), html`
         ${undo ? html`
-          <div class="flex items-center gap-2 p-2.5 rounded-2xl bg-purple-500/10 border border-purple-400/30 text-[11px]">
-            <i class="fa-solid fa-wand-magic-sparkles text-purple-300"></i>
-            <span class="flex-1 min-w-0 text-purple-100 truncate">AI 일정 적용됨 · ${undo.inserted.length}개 추가${undo.removed.length ? `, ${undo.removed.length}개 지움` : ''}</span>
-            <button data-action="ai-undo" class="flex-shrink-0 px-2 py-1 rounded-lg bg-slate-800 border border-white/10 text-purple-200 font-bold">되돌리기</button>
-            <button data-action="ai-undo-close" class="flex-shrink-0 w-6 h-6 text-slate-400" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+          <div class="flex items-center gap-2 p-2.5 rounded-2xl bg-ai-500/10 border border-ai-400/30 text-[11px]">
+            <i class="fa-solid fa-wand-magic-sparkles text-ai-300"></i>
+            <span class="flex-1 min-w-0 text-ai-100 truncate">AI 일정 적용됨 · ${undo.inserted.length}개 추가${undo.removed.length ? `, ${undo.removed.length}개 지움` : ''}</span>
+            <button data-action="ai-undo" class="flex-shrink-0 px-2 py-1 rounded-lg bg-field border border-line/10 text-ai-200 font-bold">되돌리기</button>
+            <button data-action="ai-undo-close" class="flex-shrink-0 w-6 h-6 text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
           </div>` : ''}
         ${selected ? html`
-          <div data-action="${readOnly ? 'none' : 'edit-day'}" class="glass-card p-3.5 rounded-2xl border-l-4 border-neon-cyan ${readOnly ? '' : 'cursor-pointer'}">
+          <div data-action="${readOnly ? 'none' : 'edit-day'}" class="glass-card p-3.5 rounded-2xl border-l-4 border-brand ${readOnly ? '' : 'cursor-pointer'}">
             <div class="flex items-center gap-1.5 mb-0.5">
-              <span class="text-xs font-bold text-white">${dayLabel(selected)}</span>
-              ${header?.badge ? html`<span class="text-[10px] px-2 rounded-full bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30">${header.badge}</span>` : ''}
-              ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-slate-500 ml-auto"></i>`}
+              <span class="text-xs font-bold text-strong">${dayLabel(selected)}</span>
+              ${header?.badge ? html`<span class="text-[10px] px-2 rounded-full bg-danger-500/20 text-danger-300 font-bold border border-danger-500/30">${header.badge}</span>` : ''}
+              ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-faint ml-auto"></i>`}
             </div>
             ${header?.title
-              ? html`<h4 class="text-sm font-extrabold text-white">${header.title}</h4>`
-              : html`<h4 class="text-sm font-medium ${readOnly ? 'text-white' : 'text-slate-500'}">${readOnly ? dayLabel(selected) : '이 날의 제목을 정해보세요'}</h4>`}
-            ${header?.summary ? html`<p class="text-[11px] text-slate-400 mt-0.5">${header.summary}</p>` : ''}
+              ? html`<h4 class="text-sm font-extrabold text-strong">${header.title}</h4>`
+              : html`<h4 class="text-sm font-medium ${readOnly ? 'text-strong' : 'text-faint'}">${readOnly ? dayLabel(selected) : '이 날의 제목을 정해보세요'}</h4>`}
+            ${header?.summary ? html`<p class="text-[11px] text-muted mt-0.5">${header.summary}</p>` : ''}
             ${stayLine(store, selected, readOnly)}
           </div>
 
@@ -113,14 +113,14 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
             </div>`)}
 
           ${dayTodos.length ? html`
-            <div class="glass-card p-3 rounded-2xl border-l-4 border-lime-400">
-              <h4 class="text-xs font-bold text-lime-300 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-list-check"></i>이 날 할 일
-                <span class="font-mono font-normal text-slate-400">${dayTodos.filter((t) => t.done).length}/${dayTodos.length}</span></h4>
+            <div class="glass-card p-3 rounded-2xl border-l-4 border-task-400">
+              <h4 class="text-xs font-bold text-task-300 mb-1 flex items-center gap-1.5"><i class="fa-solid fa-list-check"></i>이 날 할 일
+                <span class="font-mono font-normal text-muted">${dayTodos.filter((t) => t.done).length}/${dayTodos.length}</span></h4>
               ${dayTodos.map((t) => html`
                 <button data-action="todo-toggle" data-id="${t.id}" class="w-full flex items-center gap-2 py-1 text-left">
-                  <span class="w-4 h-4 rounded-md border ${t.done ? 'bg-neon-cyan border-neon-cyan text-night-950' : 'border-slate-500 text-transparent'} flex items-center justify-center text-[9px] flex-shrink-0"><i class="fa-solid fa-check"></i></span>
+                  <span class="w-4 h-4 rounded-md border ${t.done ? 'bg-brand border-brand text-on-brand' : 'border-edge text-transparent'} flex items-center justify-center text-[9px] flex-shrink-0"><i class="fa-solid fa-check"></i></span>
                   <span class="text-[10px] flex-shrink-0">${String(TODO_KINDS[t.kind] || '').split(' ')[0]}</span>
-                  <span class="flex-1 min-w-0 truncate text-[11px] ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${t.title}</span>
+                  <span class="flex-1 min-w-0 truncate text-[11px] ${t.done ? 'line-through text-faint' : 'text-body'}">${t.title}</span>
                 </button>`)}
             </div>` : ''}
 
@@ -131,23 +131,23 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
               const no = route.open ? plan.stops.find((st) => st.itemIds.includes(it.id))?.no : null;
               return html`${gap}
               <div class="glass-card p-3 rounded-2xl flex items-start gap-3">
-                <div class="relative w-8 h-8 rounded-xl bg-slate-800/80 border border-white/10 flex items-center justify-center text-neon-cyan text-xs flex-shrink-0 mt-0.5">
+                <div class="relative w-8 h-8 rounded-xl bg-field/80 border border-line/10 flex items-center justify-center text-brand text-xs flex-shrink-0 mt-0.5">
                   <i class="fa-solid ${it.icon || 'fa-location-dot'}"></i>
-                  ${no ? html`<span class="absolute -top-1.5 -left-1.5 min-w-4 h-4 px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black leading-4 text-center">${no}</span>` : ''}</div>
+                  ${no ? html`<span class="absolute -top-1.5 -left-1.5 min-w-4 h-4 px-0.5 rounded-full bg-danger-500 text-on-color text-[9px] font-black leading-4 text-center">${no}</span>` : ''}</div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-baseline justify-between gap-1 mb-0.5">
-                    <h5 class="text-xs font-bold text-white">${it.title}${it.ai_plan ? html` <span class="align-middle text-[8px] px-1 rounded bg-purple-500/25 text-purple-200 font-bold">AI</span>` : ''}</h5>
-                    <span class="text-[10px] font-mono font-bold text-neon-cyan flex-shrink-0">${shortTime(it.start_time)}</span>
+                    <h5 class="text-xs font-bold text-strong">${it.title}${it.ai_plan ? html` <span class="align-middle text-[8px] px-1 rounded bg-ai-500/25 text-ai-200 font-bold">AI</span>` : ''}</h5>
+                    <span class="text-[10px] font-mono font-bold text-brand flex-shrink-0">${shortTime(it.start_time)}</span>
                   </div>
-                  ${it.description ? html`<p class="text-[11px] text-slate-300 leading-relaxed whitespace-pre-line">${it.description}</p>` : ''}
-                  ${it.alert ? html`<div class="mt-1.5 p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-300">${it.alert}</div>` : ''}
+                  ${it.description ? html`<p class="text-[11px] text-soft leading-relaxed whitespace-pre-line">${it.description}</p>` : ''}
+                  ${it.alert ? html`<div class="mt-1.5 p-1.5 rounded-lg bg-warn-500/10 border border-warn-500/30 text-[10px] text-warn-300">${it.alert}</div>` : ''}
                   ${photoThumbsHtml(store, 'item', it.id)}
                   ${place && hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time)) ? html`
-                    <div class="mt-1.5 p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-200">
+                    <div class="mt-1.5 p-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-[10px] text-danger-200">
                       <i class="fa-solid fa-clock mr-1"></i>${place.name}: ${hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time))}</div>` : ''}
                   <div class="mt-2 flex justify-end gap-1.5">
-                    ${place ? html`<button data-action="place" data-id="${place.id}" class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-neon-cyan border border-neon-cyan/30 font-bold"><i class="fa-solid fa-location-dot text-[9px]"></i> ${place.name}</button>` : ''}
-                    ${readOnly ? '' : html`<button data-action="edit" data-id="${it.id}" class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300"><i class="fa-solid fa-pen"></i></button>`}
+                    ${place ? html`<button data-action="place" data-id="${place.id}" class="text-[10px] px-2 py-1 rounded-lg bg-field text-brand border border-brand/30 font-bold"><i class="fa-solid fa-location-dot text-[9px]"></i> ${place.name}</button>` : ''}
+                    ${readOnly ? '' : html`<button data-action="edit" data-id="${it.id}" class="text-[10px] px-2 py-1 rounded-lg bg-field text-soft"><i class="fa-solid fa-pen"></i></button>`}
                   </div>
                 </div>
               </div>`;
@@ -156,7 +156,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
           ${readOnly ? '' : html`
             <div class="grid grid-cols-[1fr_auto] gap-2">
               <button data-action="add" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>일정 추가</button>
-              <button data-action="ai-plan" class="px-3 rounded-xl bg-purple-500/20 border border-purple-400/50 text-purple-100 text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI로 짜기</button>
+              <button data-action="ai-plan" class="px-3 rounded-xl bg-ai-500/20 border border-ai-400/50 text-ai-100 text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI로 짜기</button>
             </div>`}
         ` : emptyCard('여행 날짜가 없습니다. 설정 탭에서 여행 정보를 설정하거나 날짜를 추가하세요.')}
     `);
@@ -178,15 +178,15 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
         <div class="day-strip flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
           ${all.map((d, i) => html`
             <button data-action="day" data-day="${d}" class="day-chip flex-shrink-0 text-xs px-3 py-1.5 rounded-xl font-bold">${i + 1}일 · ${chipDate(d)}</button>`)}
-          ${readOnly ? '' : html`<button data-action="add-day" class="flex-shrink-0 text-xs px-2.5 py-1.5 rounded-xl glass-card text-slate-400" title="날짜 추가"><i class="fa-solid fa-plus"></i></button>`}
+          ${readOnly ? '' : html`<button data-action="add-day" class="flex-shrink-0 text-xs px-2.5 py-1.5 rounded-xl glass-card text-muted" title="날짜 추가"><i class="fa-solid fa-plus"></i></button>`}
         </div>`);
       box.querySelector('.day-strip').scrollLeft = prev;
     }
     // 선택 표시만 바꿈 (줄을 다시 만들지 않음)
     box.querySelectorAll('.day-chip').forEach((b) => {
       const on = b.dataset.day === selected;
-      b.classList.toggle('bg-neon-cyan', on); b.classList.toggle('text-night-950', on); b.classList.toggle('shadow-lg', on);
-      b.classList.toggle('glass-card', !on); b.classList.toggle('text-slate-400', !on);
+      b.classList.toggle('bg-brand', on); b.classList.toggle('text-on-brand', on); b.classList.toggle('shadow-lg', on);
+      b.classList.toggle('glass-card', !on); b.classList.toggle('text-muted', !on);
     });
     if (lastCentered !== selected) {
       const first = lastCentered == null;
@@ -268,10 +268,10 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     box.classList.toggle('hidden', !selected || !plan.stops.length);
     if (!selected || !plan.stops.length) return;
     setHTML($('#route-head', root), html`
-      <i class="fa-solid fa-route text-neon-cyan flex-shrink-0"></i>
+      <i class="fa-solid fa-route text-brand flex-shrink-0"></i>
       <span class="whitespace-nowrap flex-shrink-0">동선 지도</span>
-      <span class="text-slate-400 font-normal truncate min-w-0">${plan.stops.length}곳${plan.segments.length ? html` · ${totalText(plan.segments)}` : ''}</span>
-      <i class="fa-solid ${route.open ? 'fa-chevron-up' : 'fa-chevron-down'} ml-auto text-slate-400"></i>`);
+      <span class="text-muted font-normal truncate min-w-0">${plan.stops.length}곳${plan.segments.length ? html` · ${totalText(plan.segments)}` : ''}</span>
+      <i class="fa-solid ${route.open ? 'fa-chevron-up' : 'fa-chevron-down'} ml-auto text-muted"></i>`);
     $('#route-panel', root).classList.toggle('hidden', !route.open);
     if (!route.open) return;
     if (route.focus != null && !plan.segments[route.focus]) route.focus = null;
@@ -279,20 +279,20 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     const hasAnchor = store.list('places').some((p) => p.is_anchor && p.lat != null) || plan.hotels.length > 0;
     const short = (name) => (name.length > 8 ? `${name.slice(0, 8)}…` : name);
     const label = (pt) => (pt.edge
-      ? html`<span class="text-amber-300 font-bold whitespace-nowrap"><i class="fa-solid fa-hotel text-[10px] mr-0.5"></i>${short(pt.place.name)}</span>`
-      : html`<span class="text-rose-200 font-black">${circled(pt.no)}</span>`);
+      ? html`<span class="text-warn-300 font-bold whitespace-nowrap"><i class="fa-solid fa-hotel text-[10px] mr-0.5"></i>${short(pt.place.name)}</span>`
+      : html`<span class="text-danger-200 font-black">${circled(pt.no)}</span>`);
     setHTML($('#route-list', root), html`
       ${plan.segments.length ? plan.segments.map((sg, i) => html`
-        <div data-action="seg" data-i="${i}" class="flex items-center gap-1.5 text-[11px] min-w-0 px-1.5 py-1 rounded-lg cursor-pointer ${route.focus === i ? 'bg-white/10' : route.focus != null ? 'opacity-50' : ''}">
+        <div data-action="seg" data-i="${i}" class="flex items-center gap-1.5 text-[11px] min-w-0 px-1.5 py-1 rounded-lg cursor-pointer ${route.focus === i ? 'bg-tint/10' : route.focus != null ? 'opacity-50' : ''}">
           <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${segColorOf(plan, sg)}"></span>
-          <span class="flex-shrink-0 flex items-center gap-1">${label(sg.from)}<i class="fa-solid fa-arrow-right text-[8px] text-slate-500"></i>${label(sg.to)}</span>
-          <span class="truncate min-w-0 ${sg.transit ? 'text-amber-200' : 'text-slate-300'}">${sg.text}</span>
-          <a href="${directionsHref(sg.from.place, sg.to.place, sg.transit)}" target="_blank" rel="noopener" class="ml-auto flex-shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-white/10 text-neon-cyan text-[10px] font-bold">
+          <span class="flex-shrink-0 flex items-center gap-1">${label(sg.from)}<i class="fa-solid fa-arrow-right text-[8px] text-faint"></i>${label(sg.to)}</span>
+          <span class="truncate min-w-0 ${sg.transit ? 'text-warn-200' : 'text-soft'}">${sg.text}</span>
+          <a href="${directionsHref(sg.from.place, sg.to.place, sg.transit)}" target="_blank" rel="noopener" class="ml-auto flex-shrink-0 px-2 py-0.5 rounded-md bg-field border border-line/10 text-brand text-[10px] font-bold">
             <i class="fa-solid fa-diamond-turn-right mr-0.5"></i>길찾기</a>
-        </div>`) : html`<p class="text-[11px] text-slate-400">장소가 한 곳이라 이동 구간이 없어요.</p>`}
-      <div class="flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-white/5">
-        <span class="text-[9px] text-slate-500 leading-tight">${plan.segments.length > 1 ? '구간을 누르면 지도에서 그 구간만 보여요 · ' : ''}직선 거리 × 1.3 어림${plan.skipped ? ` · 위치 없는 장소 ${plan.skipped}곳 제외` : ''}</span>
-        ${hasAnchor ? html`<button data-action="route-hotel" class="flex-shrink-0 text-[10px] px-2 py-1 rounded-lg font-bold ${plan.on ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40' : 'bg-slate-800 text-slate-400 border border-white/10'}">
+        </div>`) : html`<p class="text-[11px] text-muted">장소가 한 곳이라 이동 구간이 없어요.</p>`}
+      <div class="flex items-center justify-between gap-2 pt-1.5 mt-1 border-t border-line/5">
+        <span class="text-[9px] text-faint leading-tight">${plan.segments.length > 1 ? '구간을 누르면 지도에서 그 구간만 보여요 · ' : ''}직선 거리 × 1.3 어림${plan.skipped ? ` · 위치 없는 장소 ${plan.skipped}곳 제외` : ''}</span>
+        ${hasAnchor ? html`<button data-action="route-hotel" class="flex-shrink-0 text-[10px] px-2 py-1 rounded-lg font-bold ${plan.on ? 'bg-warn-500/20 text-warn-200 border border-warn-500/40' : 'bg-field text-muted border border-line/10'}">
           <i class="fa-solid fa-hotel mr-0.5"></i>숙소 출발·복귀 ${plan.on ? '켬' : '끔'}</button>` : ''}
       </div>`);
     route.plan = plan;
@@ -442,21 +442,21 @@ function stayLine(store, date, readOnly) {
   const st = dayStays(store.list('itinerary_days'), date, live, { lastDate: tripLastDate(store) });
   const name = (id) => store.get('places', id)?.name || '';
   if (!st.end && !st.start) {
-    if (st.none) return html`<p class="text-[11px] mt-1 text-slate-400"><i class="fa-solid fa-moon mr-1"></i>이 날 밤 숙소 없음</p>`;
-    return readOnly || !stayCandidates(store).length ? '' : html`<p class="text-[10px] text-slate-500 mt-1"><i class="fa-solid fa-hotel mr-1"></i>오늘 묵는 숙소를 정할 수 있어요</p>`;
+    if (st.none) return html`<p class="text-[11px] mt-1 text-muted"><i class="fa-solid fa-moon mr-1"></i>이 날 밤 숙소 없음</p>`;
+    return readOnly || !stayCandidates(store).length ? '' : html`<p class="text-[10px] text-faint mt-1"><i class="fa-solid fa-hotel mr-1"></i>오늘 묵는 숙소를 정할 수 있어요</p>`;
   }
   if (!st.end) {
     // 체크아웃하고 돌아오지 않는 날 (마지막 날 자동 · 숙소 없음)
-    return html`<p class="text-[11px] mt-1 text-amber-200/80 truncate"><i class="fa-solid fa-hotel mr-1"></i>${name(st.start)} 체크아웃
-      <span class="text-[10px] text-slate-400">· ${st.autoLast ? '마지막 날이라 돌아오지 않아요' : '이 날 밤 숙소 없음'}</span></p>`;
+    return html`<p class="text-[11px] mt-1 text-warn-200/80 truncate"><i class="fa-solid fa-hotel mr-1"></i>${name(st.start)} 체크아웃
+      <span class="text-[10px] text-muted">· ${st.autoLast ? '마지막 날이라 돌아오지 않아요' : '이 날 밤 숙소 없음'}</span></p>`;
   }
-  return html`<p class="text-[11px] mt-1 ${st.inherited && !st.moved ? 'text-amber-200/60' : 'text-amber-200'} truncate">
-    <i class="fa-solid fa-hotel mr-1"></i>${st.moved ? html`${name(st.start)} <i class="fa-solid fa-arrow-right text-[9px] mx-0.5"></i> ${name(st.end)} <span class="text-[10px] text-slate-400">(숙소 이동)</span>` : name(st.end || st.start)}</p>`;
+  return html`<p class="text-[11px] mt-1 ${st.inherited && !st.moved ? 'text-warn-200/60' : 'text-warn-200'} truncate">
+    <i class="fa-solid fa-hotel mr-1"></i>${st.moved ? html`${name(st.start)} <i class="fa-solid fa-arrow-right text-[9px] mx-0.5"></i> ${name(st.end)} <span class="text-[10px] text-muted">(숙소 이동)</span>` : name(st.end || st.start)}</p>`;
 }
 
 function openAddDay(store, near, onAdded) {
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-3">날짜 추가</h3>
+    <h3 class="text-base font-black text-strong mb-3">날짜 추가</h3>
     <form id="add-day-form" class="space-y-2.5">
       <input type="date" name="day" class="input" required value="${near || todayIn(store.trip.timezone)}">
       <button class="btn-primary">추가</button>
@@ -493,24 +493,24 @@ function openDayEditor(store, day) {
   const NONE_TEXT = '이 날 밤 숙소 없음 (귀국 · 야간 이동)';
   const stayText = (v) => (v === '__none' ? NONE_TEXT : v ? store.get('places', v)?.name || blankText : blankText);
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-3">${dayLabel(day)} 정보</h3>
+    <h3 class="text-base font-black text-strong mb-3">${dayLabel(day)} 정보</h3>
     <form id="day-form" class="space-y-2.5">
       <div><label class="label">제목</label><input name="title" class="input" maxlength="80" value="${cur?.title || ''}"></div>
       <div><label class="label">뱃지</label><input name="badge" class="input" maxlength="20" value="${cur?.badge || ''}" placeholder="예: 테마파크 집중"></div>
       <div><label class="label">요약</label><input name="summary" class="input" maxlength="300" value="${cur?.summary || ''}"></div>
       <div>
-        <label class="label"><i class="fa-solid fa-hotel text-amber-300 mr-1"></i>오늘 묵는 숙소</label>
+        <label class="label"><i class="fa-solid fa-hotel text-warn-300 mr-1"></i>오늘 묵는 숙소</label>
         <input type="hidden" name="stay_place_id" value="${curVal}">
         <button type="button" data-action="pick-stay" id="stay-pick-btn" class="input text-left flex items-center gap-2">
-          <i class="fa-solid ${curVal === '__none' ? 'fa-moon' : 'fa-hotel'} text-amber-300 text-[11px]"></i>
+          <i class="fa-solid ${curVal === '__none' ? 'fa-moon' : 'fa-hotel'} text-warn-300 text-[11px]"></i>
           <span class="flex-1 truncate">${stayText(curVal)}</span>
-          <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
+          <i class="fa-solid fa-chevron-down text-[10px] text-faint"></i>
         </button>
-        <p class="text-[10px] text-slate-500 mt-1">다음 날들도 바꿀 때까지 이어져요. 마지막 날은 비워두면 숙소로 돌아오지 않고, 숙소를 직접 고르면 돌아와요(레이트 체크아웃 등). 동선 지도와 AI 일정 짜기가 이 값을 써요.</p>
+        <p class="text-[10px] text-faint mt-1">다음 날들도 바꿀 때까지 이어져요. 마지막 날은 비워두면 숙소로 돌아오지 않고, 숙소를 직접 고르면 돌아와요(레이트 체크아웃 등). 동선 지도와 AI 일정 짜기가 이 값을 써요.</p>
       </div>
       ${extra ? html`<div><label class="label">날짜 (여행 기간 밖에 추가한 날)</label><input type="date" name="new_date" class="input" value="${day}"></div>` : ''}
       <button class="btn-primary">저장</button>
-      ${extra ? html`<button type="button" data-action="delete-day" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">이 날짜 삭제</button>` : ''}
+      ${extra ? html`<button type="button" data-action="delete-day" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">이 날짜 삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#day-form', el);
     const offDel = delegate(el, {
@@ -538,7 +538,7 @@ function openDayEditor(store, day) {
           const val = v === '__inherit' ? '' : v;
           form.elements.stay_place_id.value = val;
           $('#stay-pick-btn span', el).textContent = stayText(val);
-          $('#stay-pick-btn i', el).className = `fa-solid ${val === '__none' ? 'fa-moon' : 'fa-hotel'} text-amber-300 text-[11px]`;
+          $('#stay-pick-btn i', el).className = `fa-solid ${val === '__none' ? 'fa-moon' : 'fa-hotel'} text-warn-300 text-[11px]`;
         },
       }),
     });
@@ -580,10 +580,10 @@ function pickPlaceForItem(store, { day, itemId, selected, onPick }) {
   const badgesOf = (p) => {
     const b = [];
     const other = [...new Set(items.filter((x) => x.place_id === p.id && x.id !== itemId).map((x) => x.day_date))];
-    if (other.length) b.push({ text: other.map((d) => (d === day ? '이 날' : `${dayNo(d)}일차`)).join('·') + '에 있음', cls: 'bg-amber-500/15 text-amber-200' });
-    if (p.visited_at) b.push({ text: '✓ 다녀옴', cls: 'bg-emerald-500/15 text-emerald-300' });
+    if (other.length) b.push({ text: other.map((d) => (d === day ? '이 날' : `${dayNo(d)}일차`)).join('·') + '에 있음', cls: 'bg-warn-500/15 text-warn-200' });
+    if (p.visited_at) b.push({ text: '✓ 다녀옴', cls: 'bg-ok-500/15 text-ok-300' });
     const n = likes.get(p.id)?.length;
-    if (n) b.push({ text: `❤️ ${n}`, cls: 'bg-rose-500/15 text-rose-200' });
+    if (n) b.push({ text: `❤️ ${n}`, cls: 'bg-danger-500/15 text-danger-200' });
     return b;
   };
   const withDist = places.map((p) => ({ p, d: near(p) }));
@@ -614,7 +614,7 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
     : { day_date: day, icon: KIND_ICON[store.category(place?.category_id)?.kind] || 'fa-location-dot', title: place?.name || '', place_id: place?.id || null };
   const placeName = (pid) => store.get('places', pid)?.name || '';
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-3">${id ? '일정 수정' : '일정 추가'}</h3>
+    <h3 class="text-base font-black text-strong mb-3">${id ? '일정 수정' : '일정 추가'}</h3>
     <form id="item-form" class="space-y-2.5">
       <div class="grid grid-cols-2 gap-2">
         <div><label class="label">날짜</label><input type="date" name="day_date" class="input" required value="${it.day_date || ''}"></div>
@@ -626,13 +626,13 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
       <div><label class="label">연결할 장소</label>
         <input type="hidden" name="place_id" value="${it.place_id || ''}">
         <button type="button" data-action="pick-place" id="place-pick-btn" class="input text-left flex items-center gap-2">
-          <i class="fa-solid fa-location-dot text-neon-cyan text-[11px]"></i>
-          <span class="flex-1 truncate ${it.place_id ? 'text-white' : 'text-slate-500'}">${placeName(it.place_id) || '없음 · 눌러서 고르기'}</span>
-          <i class="fa-solid fa-chevron-down text-[10px] text-slate-500"></i>
+          <i class="fa-solid fa-location-dot text-brand text-[11px]"></i>
+          <span class="flex-1 truncate ${it.place_id ? 'text-strong' : 'text-faint'}">${placeName(it.place_id) || '없음 · 눌러서 고르기'}</span>
+          <i class="fa-solid fa-chevron-down text-[10px] text-faint"></i>
         </button></div>
-      <details><summary class="label cursor-pointer">아이콘 <i class="fa-solid ${it.icon || 'fa-location-dot'} text-neon-cyan ml-1" id="icon-now"></i> 바꾸기</summary>
+      <details><summary class="label cursor-pointer">아이콘 <i class="fa-solid ${it.icon || 'fa-location-dot'} text-brand ml-1" id="icon-now"></i> 바꾸기</summary>
         <div class="flex flex-wrap gap-1.5 pt-1" id="icon-pick">
-          ${ICONS.map((ic) => html`<button type="button" data-action="icon" data-icon="${ic}" class="w-8 h-8 rounded-lg ${ic === it.icon ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}"><i class="fa-solid ${ic} text-xs"></i></button>`)}
+          ${ICONS.map((ic) => html`<button type="button" data-action="icon" data-icon="${ic}" class="w-8 h-8 rounded-lg ${ic === it.icon ? 'bg-brand text-on-brand' : 'bg-field text-soft'}"><i class="fa-solid ${ic} text-xs"></i></button>`)}
         </div></details>
       <input type="hidden" name="icon" value="${it.icon || 'fa-location-dot'}">
       ${id ? html`<div class="flex items-center gap-2"><span class="label !mb-0 flex-1">같은 날 안에서 순서</span>
@@ -640,7 +640,7 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
         <button type="button" data-action="move-item" data-dir="1" class="btn-ghost"><i class="fa-solid fa-arrow-down mr-1"></i>아래로</button></div>` : ''}
       <div data-photos></div>
       <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#item-form', el);
     const offPhotos = mountPhotoEditor($('[data-photos]', el), store, 'item', newId);
@@ -651,16 +651,16 @@ export function openItemEditor(store, id, day, { place = null } = {}) {
           form.elements.place_id.value = pid === '__none' ? '' : pid;
           const btn = $('#place-pick-btn span', el);
           btn.textContent = pid === '__none' ? '없음 · 눌러서 고르기' : placeName(pid);
-          btn.className = `flex-1 truncate ${pid === '__none' ? 'text-slate-500' : 'text-white'}`;
+          btn.className = `flex-1 truncate ${pid === '__none' ? 'text-faint' : 'text-strong'}`;
           // 제목이 비어 있으면 장소 이름으로
           if (pid !== '__none' && !form.elements.title.value.trim()) form.elements.title.value = placeName(pid);
         },
       }),
       icon: (b) => {
         form.elements.icon.value = b.dataset.icon;
-        $('#icon-now', el).className = `fa-solid ${b.dataset.icon} text-neon-cyan ml-1`;
+        $('#icon-now', el).className = `fa-solid ${b.dataset.icon} text-brand ml-1`;
         el.querySelectorAll('[data-action="icon"]').forEach((x) => {
-          x.className = `w-8 h-8 rounded-lg ${x === b ? 'bg-neon-cyan text-night-950' : 'bg-slate-800 text-slate-300'}`;
+          x.className = `w-8 h-8 rounded-lg ${x === b ? 'bg-brand text-on-brand' : 'bg-field text-soft'}`;
         });
       },
       delete: () => { closeSheet(); removeWithUndo(store, 'itinerary_items', id, '일정을 지웠어요.'); },

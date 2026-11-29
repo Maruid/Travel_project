@@ -20,11 +20,11 @@ export function openFxCalc(store) {
 
   openSheet(html`
     <div class="flex items-center justify-between mb-2">
-      <h3 class="text-base font-black text-white"><i class="fa-solid fa-calculator text-emerald-300 mr-1"></i>환율 계산</h3>
-      <span class="text-[10px] text-slate-400">${rateText(b)}</span>
+      <h3 class="text-base font-black text-strong"><i class="fa-solid fa-calculator text-ok-300 mr-1"></i>환율 계산</h3>
+      <span class="text-[10px] text-muted">${rateText(b)}</span>
     </div>
     <div id="fx-body"></div>
-    <p class="text-[10px] text-slate-500 mt-2">경비 → 예산 관리의 환율로 계산해요.</p>
+    <p class="text-[10px] text-faint mt-2">경비 → 예산 관리의 환율로 계산해요.</p>
   `, (el) => {
     const from = () => (reverse ? H : L);
     const prof = () => moneyProfile(from(), reverse ? 1 / rate : rate);
@@ -36,20 +36,20 @@ export function openFxCalc(store) {
       setHTML($('#fx-body', el), html`
         <div class="glass-card p-3 rounded-2xl space-y-2">
           <div class="flex items-baseline justify-end gap-2 px-1">
-            <span id="fx-in" class="text-2xl font-black font-mono text-white truncate">${amount ? fmtInput(amount) : '0'}</span>
-            <span class="text-sm font-bold text-slate-300 flex-shrink-0">${unitOf(from()) || from()}</span>
+            <span id="fx-in" class="text-2xl font-black font-mono text-strong truncate">${amount ? fmtInput(amount) : '0'}</span>
+            <span class="text-sm font-bold text-soft flex-shrink-0">${unitOf(from()) || from()}</span>
           </div>
-          <p id="fx-parts" class="text-right text-[10px] text-slate-500 font-mono min-h-[14px] px-1 truncate">${parts.length ? partsText(parts) : ''}</p>
+          <p id="fx-parts" class="text-right text-[10px] text-faint font-mono min-h-[14px] px-1 truncate">${parts.length ? partsText(parts) : ''}</p>
           <div class="flex gap-1 overflow-x-auto no-scrollbar">
-            <button data-action="clear" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-200 border border-rose-500/30 font-bold">비우기</button>
-            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 font-mono font-bold border border-white/10">+${fmtNum(q)}</button>`)}
+            <button data-action="clear" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-danger-500/15 text-danger-200 border border-danger-500/30 font-bold">비우기</button>
+            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-field text-body font-mono font-bold border border-line/10">+${fmtNum(q)}</button>`)}
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-white/10">
-            <button data-action="swap" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-neon-cyan font-bold"><i class="fa-solid fa-right-left mr-1"></i>바꾸기</button>
+          <div class="flex items-center justify-between pt-2 border-t border-line/10">
+            <button data-action="swap" class="text-[11px] px-2.5 py-1 rounded-lg bg-field text-brand font-bold"><i class="fa-solid fa-right-left mr-1"></i>바꾸기</button>
             <div id="fx-out" class="text-right"></div>
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1 select-none">
-            ${keys.map((k) => html`<button data-key="${k}" class="h-12 rounded-xl ${k === 'back' ? 'bg-slate-700 text-slate-200' : 'bg-slate-800 text-white'} text-lg font-bold font-mono active:bg-slate-600 touch-manipulation">
+            ${keys.map((k) => html`<button data-key="${k}" class="h-12 rounded-xl ${k === 'back' ? 'bg-raised text-body' : 'bg-field text-strong'} text-lg font-bold font-mono active:bg-raised-2 touch-manipulation">
               ${k === 'back' ? html`<i class="fa-solid fa-delete-left"></i>` : k}</button>`)}
           </div>
         </div>`);
@@ -66,8 +66,8 @@ export function openFxCalc(store) {
       $('#fx-in', el).textContent = amount ? fmtInput(amount) : '0';
       $('#fx-parts', el).textContent = parts.length ? partsText(parts) : '';
       setHTML($('#fx-out', el), html`
-        <p class="text-xl font-black font-mono text-emerald-300">${money(out, to)}</p>
-        ${to === 'KRW' && out >= 10000 ? html`<p class="text-[10px] text-slate-400">${approxMoney(out, 'KRW')}</p>` : ''}`);
+        <p class="text-xl font-black font-mono text-ok-300">${money(out, to)}</p>
+        ${to === 'KRW' && out >= 10000 ? html`<p class="text-[10px] text-muted">${approxMoney(out, 'KRW')}</p>` : ''}`);
     }
 
     function key(k) {

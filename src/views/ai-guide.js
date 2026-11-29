@@ -37,10 +37,10 @@ export async function openAiGuide(store) {
 
   openSheet(html`
     <div class="flex items-center justify-between mb-1 gap-2">
-      <h3 class="text-base font-black text-white"><i class="fa-solid fa-wand-magic-sparkles text-purple-300 mr-1"></i>AI 가이드</h3>
-      <span id="ag-quota" class="text-[10px] text-slate-400 text-right"></span>
+      <h3 class="text-base font-black text-strong"><i class="fa-solid fa-wand-magic-sparkles text-ai-300 mr-1"></i>AI 가이드</h3>
+      <span id="ag-quota" class="text-[10px] text-muted text-right"></span>
     </div>
-    <p class="text-[11px] text-slate-400 mb-3">등록한 여행 정보로 안내 카드를 만들어요. 다시 만들면 같은 카드를 새 내용으로 바꿔요.</p>
+    <p class="text-[11px] text-muted mb-3">등록한 여행 정보로 안내 카드를 만들어요. 다시 만들면 같은 카드를 새 내용으로 바꿔요.</p>
     <div id="ag-body" class="space-y-2"></div>`, (el) => {
     const dayLeft = () => (access.daily_limit == null ? null : Math.max(0, access.daily_limit - (access.used_today || 0)));
     const cardLeft = (k) => (access.card_limit == null ? null : Math.max(0, access.card_limit - (access.card_used?.[k] || 0)));
@@ -49,10 +49,10 @@ export async function openAiGuide(store) {
       $('#ag-quota', el).textContent = access.admin ? '관리자 · 무제한' : access.allowed ? `오늘 ${dayLeft()}번 남음` : '';
       if (!access.allowed) {
         setHTML($('#ag-body', el), html`
-          <div class="glass-card p-3 rounded-2xl text-[11px] text-slate-300 space-y-2">
+          <div class="glass-card p-3 rounded-2xl text-[11px] text-soft space-y-2">
             <p>AI 가이드는 AI 추천 · 일정 짜기와 같이, 관리자가 허용한 사람만 쓸 수 있어요.</p>
             ${!access.google ? html`<button data-action="google" class="btn-ghost w-full py-2"><i class="fa-brands fa-google mr-1"></i>Google 로그인</button>`
-              : access.requested ? html`<p class="text-amber-200"><i class="fa-solid fa-hourglass-half mr-1"></i>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</p>`
+              : access.requested ? html`<p class="text-warn-200"><i class="fa-solid fa-hourglass-half mr-1"></i>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</p>`
               : html`<button data-action="request" class="btn-primary w-full">사용 요청하기</button>`}
           </div>`);
         return;
@@ -70,17 +70,17 @@ export async function openAiGuide(store) {
             <div class="flex items-start gap-2.5">
               <i class="fa-solid ${c.icon} mt-0.5 w-4 text-center" style="color:${c.color}"></i>
               <div class="flex-1 min-w-0">
-                <p class="text-xs font-bold text-white whitespace-nowrap truncate">${c.title}</p>
-                <p class="text-[10px] text-slate-400 mt-0.5">${c.desc}</p>
-                ${gaps.length ? html`<p class="text-[10px] text-amber-300 mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i>먼저 등록: ${gaps.join(', ')}</p>` : ''}
-                ${running ? html`<p id="ag-progress" class="text-[10px] text-purple-200 mt-1"></p>` : ''}
+                <p class="text-xs font-bold text-strong whitespace-nowrap truncate">${c.title}</p>
+                <p class="text-[10px] text-muted mt-0.5">${c.desc}</p>
+                ${gaps.length ? html`<p class="text-[10px] text-warn-300 mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i>먼저 등록: ${gaps.join(', ')}</p>` : ''}
+                ${running ? html`<p id="ag-progress" class="text-[10px] text-ai-200 mt-1"></p>` : ''}
               </div>
               <div class="flex flex-col items-end gap-1 flex-shrink-0">
                 <button data-action="make" data-card="${c.key}" ${blocked || busy ? 'disabled' : ''}
-                  class="px-3 h-8 rounded-xl text-[11px] font-bold border ${blocked || busy ? 'bg-slate-800 text-slate-500 border-white/10' : 'bg-purple-500/25 text-purple-100 border-purple-400/50'}">
+                  class="px-3 h-8 rounded-xl text-[11px] font-bold border ${blocked || busy ? 'bg-field text-faint border-line/10' : 'bg-ai-500/25 text-ai-100 border-ai-400/50'}">
                   ${running ? html`<i class="fa-solid fa-spinner fa-spin"></i>` : has ? '다시 만들기' : '만들기'}</button>
-                ${has ? html`<span class="text-[9px] text-emerald-300/80 whitespace-nowrap"><i class="fa-solid fa-check mr-0.5"></i>${madeOn(has)} 만듦</span>` : ''}
-                ${left != null ? html`<span class="text-[9px] text-slate-500 whitespace-nowrap">${left}/${access.card_limit}번 남음</span>` : ''}
+                ${has ? html`<span class="text-[9px] text-ok-300/80 whitespace-nowrap"><i class="fa-solid fa-check mr-0.5"></i>${madeOn(has)} 만듦</span>` : ''}
+                ${left != null ? html`<span class="text-[9px] text-faint whitespace-nowrap">${left}/${access.card_limit}번 남음</span>` : ''}
               </div>
             </div>
           </div>`;

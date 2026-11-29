@@ -1,0 +1,105 @@
+/* 앱 UI 색은 모두 여기에서 관리 (docs/PROJECT_GUIDE.md).
+   - 화면에서는 역할 이름만 씀: text-muted, bg-field, border-line/10, text-brand …  (slate-400 같은 팔레트 이름 · 직접 색값 금지, tests/theme-colors.test.js)
+   - 테마를 추가할 때는 같은 이름의 값만 덮어씀: :root[data-theme="이름"] { --color-page: …; }
+     항상 어두운 곳(사진 크게 보기, data-surface="dark")은 밝은 테마에서도 어두운 값을 다시 지정해야 함
+   - 여기에서 관리하지 않는 색: 멤버 · 카테고리 · 가이드 카드처럼 데이터를 구분하는 색, 지도 위 핀 · 동선(components/map.js 등),
+     내보내기 이미지(lib/report-canvas.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
+@theme static {
+  /* 바탕 */
+  --color-page: #060911;  /* 화면 바탕 */
+  --color-bar: #0a0f1d;  /* 상·하단 막대 */
+  --color-card: #15203b;  /* 카드 (glass-card) */
+  --color-field: oklch(27.9% 0.041 260.031);  /* 입력칸 · 보조 버튼 */
+  --color-raised: oklch(37.2% 0.044 257.287);  /* 눌림 · 올라온 칸 */
+  --color-raised-2: oklch(44.6% 0.043 257.281);
+  --color-dim: oklch(55.4% 0.046 257.417);  /* 흐린 채움 */
+  --color-scrim: #000;  /* 뒤를 가리는 막 (불투명도를 붙여 씀) */
+  --color-media: #000;  /* 사진 크게 보기 바탕 */
+
+  /* 글자 (진한 것부터) */
+  --color-strong: #fff;  /* 제목 · 강조 · 선택 테두리 */
+  --color-title: oklch(96.8% 0.007 247.896);
+  --color-body: oklch(92.9% 0.013 255.508);  /* 본문 */
+  --color-soft: oklch(86.9% 0.022 252.894);
+  --color-muted: oklch(70.4% 0.04 256.788);  /* 보조 설명 */
+  --color-faint: oklch(55.4% 0.046 257.417);
+  --color-ghost: oklch(44.6% 0.043 257.281);
+
+  /* 선 · 덧칠 */
+  --color-line: #fff;  /* 구분선 (border-line/10) */
+  --color-tint: #fff;  /* 얇게 덧칠 (bg-tint/5) */
+  --color-edge: oklch(55.4% 0.046 257.417);  /* 체크칸 테두리 */
+
+  /* 강조색 */
+  --color-brand: #00f2fe;  /* 주요 버튼 · 선택 */
+  --color-brand-2: #4facfe;  /* 진행 막대 끝색 */
+  --color-brand-check: oklch(78.9% 0.154 211.53);  /* 체크박스 */
+  --color-on-brand: #060911;  /* 밝은 채움 위 어두운 글자 */
+  --color-on-color: #fff;  /* 진한 색 채움 · 사진 · 지도 점 위 흰색 */
+
+  /* 주의 (노랑) */
+  --color-warn-100: oklch(96.2% 0.059 95.617);
+  --color-warn-200: oklch(92.4% 0.12 95.746);
+  --color-warn-300: oklch(87.9% 0.169 91.605);
+  --color-warn-400: oklch(82.8% 0.189 84.429);
+  --color-warn-500: oklch(76.9% 0.188 70.08);
+
+  /* 위험 · 삭제 (분홍빨강) */
+  --color-danger-200: oklch(89.2% 0.058 10.001);
+  --color-danger-300: oklch(81% 0.117 11.638);
+  --color-danger-400: oklch(71.2% 0.194 13.428);
+  --color-danger-500: oklch(64.5% 0.246 16.439);
+
+  /* 완료 · 좋음 (초록) */
+  --color-ok-200: oklch(90.5% 0.093 164.15);
+  --color-ok-300: oklch(84.5% 0.143 164.978);
+  --color-ok-400: oklch(76.5% 0.177 163.223);
+  --color-ok-500: oklch(69.6% 0.17 162.48);
+
+  /* 교통 · 지갑 안내 (하늘) */
+  --color-info-200: oklch(90.1% 0.058 230.902);
+  --color-info-300: oklch(82.8% 0.111 230.318);
+  --color-info-400: oklch(74.6% 0.16 232.661);
+  --color-info-500: oklch(68.5% 0.169 237.323);
+
+  /* AI · 가이드 · 출처 (보라) */
+  --color-ai-100: oklch(94.6% 0.033 307.174);
+  --color-ai-200: oklch(90.2% 0.063 306.703);
+  --color-ai-300: oklch(82.7% 0.119 306.383);
+  --color-ai-400: oklch(71.4% 0.203 305.504);
+  --color-ai-500: oklch(62.7% 0.265 303.9);
+
+  /* 사전 결제 · 숙박비 (남보라) */
+  --color-prepaid-100: oklch(94.3% 0.029 294.588);
+  --color-prepaid-200: oklch(89.4% 0.057 293.283);
+  --color-prepaid-300: oklch(81.1% 0.111 293.571);
+  --color-prepaid-400: oklch(70.2% 0.183 293.541);
+  --color-prepaid-500: oklch(60.6% 0.25 292.717);
+
+  /* 일정 · 할 일 날짜 (연두) */
+  --color-task-300: oklch(89.7% 0.196 126.665);
+  --color-task-400: oklch(84.1% 0.238 128.85);
+
+  /* 개인 몫 (분홍) */
+  --color-own-300: oklch(82.3% 0.12 346.018);
+  --color-own-400: oklch(71.8% 0.202 349.761);
+
+  /* 관리자 화면의 사진 표시 (주황) */
+  --color-thumb-300: oklch(83.7% 0.128 66.29);
+
+  /* 코드·문서에서 직접 쓰던 색 (값은 예전 그대로) */
+  --color-member-fallback: #e2e8f0;  /* 색이 없는 멤버 이름 */
+  --color-member-chip-fallback: #cbd5e1;  /* 색이 없는 멤버 선택 칩 글자 */
+  --color-option-bg: #1e293b;  /* PC 선택 목록 바탕 */
+  --color-option-text: #f1f5f9;
+  --color-md-text: #cbd5e1;  /* 가이드 본문 */
+  --color-md-sub: #94a3b8;  /* 표 머리 · 기울임 */
+  --color-md-place: #67e8f9;  /* 가이드의 장소 링크 */
+  --color-md-label: #7dd3fc;
+  --color-md-button: #1e293b;  /* 복사 버튼 바탕 */
+  --color-md-card: #060911;  /* 복사 카드 바탕 */
+  --color-map-bg: #090d16;  /* 지도를 불러오기 전 바탕 */
+  --color-map-chip: #060911;  /* 지도 위 출처 · 이름표 바탕 */
+  --color-map-chip-text: #cbd5e1;
+  --color-map-chip-sub: #94a3b8;
+}

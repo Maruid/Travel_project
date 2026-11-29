@@ -17,7 +17,7 @@ import { walletsOf, hasV20, hasV21 } from '../lib/ledger-data.js';
 
 const unitText = (c) => unitOf(c) ?? c;
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
-  ? 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50' : 'bg-slate-800 text-slate-300 border-white/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line/10'}`;
 
 // prefill: 새로 만들 때 채울 값 (공금 부족 안내에서 열 때)
 export function openMoveEditor(store, kind, id = null, prefill = {}) {
@@ -61,14 +61,14 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
   const nameOf = (mid) => store.member(mid)?.display_name || '?';
 
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-2">${title}${id ? ' 수정' : ''}</h3>
+    <h3 class="text-base font-black text-strong mb-2">${title}${id ? ' 수정' : ''}</h3>
     <form id="move-form" class="space-y-2.5">
       ${charge ? html`<div><span class="label">어느 지갑에 넣었나</span><div id="m-wallets" class="flex flex-wrap gap-1.5"></div></div>` : transfer ? html`
         <div class="grid grid-cols-2 gap-2">
           <div><label class="label">어느 용돈에서</label><select name="from_wallet" class="input">${wOpt(own, ownDefault)}</select></div>
           <div><label class="label">어느 공금으로</label><select name="wallet_id" class="input">${wOpt(poolW, toDefault)}</select></div>
         </div>
-        <p id="m-own" class="text-[11px] text-sky-200"></p>` : html`
+        <p id="m-own" class="text-[11px] text-info-200"></p>` : html`
         <div class="grid grid-cols-2 gap-2">
           <div><label class="label">빼는 곳</label><select name="from_wallet" class="input">${wOpt(withCurrent(cards, t.from_wallet), t.from_wallet || cards[0]?.id)}</select></div>
           <div><label class="label">넣는 곳</label><select name="wallet_id" class="input">${wOpt(withCurrent(cashes, t.wallet_id), t.wallet_id || cashes[0]?.id)}</select></div>
@@ -85,11 +85,11 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       ${withdraw ? html`<div><label class="label">ATM 수수료 (${unitText(L)}, 선택)</label>
         <input name="fee" type="number" min="0" step="any" inputmode="decimal" class="input font-mono" value="${fee ? Number(fee.amount) : ''}"></div>` : ''}
       ${charge && members.length > 1 ? html`<div id="share-box"></div>` : ''}
-      <details ${id || t.note ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 메모 <span class="font-mono text-slate-200">${dayLabel(t.topup_date)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
+      <details ${id || t.note ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 메모 <span class="font-mono text-body">${dayLabel(t.topup_date)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
         <div class="space-y-2 pt-1"><input type="date" name="topup_date" class="input" value="${t.topup_date}">
         <input name="note" class="input" maxlength="100" placeholder="메모" value="${t.note || ''}"></div></details>
       <button class="btn-primary">${id ? '수정 저장' : '저장'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#move-form', el);
     const amountNow = () => Number(form.elements.amount.value) || 0;
@@ -114,9 +114,9 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       form.elements.rate_in.classList.toggle('hidden', rateMode !== 'rate');
       const h = homeNow();
       const setting = `설정 환율 ${money((Number(b.rate) || 0) * base, H)}`;
-      if (!h || !amountNow()) { n.className = 'text-[11px] mt-1 text-slate-500'; n.textContent = `${setting} · 비워 두면 이 값으로 정산해요.`; return; }
+      if (!h || !amountNow()) { n.className = 'text-[11px] mt-1 text-faint'; n.textContent = `${setting} · 비워 두면 이 값으로 정산해요.`; return; }
       const odd = chargeRate({ amount: amountNow(), home_amount: h }, Number(b.rate)).status === 'odd';
-      n.className = `text-[11px] mt-1 ${odd ? 'text-amber-300 font-bold' : 'text-emerald-300'}`;
+      n.className = `text-[11px] mt-1 ${odd ? 'text-warn-300 font-bold' : 'text-ok-300'}`;
       n.textContent = `${base.toLocaleString('ko-KR')}${unitText(L)} = ${money((h / amountNow()) * base, H)}${rateMode === 'rate' ? ` · 원화 ${money(h, H)}` : ''}${odd ? ` · ${setting}과 크게 달라요. 금액을 확인해 주세요.` : ''}`;
     }
     function drawShares() {
@@ -124,20 +124,20 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       if (!box) return;
       const w = walletNow();
       if (w?.personal) {
-        setHTML(box, html`<p class="text-[11px] text-slate-400">개인 지갑은 ${nameOf(w.holder)} 돈이라 나눠 적지 않아요. 같이 낸 돈이면 위에서 공금 지갑을 골라 주세요.</p>`);
+        setHTML(box, html`<p class="text-[11px] text-muted">개인 지갑은 ${nameOf(w.holder)} 돈이라 나눠 적지 않아요. 같이 낸 돈이면 위에서 공금 지갑을 골라 주세요.</p>`);
         return;
       }
-      const fundBox = v21 ? html`<label class="flex items-start gap-2 text-[11px] text-sky-200 mb-1.5">
-        <input type="checkbox" data-fund ${fromFund ? 'checked' : ''} class="accent-sky-400 mt-0.5"><span>모은 여행비에서 환전 · 충전했어요
-        <span class="block text-[10px] text-slate-500">누가 더 낸 것으로 치지 않아요. 위에 실제로 낸 원화를 적어 주세요.</span></span></label>` : '';
+      const fundBox = v21 ? html`<label class="flex items-start gap-2 text-[11px] text-info-200 mb-1.5">
+        <input type="checkbox" data-fund ${fromFund ? 'checked' : ''} class="accent-info-400 mt-0.5"><span>모은 여행비에서 환전 · 충전했어요
+        <span class="block text-[10px] text-faint">누가 더 낸 것으로 치지 않아요. 위에 실제로 낸 원화를 적어 주세요.</span></span></label>` : '';
       if (v21 && fromFund) { setHTML(box, html`${fundBox}`); return; }
       setHTML(box, html`${fundBox}<div class="flex items-center justify-between"><span class="label">누가 얼마 넣었나</span>
           <span class="flex gap-1"><button type="button" data-mode="equal" class="${chipCls(!custom)}">똑같이</button><button type="button" data-mode="custom" class="${chipCls(custom)}">직접</button></span></div>
         ${custom ? html`<div class="space-y-1.5 mt-1.5">${members.map((m) => html`<div class="flex items-center gap-2">
-            <span class="w-16 text-[11px] truncate" style="color:${color(m.color, '#e2e8f0')}">${m.display_name}</span>
+            <span class="w-16 text-[11px] truncate" style="color:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
             <input data-share-id="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${shares.get(m.id) || ''}"></div>`)}</div>
           <p id="share-sum" class="text-[10px] mt-1"></p>`
-          : html`<p class="text-[11px] text-slate-400 mt-1">${members.length}명이 ${money(amountNow() / members.length, L)}씩</p>`}`);
+          : html`<p class="text-[11px] text-muted mt-1">${members.length}명이 ${money(amountNow() / members.length, L)}씩</p>`}`);
       sumNote();
     }
     function sumNote() {
@@ -145,7 +145,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       if (!n) return;
       const diff = amountNow() - [...shares.values()].reduce((a, v) => a + v, 0);
       const ok = Math.abs(diff) < 1;
-      n.className = `text-[10px] mt-1 ${ok ? 'text-emerald-300' : 'text-amber-300'}`;
+      n.className = `text-[10px] mt-1 ${ok ? 'text-ok-300' : 'text-warn-300'}`;
       n.textContent = ok ? '받은 금액과 합이 맞아요.' : `받은 금액과 ${money(diff, L)} 차이`;
     }
     const onClick = (ev) => {

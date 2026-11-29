@@ -14,30 +14,30 @@ export function openReportExport(store, { includePrepaid }) {
   let url = null; let dead = false; let token = 0;
   const drop = () => { if (url) URL.revokeObjectURL(url); url = null; st.result = null; };
   const stamp = () => todayIn(store.trip.timezone).replaceAll('-', '');
-  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full flex items-center gap-2.5 p-3 rounded-2xl bg-slate-800/80 border border-white/10 text-left disabled:opacity-50">
-    <i class="fa-solid ${icon} text-neon-cyan w-5 text-center"></i>
-    <span class="min-w-0"><span class="block text-xs font-bold text-white">${title}</span><span class="block text-[10px] text-slate-400">${desc}</span></span></button>`;
-  const check = (key, label) => html`<label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input type="checkbox" data-opt="${key}" ${st[key] ? 'checked' : ''} ${st.busy ? 'disabled' : ''} class="accent-cyan-400">${label}</label>`;
+  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full flex items-center gap-2.5 p-3 rounded-2xl bg-field/80 border border-line/10 text-left disabled:opacity-50">
+    <i class="fa-solid ${icon} text-brand w-5 text-center"></i>
+    <span class="min-w-0"><span class="block text-xs font-bold text-strong">${title}</span><span class="block text-[10px] text-muted">${desc}</span></span></button>`;
+  const check = (key, label) => html`<label class="flex items-center gap-1.5 text-[11px] text-body"><input type="checkbox" data-opt="${key}" ${st[key] ? 'checked' : ''} ${st.busy ? 'disabled' : ''} class="accent-brand-check">${label}</label>`;
 
   openSheet(html`<div id="rx-body"></div>`, (el) => {
     const body = $('#rx-body', el);
     const draw = () => setHTML(body, html`
-      <h3 class="text-base font-black text-white mb-1">결산 내보내기</h3>
-      <p class="text-[11px] text-slate-400 mb-2">${includePrepaid ? '사전 결제 포함' : '사전 결제 제외'} (결산 화면의 선택을 따라요. CSV 는 모두 담아요.)</p>
+      <h3 class="text-base font-black text-strong mb-1">결산 내보내기</h3>
+      <p class="text-[11px] text-muted mb-2">${includePrepaid ? '사전 결제 포함' : '사전 결제 제외'} (결산 화면의 선택을 따라요. CSV 는 모두 담아요.)</p>
       <div class="flex gap-4 mb-2">${check('hideAmounts', '금액 숨기기')}${check('hideMembers', '사람별 몫 빼기')}</div>
       <div class="space-y-1.5">
         ${btn('rx-summary', 'fa-chart-simple', '결산 이미지', '총액 · 사람별 · 항목별 · 날짜별 · 큰 지출')}
         ${btn('rx-map', 'fa-map-location-dot', '지도 이미지', '전체 + 확대 지도, 번호별 목록')}
         ${btn('rx-csv', 'fa-file-csv', '지출 내역 CSV', '엑셀용. 금액 숨기기 · 몫 빼기는 적용되지 않아요')}
       </div>
-      ${st.needApk ? html`<div class="mt-2 p-3 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-100">
+      ${st.needApk ? html`<div class="mt-2 p-3 rounded-2xl bg-warn-500/10 border border-warn-400/40 text-[11px] text-warn-100">
         CSV 저장은 새 안드로이드 앱이 필요해요. 새 앱을 설치한 뒤 다시 눌러 주세요.
         <button data-action="rx-apk" class="btn-ghost w-full mt-1.5"><i class="fa-solid fa-download mr-1"></i>새 앱 받기</button></div>` : ''}
-      ${st.status ? html`<p class="mt-2 text-[11px] text-slate-300" role="status">${st.status}</p>` : ''}
+      ${st.status ? html`<p class="mt-2 text-[11px] text-soft" role="status">${st.status}</p>` : ''}
       ${st.result ? html`<div class="mt-2">
-        ${st.result.notice ? html`<p class="mb-1.5 text-[11px] text-amber-200">${st.result.notice}</p>` : ''}
+        ${st.result.notice ? html`<p class="mb-1.5 text-[11px] text-warn-200">${st.result.notice}</p>` : ''}
         <button data-action="rx-save" class="btn-primary">이미지 저장</button>
-        <img src="${url}" alt="만든 이미지 미리 보기" class="w-full mt-2 rounded-xl border border-white/10">
+        <img src="${url}" alt="만든 이미지 미리 보기" class="w-full mt-2 rounded-xl border border-line/10">
       </div>` : ''}`);
 
     async function make(kind) {

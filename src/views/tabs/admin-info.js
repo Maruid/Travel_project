@@ -33,36 +33,36 @@ export function mount(root, store) {
         <section class="glass-card rounded-2xl p-4 flex items-center gap-3">
           <span class="text-3xl leading-none flex-shrink-0">${t.cover_emoji || '✈️'}</span>
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-black text-white truncate">${t.title}</p>
-            <p class="text-[10px] text-slate-400 truncate">${[t.destination, shortDateRange(t.start_date, t.end_date), t.timezone].filter(Boolean).join(' · ')}</p>
+            <p class="text-sm font-black text-strong truncate">${t.title}</p>
+            <p class="text-[10px] text-muted truncate">${[t.destination, shortDateRange(t.start_date, t.end_date), t.timezone].filter(Boolean).join(' · ')}</p>
           </div>
         </section>
-        <p class="text-[10px] text-amber-200/80 px-1"><i class="fa-solid fa-user-shield mr-1"></i>관리자 보기는 읽기 전용이에요. 고치려면 초대 링크로 참여해야 해요. 열어 봐도 최근 활동은 바뀌지 않아요.</p>
+        <p class="text-[10px] text-warn-200/80 px-1"><i class="fa-solid fa-user-shield mr-1"></i>관리자 보기는 읽기 전용이에요. 고치려면 초대 링크로 참여해야 해요. 열어 봐도 최근 활동은 바뀌지 않아요.</p>
 
-        <h2 class="text-[11px] font-black text-slate-500 tracking-wider px-1 pt-2">데이터</h2>
+        <h2 class="text-[11px] font-black text-faint tracking-wider px-1 pt-2">데이터</h2>
         <section class="glass-card rounded-2xl p-3 grid grid-cols-3 gap-2">
           ${counts.map(([k, v]) => html`<div class="text-center py-1">
-            <span class="block text-base font-black font-mono text-white">${v}</span>
-            <span class="block text-[10px] text-slate-400">${k}</span></div>`)}
+            <span class="block text-base font-black font-mono text-strong">${v}</span>
+            <span class="block text-[10px] text-muted">${k}</span></div>`)}
         </section>
-        <p class="text-[10px] text-slate-500 px-1">만든 날 ${String(t.created_at || '').slice(0, 10) || '-'} · 최근 활동 ${ago(lastSeen)}</p>
+        <p class="text-[10px] text-faint px-1">만든 날 ${String(t.created_at || '').slice(0, 10) || '-'} · 최근 활동 ${ago(lastSeen)}</p>
 
-        <h2 class="text-[11px] font-black text-slate-500 tracking-wider px-1 pt-2">멤버 ${members.length}명</h2>
+        <h2 class="text-[11px] font-black text-faint tracking-wider px-1 pt-2">멤버 ${members.length}명</h2>
         <section class="set-group">
           ${members.map((m) => html`
             <div class="flex items-center justify-between gap-2 px-3.5 py-2.5">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${color(m.color, '#64748b')}"></span>
-                <span class="text-xs font-bold text-white truncate">${m.display_name}</span>
-                ${m.role === 'owner' ? html`<span class="text-[9px] px-1.5 rounded bg-amber-500/20 text-amber-300 font-bold">owner</span>` : ''}
-                ${store.deviceCount(m.id) === 0 ? html`<span class="text-[9px] text-slate-500">미연결</span>` : ''}
+                <span class="text-xs font-bold text-strong truncate">${m.display_name}</span>
+                ${m.role === 'owner' ? html`<span class="text-[9px] px-1.5 rounded bg-warn-500/20 text-warn-300 font-bold">owner</span>` : ''}
+                ${store.deviceCount(m.id) === 0 ? html`<span class="text-[9px] text-faint">미연결</span>` : ''}
               </div>
-              <span class="text-[10px] text-slate-500 flex-shrink-0">${ago(m.last_seen_at)}</span>
+              <span class="text-[10px] text-faint flex-shrink-0">${ago(m.last_seen_at)}</span>
             </div>`)}
         </section>
 
         <div class="pt-3">
-          <button data-action="admin-delete" class="w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/30 text-xs font-bold">여행 삭제 (관리자)</button>
+          <button data-action="admin-delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">여행 삭제 (관리자)</button>
         </div>
       </div>`);
   }

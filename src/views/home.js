@@ -32,13 +32,13 @@ export async function render(app) {
   setHTML(app, html`
     <header class="px-4 glass-nav sticky top-0 z-40 flex items-center justify-between" style="height:calc(2.75rem + var(--sat)); padding-top:var(--sat)">
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-neon-cyan animate-pulse shadow-[0_0_8px_#00f2fe]"></span>
-        <h1 class="text-sm font-black tracking-wide text-white">MY TRIPS</h1>
+        <span class="w-2.5 h-2.5 rounded-full bg-brand animate-pulse shadow-[0_0_8px_var(--color-brand)]"></span>
+        <h1 class="text-sm font-black tracking-wide text-strong">MY TRIPS</h1>
       </div>
       <div class="flex items-center gap-2">
         <span id="chip-slot"></span>
-        <button data-action="app-settings" title="앱 설정" aria-label="앱 설정" class="w-8 h-8 rounded-lg text-slate-400 hover:text-white flex items-center justify-center"><i class="fa-solid fa-gear text-sm"></i></button>
-        <button data-action="admin" class="text-[10px] text-slate-500 hover:text-slate-300">관리자</button>
+        <button data-action="app-settings" title="앱 설정" aria-label="앱 설정" class="w-8 h-8 rounded-lg text-muted hover:text-strong flex items-center justify-center"><i class="fa-solid fa-gear text-sm"></i></button>
+        <button data-action="admin" class="text-[10px] text-faint hover:text-soft">관리자</button>
       </div>
     </header>
 
@@ -67,14 +67,14 @@ export async function render(app) {
     const when = agoText(listAt);
     let body = '';
     if (offline) {
-      body = html`<div class="glass-card rounded-2xl px-3 py-2.5 flex items-center gap-2 border border-amber-500/30">
-        <i class="fa-solid fa-plane text-amber-300"></i>
-        <span class="flex-1 text-[11px] text-amber-100">오프라인 · ${when ? `${when} 받은 내용이에요` : '이 기기에 저장된 내용이에요'}</span></div>`;
+      body = html`<div class="glass-card rounded-2xl px-3 py-2.5 flex items-center gap-2 border border-warn-500/30">
+        <i class="fa-solid fa-plane text-warn-300"></i>
+        <span class="flex-1 text-[11px] text-warn-100">오프라인 · ${when ? `${when} 받은 내용이에요` : '이 기기에 저장된 내용이에요'}</span></div>`;
     } else if (failed && !fresh) {
-      body = html`<div class="glass-card rounded-2xl px-3 py-2.5 flex items-center gap-2 border border-amber-500/30">
-        <i class="fa-solid fa-wifi text-amber-300"></i>
-        <span class="flex-1 text-[11px] text-amber-100">서버에 연결하지 못했어요${when ? ` · ${when} 받은 목록` : ''}</span>
-        <button data-action="retry" class="text-[11px] font-bold text-neon-cyan px-2">다시 시도</button></div>`;
+      body = html`<div class="glass-card rounded-2xl px-3 py-2.5 flex items-center gap-2 border border-warn-500/30">
+        <i class="fa-solid fa-wifi text-warn-300"></i>
+        <span class="flex-1 text-[11px] text-warn-100">서버에 연결하지 못했어요${when ? ` · ${when} 받은 목록` : ''}</span>
+        <button data-action="retry" class="text-[11px] font-bold text-brand px-2">다시 시도</button></div>`;
     }
     setHTML(slot('#net-slot'), body || html``);
   }
@@ -97,17 +97,17 @@ export async function render(app) {
       const at = idx[t.trip_id]?.at;
       const note = !showSaved ? '' : cached ? (at ? `저장됨 · ${agoText(at)}` : '저장됨') : '이 기기에 아직 저장되지 않았어요';
       return html`
-        <button data-action="${locked ? 'open-locked' : 'open'}" data-id="${t.trip_id}" class="w-full text-left glass-card p-4 rounded-2xl flex items-center gap-3 hover:border-slate-500 transition ${locked ? 'opacity-50' : ''}">
+        <button data-action="${locked ? 'open-locked' : 'open'}" data-id="${t.trip_id}" class="w-full text-left glass-card p-4 rounded-2xl flex items-center gap-3 hover:border-edge transition ${locked ? 'opacity-50' : ''}">
           <span class="text-2xl">${t.cover_emoji || '✈️'}</span>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5">
-              <h2 class="font-extrabold text-white text-sm truncate">${t.title}</h2>
-              ${t.my_role === 'owner' ? html`<span class="text-[9px] px-1.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">owner</span>` : ''}
+              <h2 class="font-extrabold text-strong text-sm truncate">${t.title}</h2>
+              ${t.my_role === 'owner' ? html`<span class="text-[9px] px-1.5 rounded bg-warn-500/20 text-warn-300 border border-warn-500/30 font-bold">owner</span>` : ''}
             </div>
-            <p class="text-[11px] text-slate-400 font-mono">${t.destination || ''} ${t.start_date ? `· ${t.start_date} ~ ${t.end_date || ''}` : ''}</p>
-            ${note ? html`<p class="text-[10px] mt-0.5 ${cached ? 'text-slate-500' : 'text-amber-300/80'}"><i class="fa-solid ${cached ? 'fa-circle-check' : 'fa-cloud-arrow-down'} mr-1"></i>${note}</p>` : ''}
+            <p class="text-[11px] text-muted font-mono">${t.destination || ''} ${t.start_date ? `· ${t.start_date} ~ ${t.end_date || ''}` : ''}</p>
+            ${note ? html`<p class="text-[10px] mt-0.5 ${cached ? 'text-faint' : 'text-warn-300/80'}"><i class="fa-solid ${cached ? 'fa-circle-check' : 'fa-cloud-arrow-down'} mr-1"></i>${note}</p>` : ''}
           </div>
-          <span class="text-[10px] text-slate-500">${t.member_count != null ? `${t.member_count}명` : ''}</span>
+          <span class="text-[10px] text-faint">${t.member_count != null ? `${t.member_count}명` : ''}</span>
         </button>`;
     })}`);
   }
@@ -116,8 +116,8 @@ export async function render(app) {
   function drawLogin() {
     setHTML(slot('#login-slot'), navigator.onLine && !user?.offline ? html`
       <div class="glass-card p-4 rounded-2xl space-y-2">
-        <p class="text-xs font-bold text-slate-300"><i class="fa-solid fa-mobile-screen-button text-neon-cyan mr-1"></i>다른 기기에서 쓰던 여행이 안 보이나요?</p>
-        <p class="text-[10px] text-slate-500 leading-relaxed">Google 로 쓰고 있었다면 오른쪽 위 로그인을, 로그인 없이 쓰고 있었다면 기존 기기에서 받은 기기 추가 코드를 입력하세요.</p>
+        <p class="text-xs font-bold text-soft"><i class="fa-solid fa-mobile-screen-button text-brand mr-1"></i>다른 기기에서 쓰던 여행이 안 보이나요?</p>
+        <p class="text-[10px] text-faint leading-relaxed">Google 로 쓰고 있었다면 오른쪽 위 로그인을, 로그인 없이 쓰고 있었다면 기존 기기에서 받은 기기 추가 코드를 입력하세요.</p>
         <div class="grid grid-cols-2 gap-2">
           <button data-action="account-login" class="btn-ghost py-2"><i class="fa-brands fa-google mr-1"></i>Google 로그인</button>
           <button data-action="device-code" class="btn-ghost py-2"><i class="fa-solid fa-key mr-1"></i>기기 추가 코드</button>
@@ -130,16 +130,16 @@ export async function render(app) {
   function drawWelcome() {
     const show = isApp() && !welcomed() && navigator.onLine;
     setHTML(slot('#welcome-slot'), show ? html`
-      <div class="glass-card p-4 rounded-2xl space-y-2 border border-neon-cyan/40">
+      <div class="glass-card p-4 rounded-2xl space-y-2 border border-brand/40">
         <div class="flex items-start gap-2">
-          <p class="flex-1 text-xs font-bold text-white"><i class="fa-solid fa-hand-sparkles text-neon-cyan mr-1"></i>앱에 오신 걸 환영해요</p>
-          <button data-action="welcome-close" class="w-6 h-6 -mt-1 text-slate-400" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+          <p class="flex-1 text-xs font-bold text-strong"><i class="fa-solid fa-hand-sparkles text-brand mr-1"></i>앱에 오신 걸 환영해요</p>
+          <button data-action="welcome-close" class="w-6 h-6 -mt-1 text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">앱은 크롬과 저장 공간이 따로라, 크롬에서 쓰던 여행은 아래 방법으로 이어서 쓸 수 있어요.</p>
-        <ul class="text-[11px] text-slate-300 space-y-1 leading-relaxed">
-          <li><b class="text-white">Google 로 쓰고 있었다면</b> → Google 로그인</li>
-          <li><b class="text-white">로그인 없이 쓰고 있었다면</b> → 크롬의 설정 탭 → "다른 기기에서도 쓰기"에서 코드를 받아 기기 추가 코드에 입력</li>
-          <li><b class="text-white">처음이라면</b> → 받은 초대 링크를 붙여 넣기</li>
+        <p class="text-[11px] text-muted leading-relaxed">앱은 크롬과 저장 공간이 따로라, 크롬에서 쓰던 여행은 아래 방법으로 이어서 쓸 수 있어요.</p>
+        <ul class="text-[11px] text-soft space-y-1 leading-relaxed">
+          <li><b class="text-strong">Google 로 쓰고 있었다면</b> → Google 로그인</li>
+          <li><b class="text-strong">로그인 없이 쓰고 있었다면</b> → 크롬의 설정 탭 → "다른 기기에서도 쓰기"에서 코드를 받아 기기 추가 코드에 입력</li>
+          <li><b class="text-strong">처음이라면</b> → 받은 초대 링크를 붙여 넣기</li>
         </ul>
         <div class="grid grid-cols-3 gap-1.5">
           <button data-action="account-login" class="btn-ghost py-2 text-[11px]"><i class="fa-brands fa-google mr-1"></i>로그인</button>
@@ -235,8 +235,8 @@ export async function render(app) {
 // 앱에서 초대 · 보기 전용 링크 붙여넣기 → 그 화면으로 (앱은 링크를 눌러도 크롬이 열리므로)
 function openLinkEntry() {
   openSheet(html`
-    <h3 class="text-base font-black text-white mb-1">초대 링크로 참여</h3>
-    <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">받은 초대 링크(또는 보기 전용 링크)를 통째로 붙여 넣으세요. 메시지 글과 섞여 있어도 돼요.</p>
+    <h3 class="text-base font-black text-strong mb-1">초대 링크로 참여</h3>
+    <p class="text-[11px] text-muted mb-3 leading-relaxed">받은 초대 링크(또는 보기 전용 링크)를 통째로 붙여 넣으세요. 메시지 글과 섞여 있어도 돼요.</p>
     <form id="link-form" class="space-y-2.5">
       <textarea name="link" rows="3" class="input text-xs" placeholder="https://maruid.github.io/Travel_project/#/join/…" required></textarea>
       <button class="btn-primary">열기</button>
