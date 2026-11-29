@@ -33,7 +33,8 @@ import { openPicker, placeItem } from '../../components/picker.js';
 import { parseFilter, filterToString, activeCount, pruneFilter, passesFilter, searchPlaces, groupCategories, EMPTY_FILTER } from '../../lib/place-filter.js';
 import { hoursStatus } from '../../lib/hours.js';
 import { checkEnrich } from '../../lib/enrich-check.js';
-import { todayIn, dateRange } from '../../lib/format.js';
+import { todayIn, dateRange, dayLabel } from '../../lib/format.js';
+import { toZoned, fromZoned } from '../../lib/zoned-time.js';
 
 // 지도 높이 세 단계 (장소 탭 높이 대비 %)
 // 지도 높이: 기본 높이(%)는 손잡이로 끌어 정하고 기기에 기억. 지도는 크기가 그대로이고
@@ -925,6 +926,7 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
   const today = todayIndexMondayFirst(tz);
   // 이 장소에 연결된 가이드 카드 (명소 체크포인트 · 숙소 정보 등)
   const guidesFor = readOnly ? [] : guidesLinking(store, p.id);
+  const visit = toZoned(p.visited_at, tz);
   // 숙소 카테고리: 숙박비를 경비 사전 결제로 (migration_018)
   const stayPay = !readOnly && cat?.kind === 'lodging' && 'money_mode' in (store.budget || {})
     ? { row: store.list('expenses').find((e) => e.prepaid && e.place_id === p.id) || null } : null;
@@ -947,6 +949,11 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
         <button data-action="toggle-visited" class="flex justify-center">${act('', '<i class="fa-solid fa-check"></i>', p.visited_at ? '다녀옴 ✓' : '다녀옴', !!p.visited_at)}</button>
         <button data-action="more" class="flex justify-center">${act('', '<i class="fa-solid fa-ellipsis"></i>', '더보기')}</button>`}
     </div>
+    ${visit ? html`
+      <div class="-mt-1 mb-2 px-1 flex items-center gap-2 text-[11px]">
+        <span class="flex-1 min-w-0 text-ok-300"><i class="fa-solid fa-check mr-1"></i>다녀옴 · ${dayLabel(visit.date)} ${visit.time}</span>
+        ${readOnly ? '' : html`<button data-action="visit-time" class="btn-ghost !py-1 flex-shrink-0">시각 수정</button>`}
+      </div>` : ''}
     ${readOnly ? '' : html`
       <button data-action="spend-here" class="btn-ghost w-full mb-2 py-2.5 !text-ok-200 !border-ok-400/40"><i class="fa-solid fa-receipt mr-1.5"></i>지금 경비 넣기</button>`}
     ${names.length ? html`<p class="-mt-1 mb-2 text-[11px] text-danger-200 truncate"><i class="fa-solid fa-heart text-danger-400 mr-1"></i>${names.join(', ')}</p>` : ''}
@@ -983,6 +990,33 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
     </div>`;
 }
 
+// 다녀온 날짜 · 시각 고치기 (여행지 시간). [다녀옴]은 누른 시각이 저장돼서 나중에 고칠 수 있게
+function openVisitTime(store, id, done) {
+  if (store.readOnly) { store.blockWrite(); return; }
+  const p = store.get('places', id);
+  const cur = toZoned(p?.visited_at, store.trip.timezone);
+  if (!cur) { done(); return; }
+  openSheet(html`<h3 class="text-base font-black text-strong mb-1">다녀온 시각</h3>
+    <p class="text-[11px] text-muted mb-3">${p.name} · 여행지 시간(${store.trip.timezone || 'UTC'}) 기준</p>
+    <form id="visit-form" class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="label">날짜</label><input type="date" name="date" class="input" required value="${cur.date}"></div>
+        <div><label class="label">시각</label><input type="time" name="time" class="input" required value="${cur.time}"></div></div>
+      <button class="btn-primary">저장</button></form>`, (el) => {
+    $('#visit-form', el).addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const v = formValues(ev.target);
+      const at = fromZoned(v.date, v.time, store.trip.timezone);
+      if (!at) { toast('날짜와 시각을 입력해 주세요.', 'error'); return; }
+      if (v.date !== cur.date || v.time !== cur.time) {
+        store.update('places', id, { visited_at: at });
+        toast('다녀온 시각을 바꿨어요.');
+      }
+      done();
+    });
+  });
+}
+
 export function openPlaceDetail(store, id, from) {
   const p = store.get('places', id);
   if (!p) return;
@@ -1005,6 +1039,7 @@ export function openPlaceDetail(store, id, from) {
       toast(on ? '다녀온 곳으로 표시했어요.' : '다녀옴 표시를 지웠어요.');
       reopen();
     },
+    'visit-time': () => openVisitTime(store, id, reopen),
     more: () => openPlaceMore(store, p, from, reopen),
     'spend-here': async () => {
       const { openExpenseEditor } = await import('./budget.js');
