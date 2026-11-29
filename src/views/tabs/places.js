@@ -21,7 +21,7 @@ import { progressTicker, timingText, sourceLabel } from '../../lib/ai-stream.js'
 import { isGoogleMapsUrl } from '../../lib/maps-link.js';
 import { takePendingShare } from '../../lib/share-in.js';
 import { color, icon } from '../../lib/safe.js';
-import { splitScroll, sheetTakesGesture, sheetMaxOff, releaseVelocity } from '../../lib/sheet-scroll.js';
+import { splitScroll, sheetTakesGesture, sheetMaxOff, sheetCardOff, releaseVelocity } from '../../lib/sheet-scroll.js';
 import { linkedPlaceIds } from '../../lib/place-link.js';
 import { navigate } from '../../router.js';
 import {
@@ -120,6 +120,7 @@ export function mount(root, store) {
     selectedId: null,
     collapsed: getPref(PREF_MAP_COLLAPSED),
     mapPct: readMapPct(getPrefStr(PREF_MAP_SIZE)),
+    mapCard: false,        // 지도 보기 카드: 선택한 카드가 다 안 들어갈 만큼 지도가 크면 헤더 없이 그 카드만
     compactList: getPrefStr(PREF_LIST_MODE) === 'compact',
     resetNext: 'all',      // 초기화 버튼이 다음에 할 동작: 'all'(전체 보기) ↔ 'anchor'(기준점)
   };
@@ -129,14 +130,17 @@ export function mount(root, store) {
       <div id="map-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-faint">
         <i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
       <div id="map" class="w-full h-full z-10"></div>
-      <!-- 기준점: 작은 버튼 하나 → 고르기 창 -->
-      <button data-action="anchor-pick" class="absolute top-2 left-2 z-20 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-page/85 border border-line/20 flex items-center gap-1 text-[11px] text-title font-bold" aria-label="거리 기준점">
-        <i class="fa-solid fa-location-dot text-brand text-[10px]"></i>
-        <span id="anchor-label" class="truncate">기준점</span>
-        <i class="fa-solid fa-caret-down text-muted text-[10px]"></i>
-      </button>
+      <!-- 기준점: 작은 버튼 하나 → 고르기 창. 필터 버튼은 목록 헤더가 숨는 지도 보기 카드에서만 -->
+      <div class="absolute top-2 left-2 right-2 z-20 flex items-center gap-1.5 pointer-events-none">
+        <button data-action="anchor-pick" class="pointer-events-auto min-w-0 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-page/85 border border-line/20 flex items-center gap-1 text-[11px] text-title font-bold" aria-label="거리 기준점">
+          <i class="fa-solid fa-location-dot text-brand text-[10px]"></i>
+          <span id="anchor-label" class="truncate">기준점</span>
+          <i class="fa-solid fa-caret-down text-muted text-[10px]"></i>
+        </button>
+        <button data-action="filter" id="btn-map-filter" class="hidden"></button>
+      </div>
       <!-- 내 위치 · 초기화: 오른쪽 아래 세로로 -->
-      <div class="absolute bottom-2 right-2 z-20 flex flex-col gap-1.5">
+      <div id="map-tools" class="absolute bottom-2 right-2 z-20 flex flex-col gap-1.5">
         <button data-action="gps" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-brand border border-brand/40" title="내 위치">
           <i class="fa-solid fa-location-crosshairs text-sm"></i>
         </button>
@@ -152,8 +156,8 @@ export function mount(root, store) {
       <button data-action="toggle-map" class="absolute right-2 h-5 px-2 rounded-md text-[10px] text-muted font-bold"><i class="fa-solid fa-chevron-up mr-0.5"></i>접기</button>
     </div>
     <div id="map-bar" class="hidden relative w-full h-9 flex-shrink-0 border-b border-line/10">
-      <button data-action="toggle-map" class="w-full h-full flex items-center justify-center gap-2 text-[11px] text-soft font-bold">
-        <i class="fa-solid fa-map text-brand"></i><span id="map-bar-text">지도 펼치기</span><i class="fa-solid fa-chevron-down"></i>
+      <button data-action="toggle-map" class="w-full h-full px-[4.75rem] flex items-center justify-center gap-2 text-[11px] text-soft font-bold">
+        <i class="fa-solid fa-map text-brand flex-shrink-0"></i><span id="map-bar-text" class="min-w-0 truncate">지도 펼치기</span><i class="fa-solid fa-chevron-down flex-shrink-0"></i>
       </button>
       <button data-action="list-mode" class="list-mode-btn absolute left-2 top-2 h-5 px-2 rounded-md text-[10px] font-bold"></button>
     </div>
@@ -306,7 +310,11 @@ export function mount(root, store) {
     const n = activeCount(f);
     const btn = $('#btn-filter', root);
     btn.className = `flex-shrink-0 h-7 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 ${n ? 'bg-brand/15 text-brand border border-brand/50' : 'glass-card text-soft'}`;
-    setHTML(btn, html`<i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? html` · ${n}` : ''}`);
+    const label = html`<i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? html` · ${n}` : ''}`;
+    setHTML(btn, label);
+    const onMap = $('#btn-map-filter', root);
+    onMap.className = `${state.mapCard ? 'flex' : 'hidden'} pointer-events-auto flex-shrink-0 h-8 px-2.5 rounded-full glass-card bg-page/85 text-[11px] font-bold items-center gap-1 border ${n ? 'text-brand border-brand/60' : 'text-title border-line/20'}`;
+    setHTML(onMap, label);
     const bar = $('#filter-chips', root);
     bar.classList.toggle('hidden', !n);
     if (!n) { setHTML(bar, html``); return; }
@@ -466,8 +474,11 @@ export function mount(root, store) {
     const likes = store.likeMap();
     const meId = store.me?.id;
 
-    setHTML($('#place-list', root), rows.length ? html`${rows.map(({ p, walk, cat }) => {
+    if (state.mapCard && !rows.some((r) => r.p.id === state.selectedId)) setMapCard(false);
+    const shown = state.mapCard ? rows.filter((r) => r.p.id === state.selectedId) : rows;
+    setHTML($('#place-list', root), shown.length ? html`${shown.map(({ p, walk, cat }) => {
       const selected = p.id === state.selectedId;
+      const clamp = !selected || state.mapCard;   // 지도 보기 카드는 설명 2줄 (전체는 상세에서)
       const badges = placeBadges(p, cat, store.trip?.timezone);
       // 2줄: 별점(리뷰 수) · 가격 · 지역 — 지금 정렬 기준은 강조
       const hl = 'px-1 rounded border';
@@ -499,7 +510,7 @@ export function mount(root, store) {
               ${selected ? badges : badges.slice(0, BADGE_COLLAPSED_MAX)}
               ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} bg-field text-soft border-line/10">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
             </div>` : ''}
-            ${p.signature || p.description ? html`<p class="text-[11px] ${selected ? '' : 'line-clamp-2'}">
+            ${p.signature || p.description ? html`<p class="text-[11px] ${clamp ? 'line-clamp-2' : ''}">
               ${p.signature ? html`<span class="font-medium text-brand">${p.signature}</span>` : ''}
               ${p.description ? html`<span class="text-muted">${p.signature ? ' · ' : ''}${p.description}</span>` : ''}</p>` : ''}
           </div>
@@ -531,25 +542,86 @@ export function mount(root, store) {
           <button data-action="import-places" class="btn-ghost py-2.5"><i class="fa-solid fa-file-import mr-1"></i>다른 여행에서</button>
         </div>
       </div>`);
-    clampOff();
+    if (state.mapCard) fitCard(); else clampOff();
   }
 
   // 장소 선택 (id = null 이면 해제). 지도가 펼쳐져 있으면 그 위치로 이동
   function select(id, { from = 'list' } = {}) {
     state.selectedId = id;
     const p = id ? store.get('places', id) : null;
+    const onMap = !!p && p.lat != null && !state.collapsed;
+    if (!onMap) setMapCard(false);
     // 카드를 고르면 목록 판을 내려 지도를 다 보여 줌
     stopFling();
-    if (p && p.lat != null && sheetOff > 0) setOff(0, true);
-    if (map && p && p.lat != null && !state.collapsed) {
-      map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), ZOOM_SELECT), { duration: 0.5 });
-    }
-    const rows = filtered();
+    if (onMap && !state.mapCard && sheetOff > 0) setOff(0, true);
+    let rows = filtered();
     renderMarkers(rows);
     renderList(rows);
+    // 지도가 커서 카드가 다 안 들어가면 지도 보기 카드로 (한 번 바뀌면 다른 핀을 골라도 유지)
+    if (onMap && !state.mapCard && !cardFits(id)) {
+      setMapCard(true);
+      renderList(rows);
+    }
+    if (map && onMap) {
+      const zoom = Math.max(map.getZoom(), ZOOM_SELECT);
+      map.flyTo(visibleCenter([p.lat, p.lng], zoom), zoom, { duration: 0.5 });
+    }
     // 선택한 카드가 (판이 내려간 뒤) 보이는 목록 영역 안에 다 들어오게 스크롤
     //  (지도 핀으로 선택한 경우에도 같은 방식으로 카드를 보여줌)
-    if (p) requestAnimationFrame(() => revealCard(id));
+    if (p && !state.mapCard) requestAnimationFrame(() => revealCard(id));
+  }
+
+  // ---------- 지도 보기 카드 ----------
+  function cardFits(id) {
+    const card = document.getElementById(`card-${id}`);
+    return !card || card.offsetHeight + 8 <= rootH() - mapPx() - headH();
+  }
+  function setMapCard(on) {
+    if (state.mapCard === on) return;
+    state.mapCard = on;
+    $('#sheet-head', root).classList.toggle('hidden', on);
+    $('#map-handle .list-mode-btn', root).classList.toggle('invisible', on);
+    scroller.scrollTop = 0;
+    renderFilterBar();
+    if (!on) { sheetOff = 0; setOff(0, true); liftMapTools(0); }
+  }
+  // 선택한 채로 목록 판을 끝까지 내렸는데 카드가 안 들어가면 다시 지도 보기 카드로
+  function settleDown() {
+    if (state.mapCard || state.collapsed || sheetOff > 0) return;
+    const id = state.selectedId;
+    if (!id || store.get('places', id)?.lat == null || cardFits(id)) return;
+    setMapCard(true);
+    renderList(filtered());
+  }
+  // 카드가 다 보일 만큼만 판을 올림 (정해 둔 지도 높이는 그대로). 지도 아래 버튼 · 출처 표시는 판 위로
+  function fitCard() {
+    scroller.scrollTop = 0;
+    const off = sheetCardOff({
+      need: headH() + $('#place-list', root).offsetHeight + 12,
+      base: rootH() - mapPx(), mapPx: mapPx(), compact: MAP_COMPACT_PX,
+    });
+    setOff(off, true);
+    liftMapTools(sheetOff);
+  }
+  function liftMapTools(px) {
+    $('#map-tools', root).style.transform = px ? `translateY(${-px}px)` : '';
+    const corner = $('#map .leaflet-bottom.leaflet-left', root);
+    if (corner) corner.style.transform = px ? `translateY(${-px}px)` : '';
+  }
+  // 판이 지도를 가린 만큼, 보이는 부분의 가운데에 핀이 오도록 지도 중심을 아래로
+  function visibleCenter(at, zoom) {
+    if (!state.mapCard || !sheetOff) return at;
+    return map.unproject(map.project(at, zoom).add([0, sheetOff / 2]), zoom);
+  }
+  // 카드를 위로 밀면: 헤더와 전체 목록으로 돌아가 판을 올림 (선택은 유지)
+  function leaveMapCard() {
+    if (!state.mapCard) return;
+    const from = sheetOff;
+    setMapCard(false);
+    sheetOff = from;
+    renderList(filtered());
+    setOff(maxOff(), true);
+    requestAnimationFrame(() => revealCard(state.selectedId));
   }
 
   function revealCard(id) {
@@ -565,6 +637,7 @@ export function mount(root, store) {
 
   // ---------- 지도 접기 / 펼치기 ----------
   function applyCollapsed() {
+    if (state.collapsed) setMapCard(false);
     $('#map-wrap', root).classList.toggle('hidden', state.collapsed);
     $('#map-handle', root).classList.toggle('hidden', state.collapsed);
     $('#map-bar', root).classList.toggle('hidden', !state.collapsed);
@@ -589,7 +662,8 @@ export function mount(root, store) {
     contentH: $('#place-list', root).offsetHeight + 12,
   }));
   function setOff(v, animate = false) {
-    sheetOff = Math.max(0, Math.min(maxOff(), v));
+    const top = state.mapCard ? Math.max(0, mapPx() - MAP_COMPACT_PX) : maxOff();
+    sheetOff = Math.max(0, Math.min(top, v));
     sheet.style.transition = animate ? 'transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
     sheet.style.transform = `translate3d(0, ${-sheetOff}px, 0)`;
   }
@@ -598,7 +672,7 @@ export function mount(root, store) {
     $('#map-wrap', root).style.height = `${m}px`;
     sheet.style.top = `${m}px`;
     sheet.style.height = `${rootH() - (state.collapsed ? 0 : MAP_COMPACT_PX)}px`;
-    setOff(sheetOff);
+    if (state.mapCard) fitCard(); else setOff(sheetOff);
   }
   // 목록이 바뀌어 짧아지면 판도 그만큼만
   function clampOff() { if (sheetOff > maxOff()) setOff(sheetOff, true); }
@@ -613,9 +687,9 @@ export function mount(root, store) {
   // 손을 뗀 뒤 관성
   let fling = 0;
   function stopFling() { if (fling) cancelAnimationFrame(fling); fling = 0; }
-  function startFling(v) {
+  function startFling(v, done) {
     stopFling();
-    if (Math.abs(v) < 0.05) return;
+    if (Math.abs(v) < 0.05) { done?.(); return; }
     let last = performance.now();
     const step = (now) => {
       const dt = Math.min(32, now - last); last = now;
@@ -624,6 +698,7 @@ export function mount(root, store) {
       v *= Math.pow(0.996, dt);
       const stuck = before.sheetOff === sheetOff && before.st === scroller.scrollTop;
       fling = Math.abs(v) > 0.02 && !stuck ? requestAnimationFrame(step) : 0;
+      if (!fling) done?.();
     };
     fling = requestAnimationFrame(step);
   }
@@ -639,13 +714,21 @@ export function mount(root, store) {
   sheet.addEventListener('touchstart', (e) => {
     stopFling();
     if (state.collapsed || e.touches.length !== 1) { g = null; return; }
-    if (sheetOff === 0 && e.target.closest('#map-handle')) { g = null; return; }   // 손잡이: 지도 기본 높이 조절
+    if ((state.mapCard || sheetOff === 0) && e.target.closest('#map-handle')) { g = null; return; }   // 손잡이: 지도 기본 높이 조절
     const t = e.touches[0];
-    g = { x: t.clientX, y: t.clientY, last: t.clientY, mode: null, samples: [{ y: t.clientY, t: e.timeStamp }] };
+    g = { fromOff: sheetOff, x: t.clientX, y: t.clientY, last: t.clientY, mode: null, samples: [{ y: t.clientY, t: e.timeStamp }] };
   }, { passive: true });
   sheet.addEventListener('touchmove', (e) => {
     if (!g || g.mode === 'native') return;
     const t = e.touches[0];
+    // 지도 보기 카드: 위로 밀면 목록으로 (그 밖의 손짓은 아무것도 움직이지 않음)
+    if (g.mode === null && state.mapCard) {
+      const dx = t.clientX - g.x; const dy = t.clientY - g.y;
+      if (Math.abs(dy) < 24 || Math.abs(dy) < Math.abs(dx)) return;
+      g.mode = 'card';
+      if (dy < 0) leaveMapCard();
+    }
+    if (g.mode === 'card') { if (e.cancelable) e.preventDefault(); return; }
     if (g.mode === null) {
       const dx = t.clientX - g.x; const dy = t.clientY - g.y;
       if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
@@ -661,9 +744,10 @@ export function mount(root, store) {
     if (g.samples.length > 8) g.samples.shift();
   }, { passive: false });
   const onTouchEnd = (e) => {
+    if (g?.mode === 'card') swallowNextClick();
     if (g?.mode === 'sheet') {
       swallowNextClick();
-      startFling(releaseVelocity(g.samples, e.timeStamp));
+      startFling(releaseVelocity(g.samples, e.timeStamp), g.fromOff > 0 ? settleDown : null);
     }
     g = null;
   };
@@ -673,6 +757,7 @@ export function mount(root, store) {
   sheet.addEventListener('wheel', (e) => {
     if (state.collapsed || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (state.mapCard) { e.preventDefault(); if (d > 0) leaveMapCard(); return; }
     if (!sheetTakesGesture(d > 0, { off: sheetOff, max: maxOff(), scrollTop: scroller.scrollTop })) return;
     e.preventDefault();
     stopFling();
@@ -684,7 +769,7 @@ export function mount(root, store) {
   let drag = null;
   const onHandleDown = (e) => {
     if (e.target.closest('button')) return;
-    drag = { y: e.clientY, pct: state.mapPct, startPct: state.mapPct, moved: false, resize: sheetOff === 0 };
+    drag = { y: e.clientY, pct: state.mapPct, startPct: state.mapPct, moved: false, resize: state.mapCard || sheetOff === 0 };
     handle.setPointerCapture?.(e.pointerId);
   };
   const onHandleMove = (e) => {
@@ -698,7 +783,9 @@ export function mount(root, store) {
   const onHandleUp = () => {
     if (!drag) return;
     if (!drag.moved) {
-      setOff(sheetOff > 0 ? 0 : maxOff(), true);
+      if (state.mapCard) leaveMapCard();
+      else if (sheetOff > 0) { setOff(0, true); settleDown(); }
+      else setOff(maxOff(), true);
     } else if (drag.resize) {
       state.mapPct = Math.round(state.mapPct);
       setPrefStr(PREF_MAP_SIZE, String(state.mapPct));
@@ -832,8 +919,8 @@ export function mount(root, store) {
     like: (el) => toggleLikeWithToast(store, el.dataset.id),
     'show-on-map': (el) => {
       setCollapsed(false);
-      const p = store.get('places', el.dataset.id);
-      if (p?.lat != null) setTimeout(() => map?.flyTo([p.lat, p.lng], Math.max(map.getZoom(), ZOOM_SELECT), { duration: 0.5 }), 80);
+      const { id } = el.dataset;
+      setTimeout(() => select(id), 80);   // 지도 크기가 잡힌 뒤
     },
   });
 

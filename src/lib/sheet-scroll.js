@@ -28,6 +28,11 @@ export function sheetMaxOff({ mapPx, compact, rootH, headerH, contentH }) {
   return Math.max(0, Math.min(full, needed));
 }
 
+// 지도 보기 카드: 카드가 다 보이는 데 모자란 만큼만 (작은 지도는 남김)
+export function sheetCardOff({ need, base, mapPx, compact }) {
+  return Math.max(0, Math.min(mapPx - compact, need - base));
+}
+
 // 손을 뗄 때 속도 (px/ms, 마지막 100ms)
 export function releaseVelocity(samples, now) {
   const recent = samples.filter((s) => now - s.t <= 100);
