@@ -1,6 +1,7 @@
 // 경비 화면들이 같이 쓰는 데이터 읽기 (store → 정산 계산)
-import { poolBalances, settleTransfers } from './settle.js';
+import { poolBalances, settleTransfers, owedParts } from './settle.js';
 import { homeConverters } from './fx-settle.js';
+import { refundPending, expectedRefund } from './refund.js';
 
 export const kindOf = (t) => t.kind || 'budget';
 export const moneyMode = (store) => store.budget?.money_mode || 'personal';
@@ -42,4 +43,30 @@ export function settleData(store) {
   const netAmount = (e) => (conv.toAmount(e) || 0) - conv.refundValue(e);
   const transfers = settleTransfers(balances, budget.home_currency);
   return { budget, members, pool, wallets, topups, sentRows, expenses, localOf, mode, conv, balances, flow: balances.flow, transfers, netAmount };
+}
+
+// 환급 대기 미리 보기 (예상액 기준, 수수료 전). 실제 정산에는 넣지 않음
+//   items: 대기 항목 { e, expected(지출 통화), value(내 통화), to(받을 예정인 멤버 | null) }
+//   shares: 환급이 돌아가는 몫 (원래 지출을 나눈 비율)
+//   transfers: 다 들어온 뒤의 송금 목록. 받을 사람이 안 정해진 항목이 있으면 null
+export function refundForecast(d) {
+  const ids = d.members.map((m) => m.id);
+  const asReceived = (e, to) => ({ ...e, refund_got: expectedRefund(e), refund_currency: e.currency, refund_to: to });
+  const items = d.expenses.filter((e) => refundPending(e) && expectedRefund(e) > 0).map((e) => ({
+    e, expected: expectedRefund(e), value: d.conv.refundValue(asReceived(e, ids[0])),
+    to: ids.includes(e.refund_to) ? e.refund_to : null }));
+  const shares = new Map(ids.map((id) => [id, 0]));
+  for (const x of items) {
+    const o = owedParts(x.e, ids, x.value);
+    for (const m of [o.shared, o.own]) for (const [id, v] of m) shares.set(id, (shares.get(id) || 0) + v);
+  }
+  let transfers = null;
+  if (items.length && items.every((x) => x.to)) {
+    const sim = new Map(items.map((x) => [x.e, asReceived(x.e, x.to)]));
+    const balances = poolBalances({ expenses: d.expenses.map((e) => sim.get(e) || e), topups: d.topups, wallets: d.wallets, memberIds: ids,
+      toAmount: d.conv.toAmount, topupValue: d.conv.topupValue, transfers: d.sentRows, transferValue: d.conv.transferValue,
+      fund: fundOf(d.budget), refundValue: d.conv.refundValue });
+    transfers = settleTransfers(balances, d.budget.home_currency);
+  }
+  return { items, shares, transfers };
 }

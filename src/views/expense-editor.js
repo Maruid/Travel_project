@@ -58,7 +58,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     category: e.category || '기타',
     source: isFundExpense(e) ? 'fund' : id ? (e.wallet_id || 'me') : e.prepaid ? 'me' : (getPrefStr(lastKey) || (wallets[0]?.id ?? 'me')),
     refund: { on: Number(e.refund_rate) > 0, country: startCountry?.code || '', rate: e.refund_rate ? String(Number(e.refund_rate)) : '',
-      base: e.refund_base ? String(Number(e.refund_base)) : '' },
+      base: e.refund_base ? String(Number(e.refund_base)) : '', to: e.refund_to || '' },
     method: e.method || 'card',
     paidBy: e.paid_by || store.me?.id || ids[0],
     split: new Set(e.split_with?.length ? e.split_with : ids),
@@ -227,6 +227,8 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
           <input data-refund="base" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" placeholder="대상 금액 (세금 포함, 비우면 결제액 전부)" value="${r.base}">
           <p id="x-ref-note" class="text-[11px] font-bold text-amber-200"></p>
           ${got ? html`<p class="text-[11px] text-emerald-300">받음 ${money(e.refund_got, e.refund_currency || e.currency)} · ${nameOf(e.refund_to)}${e.refund_date ? ` · ${dayLabel(e.refund_date)}` : ''}</p>` : ''}
+          ${got ? '' : html`<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] text-slate-400">받을 사람</span>
+            ${members.map((m) => html`<button type="button" data-refund-to="${m.id}" class="${chipCls(r.to === m.id)}">${m.display_name}</button>`)}</div>`}
           <button type="button" data-action="refund-receive" class="btn-ghost w-full">${got ? '받은 금액 고치기' : id ? '저장하고 받은 금액 입력' : '저장하고 바로 받음 입력'}</button>
         </div>` : ''}`);
       refundNote();
@@ -272,6 +274,8 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     const onClick = (ev) => {
       const rr = ev.target.closest('[data-refund-rate]');
       if (rr) { st.refund.rate = rr.dataset.refundRate; drawRefund(); return; }
+      const rto = ev.target.closest('[data-refund-to]');
+      if (rto) { st.refund.to = st.refund.to === rto.dataset.refundTo ? '' : rto.dataset.refundTo; drawRefund(); return; }
       if (ev.target.closest('[data-multi]')) {
         st.multi = !st.multi;
         if (st.multi && !Object.keys(st.pays).length && st.source) st.pays = { [st.source]: '' };
@@ -404,7 +408,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
         if (!v21) return {};
         if (!st.refund.on) return { refund_rate: null, refund_base: null, refund_got: null, refund_currency: null, refund_to: null, refund_date: null };
         const rb = Number(st.refund.base);
-        return { refund_rate: Number(st.refund.rate), refund_base: rb > 0 && rb < amount ? Math.max(0.01, Math.round(rb * (rowAmount / amount) * 100) / 100) : null };
+        return { refund_rate: Number(st.refund.rate), refund_to: st.refund.to || null, refund_base: rb > 0 && rb < amount ? Math.max(0.01, Math.round(rb * (rowAmount / amount) * 100) / 100) : null };
       };
       const rows = pays.map((p) => {
         const wallet = wallets.find((w) => w.id === p.source) || null;

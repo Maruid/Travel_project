@@ -40,6 +40,7 @@ export function flowHtml(store, d, { open }) {
   const addedTotal = [...f.added.values()].reduce((s, v) => s + v, 0);
   const lentTotal = [...f.lent.values()].reduce((s, v) => s + v, 0);
   const items = addedItems(d);
+  const shortTotal = [...f.short.values()].reduce((s, v) => s + v, 0);   // 1원 미만은 계산 오차
   const line = (no, label, value, { sub = '', strong = false, sign = '' } = {}) => html`<div class="flex justify-between gap-2 py-1.5 border-t border-white/5">
     <div class="min-w-0"><span class="${strong ? 'text-white font-bold' : 'text-slate-200'}"><span class="text-slate-500 mr-1">${no}</span>${label}</span>
       ${sub ? html`<span class="block text-[10px] text-slate-500">${sub}</span>` : ''}</div>
@@ -54,7 +55,7 @@ export function flowHtml(store, d, { open }) {
 
   return html`<div class="glass-card p-3 rounded-2xl text-[11px]">
     <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-200">돈의 흐름</span>
-      <button data-action="st-fund" class="text-[11px] text-neon-cyan"><i class="fa-solid fa-piggy-bank mr-1"></i>모은 여행비</button></div>
+      <button data-action="st-fund" class="h-8 px-3 rounded-lg bg-neon-cyan/15 border border-neon-cyan/50 text-[11px] font-bold text-neon-cyan whitespace-nowrap active:scale-95"><i class="fa-solid fa-piggy-bank mr-1"></i>모은 여행비 ${fund ? '수정' : '입력'}<i class="fa-solid fa-chevron-right ml-1.5 text-[9px]"></i></button></div>
     ${fund ? line(no(), fund.totalKnown ? '처음 모은 돈' : '모은 여행비 (확인된 돈)', fund.total, {
       sub: `${fund.shares.map(([id, v]) => `${nm(id)} ${money(v, H)}`).join(' · ')}${fund.totalKnown ? '' : ' · 쓴 돈 + 남은 돈, 똑같이 모은 것으로 계산'}` }) : ''}
     <details data-keep="added" ${open ? 'open' : ''} class="border-t border-white/5">
@@ -69,6 +70,7 @@ export function flowHtml(store, d, { open }) {
         ${f.short.get(m.id) >= 1 ? html`<p class="flex justify-between gap-2 pl-2 py-0.5 text-amber-200"><span>공금이 모자란 만큼 (낸 것으로 계산)</span><span class="font-mono whitespace-nowrap">${money(f.short.get(m.id), H)}</span></p>` : ''}</div>` : ''))}
         ${addedTotal < 1 ? html`<p class="text-slate-500">추가로 낸 돈이 없어요.</p>` : ''}</div></details>
     ${line(no(), '남은 공금', f.left, { sub: leftSub })}
+    ${fund && fund.holder && fund.left >= 1 ? html`<p class="text-[10px] text-slate-300 pb-1.5">${nm(fund.holder)}이(가) 갖고 있는 것으로 계산해서 아래 보낼 금액에 이미 반영했어요. 남은 돈을 따로 나눠 보내지 마세요.</p>` : ''}
     ${line(no(), '함께 쓴 돈', f.shared, { strong: true, sub: d.members.length ? `1인당 ${money(f.shared / d.members.length, H)} (나눌 사람을 고른 지출은 그대로 계산)` : '' })}
     ${f.poolOwn >= 1 ? line(no(), '공금에서 개인으로 쓴 돈', f.poolOwn, { sub: '쓴 사람이 따로 부담해요' }) : ''}
     ${fund && Math.abs(fund.gap) >= 1 ? line(no(), fund.gap > 0 ? '기록에 없는 돈' : '기록보다 더 남은 돈', Math.abs(fund.gap), {
@@ -76,7 +78,7 @@ export function flowHtml(store, d, { open }) {
     ${fund && Math.abs(fund.fx) >= 1 ? line(no(), '환전 환율 차이', Math.abs(fund.fx), { sub: '설정 환율 하나로 계산해서 생긴 차이예요. 똑같이 나눠요' }) : ''}
     <p class="text-[10px] text-slate-500 pt-1.5 border-t border-white/5">${fund ? '①＋② ＝ 남은 공금 ＋ 쓴 돈' : '② ＝ 남은 공금 ＋ 쓴 돈'}${fund && (Math.abs(fund.gap) >= 1 || Math.abs(fund.fx) >= 1) ? ' (± 차이)' : ''}${f.refund.total >= 1
       ? ` · 받은 환급 ${money(f.refund.total, H)} → 함께 쓴 돈은 실제 ${money(f.shared - f.refund.shared, H)}` : ''}${lentTotal >= 1 ? ` · 서로 대신 낸 개인 물건 ${money(lentTotal, H)}은 따로 정산해요` : ''}</p>
-    ${f.short.size ? html`<p class="text-amber-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>②에는 공금이 모자라서 낸 것으로 계산한 ${money([...f.short.values()].reduce((s, v) => s + v, 0), H)}이 들어 있어요. 실제로 낸 지갑과 다르면 고쳐 주세요.</p>` : ''}
+    ${shortTotal >= 1 ? html`<p class="text-amber-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>②에는 공금이 모자라서 낸 것으로 계산한 ${money(shortTotal, H)}이 들어 있어요. 실제로 낸 지갑과 다르면 고쳐 주세요.</p>` : ''}
     ${fund && fund.totalKnown && !fund.leftKnown && fund.computed < -1 ? html`<p class="text-amber-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>모은 돈보다 ${money(-fund.computed, H)} 더 썼다고 적혀 있어요. 초과분은 실제로 낸 지갑 · 사람으로 바꿔 주세요.</p>` : ''}
     ${fund && Math.abs(fund.left) >= 1 && !fund.holder ? html`<p class="text-amber-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>남은 여행비를 누가 갖고 있는지 [모은 여행비]에서 골라 주세요. 지금은 똑같이 갖고 있는 것으로 계산해요.</p>` : ''}
   </div>`;

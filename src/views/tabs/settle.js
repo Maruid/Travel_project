@@ -11,10 +11,11 @@ import { color } from '../../lib/safe.js';
 import { roundFor, isSettled } from '../../lib/settle.js';
 import { tripReport, spendingPins } from '../../lib/ledger.js';
 import { settleData, hasV20, hasV21 } from '../../lib/ledger-data.js';
-import { refundPending, expectedRefund } from '../../lib/refund.js';
+import { refundCardHtml } from './settle-refund.js';
+import { refundPending } from '../../lib/refund.js';
 import { flowHtml } from './settle-flow.js';
 import { openFundEditor } from '../fund-editor.js';
-import { openRefundReceive } from '../refund-receive.js';
+import { openRefundReceive, openRefundAssign } from '../refund-receive.js';
 import { createSpendMap } from '../spend-map.js';
 import { CURRENCY_MONEY, unitOf } from '../../lib/currency.js';
 import { navigate } from '../../router.js';
@@ -23,6 +24,13 @@ import { openExpenseEditor } from '../expense-editor.js';
 
 const VIEW_KEY = 'settle:view';
 const chipCls = (on) => `flex-1 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${on ? 'bg-slate-700 text-white' : 'text-slate-400'}`;
+
+// 남은 공금을 들고 있는 사람: 그대로 갖고, 그중 남의 몫은 보낼 · 받을 돈에 이미 들어 있음
+function heldNote(x, H) {
+  const others = -(x.parts.pool + x.parts.poolOwn);
+  return html`<p class="p-2 rounded-lg bg-night-950/60 border border-white/10 text-slate-300"><i class="fa-solid fa-wallet mr-1 text-slate-400"></i>보관 중인 공금 <b class="font-mono">${money(x.held, H)}</b>은 그대로 갖고 있으면 돼요.${others >= 1 && others <= x.held + 1
+    ? ` 그중 ${money(others, H)}은 상대 몫이라 위 금액에 이미 반영했어요.` : ' 위 금액에 이미 반영했어요.'} 따로 나눠 보내지 마세요.</p>`;
+}
 
 function transferText(store, d) {
   const H = d.budget.home_currency;
@@ -77,10 +85,6 @@ export function mount(root, store) {
     for (const id of [...picked]) if (!candidates.some((e) => e.id === id && !e.settled_at)) picked.delete(id);
 
     const v21 = hasV21(store);
-    const pending = v21 ? d.expenses.filter(refundPending) : [];
-    const pendingByCur = new Map();
-    for (const e of pending) pendingByCur.set(e.currency, (pendingByCur.get(e.currency) || 0) + expectedRefund(e));
-
     return html`
       ${v21 ? flowHtml(store, d, { open: flowOpen }) : ''}
       ${conv.issues.odd.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="w-full text-left p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-100">
@@ -94,10 +98,7 @@ export function mount(root, store) {
         <button data-action="st-fix" data-id="${w.id}" class="btn-ghost w-full">다른 지갑으로 낸 지출이 있어요 (고치기)</button>
       </div>`)}
 
-      ${pending.length ? html`<div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-100">
-        <p class="font-bold"><i class="fa-solid fa-receipt mr-1"></i>환급 대기 ${pending.length}건 · 예상 ${[...pendingByCur].map(([c, v]) => money(v, c)).join(' + ')}</p>
-        <p class="text-amber-100/70 mt-0.5">받기 전에는 정산에 넣지 않아요.</p>
-        <button data-action="st-refund" class="btn-ghost w-full mt-1.5">받은 금액 입력</button></div>` : ''}
+      ${v21 ? refundCardHtml(store, d) : ''}
 
       <div class="glass-card p-3 rounded-2xl">
         <div class="flex items-center justify-between mb-1.5">
@@ -117,12 +118,13 @@ export function mount(root, store) {
           <div class="flex justify-between items-center"><b class="text-xs" style="color:${cl(m.id)}">${m.display_name}</b>
             ${Math.abs(x.net) < 1 ? html`<b class="text-emerald-300">주고받을 돈 없음 ✓</b>`
               : html`<b class="${x.net > 0 ? 'text-emerald-400' : 'text-rose-400'}">${x.net > 0 ? '받을 돈' : '보낼 돈'} <span class="font-mono">${money(Math.abs(x.net), H)}</span></b>`}</div>
-          ${d.pool && Math.abs(x.parts.pool) < 1 ? html`<p class="text-slate-500">함께 쓴 공금: 모은 돈으로 해결 ✓</p>` : line(x.parts.pool < 0 ? '함께 쓴 공금에서 채울 돈' : '공금에서 돌려받을 돈', x.parts.pool)}
+          ${d.pool && Math.abs(x.parts.pool) < 1 ? html`<p class="text-slate-500">함께 쓴 공금: 모은 돈으로 해결 ✓</p>` : line(x.held >= 1 ? '공금 정리 (보관 중인 돈 반영)' : x.parts.pool < 0 ? '함께 쓴 공금에서 채울 돈' : '공금에서 돌려받을 돈', x.parts.pool)}
           ${line('공금에서 개인으로 쓴 돈', x.parts.poolOwn)}
           ${line('개인 돈 · 용돈으로 낸 것 정리', x.parts.advance)}
           ${line('사전 결제 (안 끝난 것)', x.parts.prepaid)}
           ${line('택스리펀 정리', x.parts.refund || 0)}
           ${line('이미 주고받은 돈', x.parts.sent)}
+          ${x.held >= 1 ? heldNote(x, H) : ''}
           <details class="text-[10px] text-slate-500"><summary class="cursor-pointer">전체 금액 보기</summary>
             넣은 돈 · 낸 돈 ${money(x.paid, H)} · 쓴 몫 ${money(x.owed, H)}${d.pool ? ` · 들고 있는 공금 ${money(x.held, H)}` : ''}</details>
         </div>`;
@@ -272,7 +274,8 @@ export function mount(root, store) {
     'st-rate': (el) => store.updateBudget({ rate_mode: el.dataset.v }),
     'st-map': () => { mapOpen = !mapOpen; if (!mapOpen) spendMap?.hide(); update(); },
     'st-fund': () => openFundEditor(store),
-    'st-refund': () => openRefundReceive(store),
+    'st-refund': (btn) => openRefundReceive(store, btn.dataset.to ? store.list('expenses').filter((e) => refundPending(e) && e.refund_to === btn.dataset.to).map((e) => e.id) : []),
+    'st-refund-assign': () => openRefundAssign(store),
   });
   // 체크박스는 click 위임(기본 동작 막음) 대신 change 로
   const onChange = (ev) => {

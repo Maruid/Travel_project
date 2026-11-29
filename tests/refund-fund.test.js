@@ -108,3 +108,32 @@ test('지도 묶기: 가까우면 합치고 확대하면 나뉨 · 짧은 금액
   assert.ok(sizeOf(100, 100) > sizeOf(5, 100));
   assert.equal(topCategory([{ category: '음식', v: 1 }, { category: '쇼핑', v: 5 }], (e) => e.v), '쇼핑');
 });
+
+test('환급 미리 보기: 받을 사람만 정한 것은 정산에 넣지 않고, 다 들어온 뒤의 송금을 계산', async () => {
+  const { settleData, refundForecast } = await import('../src/lib/ledger-data.js');
+  const make = (to1, to2) => {
+    const rows = {
+      expenses: [
+        { id: 'e1', amount: 11000, currency: 'KRW', paid_by: 'a', refund_rate: 10, refund_to: to1 },
+        { id: 'e2', amount: 22000, currency: 'KRW', paid_by: 'b', refund_rate: 10, refund_to: to2 },
+      ],
+      budget_topups: [], trip_wallets: [],
+    };
+    return settleData({
+      budget: { local_currency: 'KRW', home_currency: 'KRW', rate: 1, money_mode: 'personal', fund_total: null },
+      activeMembers: () => [{ id: 'a' }, { id: 'b' }], list: (t) => rows[t] || [],
+    });
+  };
+  const d = make('a', 'b');
+  assert.deepEqual(d.transfers, [{ from: 'a', to: 'b', amount: 5500 }]);   // 아직 받기 전
+  const f = refundForecast(d);
+  assert.deepEqual(f.items.map((x) => [x.expected, x.to]), [[1000, 'a'], [2000, 'b']]);
+  assert.deepEqual([...f.shares.values()], [1500, 1500]);
+  // a 부담 15,000 (환급 후 30,000 의 절반) - a 가 낸 11,000 - a 가 받은 1,000 → b 에게 5,000
+  assert.deepEqual(f.transfers, [{ from: 'a', to: 'b', amount: 5000 }]);
+  assert.equal(d.expenses[0].refund_got, undefined);                        // 원본은 그대로
+
+  const g = refundForecast(make('a', null));
+  assert.equal(g.transfers, null);
+  assert.deepEqual([...g.shares.values()], [1500, 1500]);
+});
