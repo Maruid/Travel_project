@@ -105,7 +105,8 @@ export function spendingPins(expenses, placeOf, toAmount) {
     const lat = e.lat ?? pl?.lat; const lng = e.lng ?? pl?.lng;
     if (lat == null || lng == null) continue;
     const key = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
-    const pin = pins.get(key) || { lat: Number(lat), lng: Number(lng), name: e.loc_name || pl?.name || e.place_name, total: 0, rows: [] };
+    const spot = e.loc_name === '현재 위치에서 기록' ? null : e.loc_name;   // 자동으로 붙은 말은 장소 이름이 아님
+    const pin = pins.get(key) || { lat: Number(lat), lng: Number(lng), name: spot || pl?.name || e.place_name, total: 0, rows: [] };
     pin.total += toAmount(e) || 0;
     pin.rows.push(e);
     pins.set(key, pin);

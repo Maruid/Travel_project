@@ -1,7 +1,7 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, confirmAction, removeWithUndo } from '../../components/ui.js';
 import { money, todayIn, shortTime, rateText, dayLabel } from '../../lib/format.js';
-import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFilter, expenseFilterCount, filterExpenses, groupExpenses } from '../../lib/expense-view.js';
+import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFilter, expenseFilterCount, filterExpenses, groupExpenses, locState } from '../../lib/expense-view.js';
 import { attachSlideSheet } from '../../components/slide-sheet.js';
 import { sheetMaxOff } from '../../lib/sheet-scroll.js';
 import { getPrefStr, setPrefStr } from '../../lib/prefs.js';
@@ -224,7 +224,7 @@ export function mount(root, store) {
       ...f.payer.map((v) => ['payer', v, `${d.memberOf(v)?.display_name || '?'} 결제`]),
       ...f.share.map((v) => ['share', v, `${d.memberOf(v)?.display_name || '?'} 몫`]),
       ...f.cat.map((v) => ['cat', v, v]),
-      ...f.link.map((v) => ['link', v, '장소 연결 안 됨']),
+      ...f.link.map((v) => ['link', v, v === 'pin' ? '위치만 있음' : '위치 없음']),
     ];
     const over = store.trip.end_date && todayIn(store.trip.timezone) > store.trip.end_date;
     setHTML($('#bd-head', root), html`
@@ -413,7 +413,7 @@ const fundOpt = (d) => (d.expenses.some(isFundExpense) ? [['fund', '모은 여�
 // 필터: 결제 수단 · 낸 사람 · 누구 몫 · 카테고리 (누르면 바로 적용)
 function openExpenseFilter(current, d, hasPlace, onChange) {
   let f = { ...current, method: [...current.method], payer: [...current.payer], share: [...current.share], cat: [...current.cat], link: [...current.link] };
-  const unlinked = d.expenses.filter((e) => !hasPlace(e)).length;
+  const locCount = (k) => d.expenses.filter((e) => locState(e, hasPlace) === k).length;
   const on = 'bg-neon-cyan/15 text-neon-cyan border-neon-cyan/50 font-bold';
   const offc = 'bg-slate-800/80 text-slate-200 border-white/10';
   const usedCats = EXPENSE_CATS.filter((c) => d.expenses.some((e) => (e.category || '기타') === c));
@@ -426,12 +426,13 @@ function openExpenseFilter(current, d, hasPlace, onChange) {
       ['payer', '낸 사람', d.members.map((m) => [m.id, m.display_name])],
       ['share', '누구 몫', d.members.map((m) => [m.id, m.display_name])],
       ['cat', '카테고리', usedCats.map((c) => [c, c])],
-      ['link', '장소', [['none', `장소 연결 안 됨 ${unlinked}`]]],
+      ['link', '위치', [['none', `위치 없음 ${locCount('none')}`], ['pin', `위치만 있음 ${locCount('pin')}`]]],
     ].map(([k, title, opts]) => html`
       <p class="text-[11px] font-bold text-slate-400 mb-1.5 mt-3 first:mt-0">${title}</p>
       <div class="flex flex-wrap gap-1.5">${opts.map(([v, t]) => html`
         <button data-fk="${k}" data-fv="${v}" class="h-8 px-3 rounded-full border text-[11px] ${f[k].includes(v) ? on : offc}">${t}</button>`)}</div>`)}
-    <p class="text-[10px] text-slate-500 mt-3">"누구 몫"은 그 사람이 나눠 내는 지출이에요. 나눌 사람을 안 고른 지출은 모두의 몫이에요.</p>
+    <p class="text-[10px] text-slate-500 mt-3">"위치만 있음"은 지도 · 링크 · 현재 위치로 넣어 장소 목록에는 연결 안 된 지출이에요.</p>
+    <p class="text-[10px] text-slate-500 mt-1">"누구 몫"은 그 사람이 나눠 내는 지출이에요. 나눌 사람을 안 고른 지출은 모두의 몫이에요.</p>
     <button data-fclear class="btn-ghost w-full mt-3 py-2 text-xs">모두 지우기</button>`);
   openSheet(html`<div id="bd-filter-body"></div>`, (el) => {
     const body = $('#bd-filter-body', el);

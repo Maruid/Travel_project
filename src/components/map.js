@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import L from 'leaflet';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import { setWorkerUrl, addProtocol } from 'maplibre-gl';
+import { setWorkerUrl, addProtocol, Map as GlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_STYLE, MAP_STYLE_FALLBACK } from '../config.js';
 import { esc } from '../lib/dom.js';
@@ -149,6 +149,49 @@ export function draggablePin(map, latlng, onMove) {
   const marker = L.marker(latlng, { draggable: true, icon: pinIcon({ color: '#00f2fe', icon: 'fa-crosshairs', size: 32, pulse: true }) }).addTo(map);
   marker.on('dragend', () => onMove(marker.getLatLng()));
   return marker;
+}
+
+// 이미지로 저장할 지도 배경: 화면 밖에 그린 뒤 캔버스로 복사
+//  view: { lat, lng, zoom(MapLibre 기준) }. → { canvas, partial } 또는 null (시간 초과 · WebGL 불가 · 지도 못 받음)
+export function snapshotMap(view, width, height, { pixelRatio = 2, timeout = 15000, style = MAP_STYLE } = {}) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:${height}px;pointer-events:none`;
+    document.body.appendChild(el);
+    let gl = null; let done = false; let partial = false; let timer = 0;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      let out = null;
+      if (ok && gl) {
+        try {
+          const src = gl.getCanvas();
+          const canvas = document.createElement('canvas');
+          canvas.width = width * pixelRatio; canvas.height = height * pixelRatio;
+          canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+          out = { canvas, partial };
+        } catch { out = null; }
+      }
+      try { gl?.remove(); } catch { /* 무시 */ }
+      el.remove();
+      resolve(out);
+    };
+    try {
+      gl = new GlMap({
+        container: el, style: useAppMapCache() ? toCacheUrl(style) || style : style, center: [view.lng, view.lat], zoom: view.zoom,
+        interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio,
+        canvasContextAttributes: { preserveDrawingBuffer: true }, transformRequest: mapTransformRequest,
+      });
+    } catch { finish(false); return; }
+    timer = setTimeout(() => finish(false), timeout);
+    let styled = false;
+    gl.once('style.load', () => { styled = true; });
+    // 지도 모양(style)부터 못 받으면 기다리지 않음. 타일 일부 실패는 '일부 비어 있음'
+    gl.on('error', () => { partial = true; if (!styled) setTimeout(() => { if (!styled) finish(false); }, 1500); });
+    gl.once('idle', () => finish(gl.isStyleLoaded() !== false));
+  });
 }
 
 export { L, esc };

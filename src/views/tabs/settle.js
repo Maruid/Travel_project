@@ -175,7 +175,7 @@ export function mount(root, store) {
     const H = b.home_currency;
     const r = tripReport({ expenses: d.expenses, memberIds: members.map((m) => m.id), toAmount: d.netAmount, includePrepaid });
     const refunded = d.expenses.filter((e) => includePrepaid || !e.prepaid).reduce((s, e) => s + conv.refundValue(e), 0);
-    if (!r.count) return emptyCard('아직 지출이 없어요.');
+    if (!r.count && !d.expenses.length) return emptyCard('아직 지출이 없어요.');
     const maxCat = Math.max(1, ...r.byCat.map((x) => x.total));
     const maxDay = Math.max(1, ...r.byDay.map((x) => x.total));
     const bar = (label, v, max, clr, ic) => html`<div class="text-[11px]"><div class="flex justify-between gap-2"><span class="truncate text-slate-200">${ic ? html`<i class="fa-solid ${ic} w-4" style="color:${clr}"></i> ` : ''}${label}</span><b class="font-mono whitespace-nowrap">${money(v, H)}</b></div>
@@ -183,6 +183,7 @@ export function mount(root, store) {
     const card = (title, body) => html`<div class="glass-card p-3 rounded-2xl space-y-1.5"><p class="text-xs font-bold text-slate-200">${title}</p>${body}</div>`;
     const pins = spendingPins(d.expenses.filter((e) => includePrepaid || !e.prepaid), (pid) => store.get('places', pid), d.netAmount);
     return html`
+      <button data-action="st-export" class="btn-ghost w-full py-2.5"><i class="fa-solid fa-file-export mr-1"></i>내보내기 (이미지 · CSV)</button>
       <div class="glass-card p-3 rounded-2xl">
         <label class="flex items-center gap-1.5 text-[11px] text-slate-300 float-right"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="accent-violet-400">사전 결제 포함</label>
         <p class="text-[10px] text-slate-400">여행에서 쓴 돈</p>
@@ -255,6 +256,10 @@ export function mount(root, store) {
       else navigate(`/${location.hash.includes('/admin/') ? 'admin/' : ''}trip/${store.tripId}/budget`, { replace: true });
     },
     'st-view': (el) => { view = el.dataset.v; try { sessionStorage.setItem(VIEW_KEY, view); } catch {} update(); },
+    'st-export': async () => {
+      const { openReportExport } = await import('../report-export.js');
+      openReportExport(store, { includePrepaid });
+    },
     'st-copy': () => copyText(transferText(store, settleData(store)), '정산 목록'),
     'st-own': (el) => openMoveEditor(store, 'transfer', null, { wallet_id: el.dataset.id, amount: Number(el.dataset.amount) }),
     'st-fix': (el) => openWalletExpenses(el.dataset.id),

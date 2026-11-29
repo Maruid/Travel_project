@@ -11,6 +11,7 @@ export function loadMapLib() {
   }
   return mapLibPromise;
 }
+import { expenseCatOf } from '../../lib/expense-view.js';
 import { openSheet, closeSheet, toast, emptyCard, confirmAction } from '../../components/ui.js';
 import { changedFields, placeLinkFields, fitMapsUrl, isLongMapsUrl, MAPS_URL_MAX } from '../../lib/patch.js';
 import { walkInfo, priceRange, priceInHome, distanceKm, money } from '../../lib/format.js';
@@ -946,6 +947,8 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
         <button data-action="toggle-visited" class="flex justify-center">${act('', '<i class="fa-solid fa-check"></i>', p.visited_at ? '다녀옴 ✓' : '다녀옴', !!p.visited_at)}</button>
         <button data-action="more" class="flex justify-center">${act('', '<i class="fa-solid fa-ellipsis"></i>', '더보기')}</button>`}
     </div>
+    ${readOnly ? '' : html`
+      <button data-action="spend-here" class="btn-ghost w-full mb-2 py-2.5 !text-emerald-200 !border-emerald-400/40"><i class="fa-solid fa-receipt mr-1.5"></i>지금 경비 넣기</button>`}
     ${names.length ? html`<p class="-mt-1 mb-2 text-[11px] text-rose-200 truncate"><i class="fa-solid fa-heart text-rose-400 mr-1"></i>${names.join(', ')}</p>` : ''}
     ${stayPay ? html`
       <button data-action="stay-pay" class="w-full mb-2 p-2.5 rounded-2xl bg-violet-500/10 border border-violet-400/30 text-left flex items-center gap-2">
@@ -1003,6 +1006,11 @@ export function openPlaceDetail(store, id, from) {
       reopen();
     },
     more: () => openPlaceMore(store, p, from, reopen),
+    'spend-here': async () => {
+      const { openExpenseEditor } = await import('./budget.js');
+      openExpenseEditor(store, null, { fromPlace: id,
+        prefill: { place_name: p.name.slice(0, 100), place_id: id, category: expenseCatOf(store.category(p.category_id)?.kind) } });
+    },
     'stay-pay': async () => {
       const { openExpenseEditor } = await import('./budget.js');
       const row = store.list('expenses').find((e) => e.prepaid && e.place_id === id);

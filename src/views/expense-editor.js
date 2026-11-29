@@ -27,7 +27,8 @@ const chips = (name, list, cur) => html`<div class="flex flex-wrap gap-1.5">${li
   <button type="button" data-chip="${name}" data-v="${v}" class="${chipCls(v === cur)}">${ic ? html`<i class="fa-solid ${ic} text-[10px]"></i>` : ''}${label}</button>`)}</div>`;
 
 // opts.prepaid: 사전 결제로 새로 (내 통화 · 개인 돈) · opts.prefill: 이동편 · 숙소에서 열 때 채울 값
-export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } = {}) {
+// opts.fromPlace: 장소 상세의 [지금 경비 넣기] — 사용처를 고쳐 적어도 연결 유지, 저장하면 '다녀옴'
+export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fromPlace = null } = {}) {
   const b = store.budget || {};
   const e = id ? store.get('expenses', id) : prepaid ? {
     spent_date: todayIn(store.trip.timezone), spent_time: null,
@@ -65,7 +66,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
     multi: false, pays: {},   // 여러 지갑으로 낸 경우: source → 금액
     parts: !!oldParts,
     own: Object.fromEntries(oldParts?.own || []),
-    loc: { place_id: e.place_id || null, lat: e.lat ?? null, lng: e.lng ?? null, loc_name: e.loc_name || null, touched: false },
+    loc: { place_id: e.place_id || null, lat: e.lat ?? null, lng: e.lng ?? null, loc_name: e.loc_name || null, touched: !!fromPlace },
   };
   if (st.source !== 'me' && !(v21 && st.source === 'fund') && !wallets.some((w) => w.id === st.source)) st.source = wallets[0]?.id ?? 'me';
 
@@ -454,9 +455,13 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {} } =
         store.insert('expenses', { ...row, id: savedIds.at(-1), ...(ready ? { transport_id: null } : {}) });
       });
       closeSheet();
+      // 장소에서 연 지출: 그 장소 그대로이고 사전 결제가 아니면 다녀온 곳으로
+      const visit = !id && fromPlace && !st.prepaid && placeId === fromPlace ? store.get('places', fromPlace) : null;
+      const markedVisited = !!visit && !visit.visited_at;
+      if (markedVisited) store.update('places', fromPlace, { visited_at: new Date().toISOString() });
       if (unsettled) toast('금액이나 몫이 바뀌어 "정산 끝남"을 풀었어요.');
       else if (rows.length > 1) toast(`지갑 ${rows.length}곳으로 나눠 적었어요.`);
-      else toast(id ? '수정했습니다.' : st.prepaid ? '사전 결제를 적었어요.' : `${money(amount, v.currency)} 지출을 적었어요.`);
+      else toast(id ? '수정했습니다.' : st.prepaid ? '사전 결제를 적었어요.' : `${money(amount, v.currency)} 지출을 적었어요.${markedVisited ? ' 다녀온 곳으로 표시했어요.' : ''}`);
       if (openReceive) setTimeout(() => openRefundReceive(store, savedIds), 350);
     });
 

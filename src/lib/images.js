@@ -236,6 +236,14 @@ export async function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+// 사진이 아닌 파일(CSV 등). 앱: 다운로드/여행 (앱 기능 5 이상) · 웹: 내려받기
+export async function saveFile(blob, name) {
+  if (!isApp()) { await saveBlob(blob, name); return null; }
+  if ((await nativeApiLevel()) < 5) throw new Error('APP_UPDATE_NEEDED');
+  const r = await nativePlugin().saveFile({ data: await toBase64(blob), name, mime: String(blob.type || 'application/octet-stream').split(';')[0] });
+  return r?.where || null;   // 저장한 위치
+}
+
 export const fileName = (img, i = 0) => `trip-${String(img.created_at || '').slice(0, 10) || 'photo'}-${img.id.slice(0, 8)}${i ? `-${i}` : ''}.${img.path.endsWith('.jpg') ? 'jpg' : 'webp'}`;
 
 const IMAGE_ERRORS = {
