@@ -39,7 +39,7 @@
 | 백엔드 | Supabase **서울(ap-northeast-2)** · project ref `gorucaeatxgeycliusyg` (https://gorucaeatxgeycliusyg.supabase.co): Postgres, Auth, Realtime, Edge Functions |
 | 이전 기록 | 2026-11-02 아일랜드(`axlacbmreoxloxnnlqsq`) → 서울로 이전 (한국에서 요청당 약 0.3초 지연 해소). 절차는 `docs/REGION_MIGRATION.md` |
 | 프론트 | Vanilla JS + Vite 8 + Tailwind v4, 해시 라우팅, PWA |
-| 지도 | Leaflet + `@maplibre/maplibre-gl-leaflet` + OpenFreeMap(dark, 실패 시 liberty) |
+| 지도 | Leaflet + `@maplibre/maplibre-gl-leaflet` + OpenFreeMap(지도 설정에 따라 dark · positron · liberty, 못 받으면 다른 모양으로 대체) |
 | 외부 API | Gemini(AI 정보 채우기), Google Places API (New), Nominatim(주소 검색), 무료 환율 API |
 | 배포 | `main` push → `.github/workflows/deploy.yml` → Pages (+ 안드로이드 앱용 화면 묶음 `app/`). APK 는 `.github/workflows/android.yml`(수동 실행 · `app-v*` 태그) → Releases `travel.apk` |
 | 유지 | `.github/workflows/keepalive.yml`이 3일마다 `ping()` 호출 + `.keepalive` 커밋 |
@@ -105,11 +105,13 @@ src/
     fx.js                  무료 환율 조회 (fawazahmed0 → open.er-api)
     format.js              distanceKm, walkInfo, money, priceRange, 날짜
     prefs.js               기기별 화면 설정 (localStorage, 실패해도 기본값)
-    offline-map.js / tile-plan.js   오프라인 지도 타일 미리 받기
+    offline-map.js / tile-plan.js   오프라인 지도 타일 미리 받기 (지도 설정에서 쓰는 세 모양과 sprite 도 함께)
+    map-theme.js           지도 설정(밝기·정보·지명) → 지도 모양, 어둡게 색 변환, 한글 지명, 미리보기 위치 (순수 함수)
     markdown.js            가이드 카드 (marked + DOMPurify)
     pwa.js, safe.js(color/icon 화이트리스트)
   views/
     home.js, create.js, join.js, admin.js
+    map-settings.js        설정 탭 [지도 설정] 창 (토글 + 내 장소 미리보기)
     ai-plan.js             AI 일정 짜기 시트 (조건 → 미리보기 → 날짜별/전체 적용)
     view.js                보기 전용 공유 화면(#/view/:token, 로그인 없음). ViewStore 로 일정·가이드 탭을 readOnly 로 재사용
     trip.js                하단 탭 + 헤더, store.subscribe → 탭 update()
@@ -686,10 +688,14 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 0. **여행 카드**(맨 위): 이모지 · 이름 · 여행지 · 기간 · 멤버 수, owner 는 [수정](여행 정보 수정)
 1. **함께하기**: 초대 링크(행에서 바로 복사 · 공유, 누르면 시트 — owner 재발급), 보기 전용 링크(켜짐/꺼짐, 시트에서 켜기 · 복사 · 다시 만들기), 멤버 목록(이름 변경, 멤버 메뉴, + 동행자 추가)
 2. **장소**: 카테고리(시트: 직접 만든 카테고리 + owner 의 "직접 만들기 허용" — 여행 정보 수정 창에서 옮김) · 장소 가져오기 · 장소 공유 코드(owner) · 위치 검토(늘 보임, 0곳이면 흐림, 한 종류만 있으면 바로 열림) · 구글 정보 일괄 채우기(owner)
-3. **이 기기**: 오프라인 지도 [저장](z10–14, 최대 1,500장) · 기준점 가까운 순(토글) / 그 아래 앱 칸(`appSectionHtml`, 홈 ⚙ 와 공유: 버전 · 업데이트 · 화면 켜두기 · 설치 · 화면 정보)
+3. **이 기기**: 오프라인 지도 [저장](z10–14, 최대 1,500장) · 지도 설정(아래) · 기준점 가까운 순(토글) / 그 아래 앱 칸(`appSectionHtml`, 홈 ⚙ 와 공유: 버전 · 업데이트 · 화면 켜두기 · 설치 · 화면 정보)
 4. **계정**: Google 연결(연결됨 표시) · 다른 기기 연결 코드 · 사용 방법
 5. 맨 아래 따로: 여행 삭제(owner) / 이 여행에서 나가기(member)
 
+- **지도 설정** (2026-11-30, `views/map-settings.js` + `lib/map-theme.js`): 밝기(어둡게/밝게) · 정보(단순히/자세히) · 지명(기본/한글+현지/한글만). 기기별 저장(`PREF_MAP_THEME`, JSON), 처음 값은 어둡게 · 단순히 · 기본. 시트 안 지도에서 바로 미리 봄: 등록한 장소 핀 + [모인 곳](1km 안에 장소가 가장 많은 곳, 처음) · [기준점 주변] · [전체]. 바꾸는 즉시 저장.
+  - 앱 안의 모든 화면 지도는 `createMap` 이 이 설정을 적용(`map.setTheme(settings)`, `map.themeReady`). 모양 JSON 을 직접 받아 `themeStyle()` 로 바꿔 넣음. 결산 지도 이미지(`snapshotMap`, `lib/map-style.js`)는 따로.
+  - 지도 모양: 어둡게·단순히 dark / 밝게·단순히 positron / 자세히 liberty. '어둡고 자세한' 모양은 없어서 liberty 의 색을 바꿔 만듦(raster 음영 층은 뺌). 제공처가 층 구성(특히 `casing` 층 이름)을 바꾸면 일부 색이 어색해질 수 있음.
+  - 지명: `name:ko` 가 있는 곳만 한글, 없으면 원래 표기. 길을 따라 쓰는 글자는 줄을 바꾸지 않음.
 - "출발 전 체크리스트"는 뺌(사용 방법의 오프라인 항목 · 할 일의 준비물 목록과 겹침).
 
 하단 탭: 장소 · 일정 · 가이드 · 경비 · **할 일** · **설정(톱니바퀴)**
@@ -843,7 +849,7 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 | Supabase + GitHub Pages | 무료, 정적 호스팅에서 브라우저가 DB에 직접 접근, RLS로 보안 |
 | Supabase 리전 서울 | 처음 만든 아일랜드 리전은 한국에서 요청마다 약 0.25~0.3초 왕복 지연 → 2026-11-02 새 프로젝트로 이전 |
 | 링크 참여 + 익명 로그인 | 동행자가 가입 없이 바로 참여. 여러 기기는 Google 연결 또는 코드 |
-| OpenFreeMap | 키 없음, 무료, 벡터 다크 스타일 |
+| OpenFreeMap | 키 없음, 무료, 벡터 스타일(어두운 것 · 밝은 것 · 자세한 것) |
 | Places 옵션 B (값을 칸에 저장) | 개인용이라 편집 가능성이 우선. 매번 조회하지 않아 비용 절약 |
 | 월 한도 900 (하루 한도 아님) | 구글 무료량이 월 단위. 일괄 작업을 하루에 몰아서 할 수 있게 |
 | AI 2단계 (조사 → 추출) | 단일 호출에서 JSON 강제 + 검색을 같이 하면 검색을 건너뜀 |

@@ -4,9 +4,10 @@ import L from 'leaflet';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { setWorkerUrl, addProtocol, Map as GlMap } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { MAP_STYLE, MAP_STYLE_FALLBACK } from '../config.js';
+import { MAP_STYLE } from '../config.js';
+import { mapSettings, styleUrlFor, fallbackUrl, themeStyle } from '../lib/map-theme.js';
 import { esc } from '../lib/dom.js';
-import { registerMapCache, mapTransformRequest, toCacheUrl, useAppMapCache } from '../lib/map-cache.js';
+import { registerMapCache, mapTransformRequest, toCacheUrl, useAppMapCache, cachedFetch } from '../lib/map-cache.js';
 import { pickLabels } from '../lib/map-cluster.js';
 
 setWorkerUrl(workerUrl);
@@ -29,14 +30,37 @@ export function createMap(el, { center = [37.5665, 126.978], zoom = 13, attribut
   // 터치 화면은 두 손가락으로 확대·축소하므로 버튼을 두지 않음 (지도를 가리지 않게)
   if (!window.matchMedia?.('(pointer: coarse)').matches) L.control.zoom({ position: 'topright' }).addTo(map);
 
-  // 앱: 스타일 주소부터 저장소 경유 (안의 타일 · 글꼴 주소는 transformRequest 가 바꿈)
-  const styleUrl = (u) => (useAppMapCache() ? toCacheUrl(u) || u : u);
-  const gl = maplibreGL({ style: styleUrl(MAP_STYLE), attribution: ATTRIBUTION, transformRequest: mapTransformRequest }).addTo(map);
-  gl.getMaplibreMap().once('error', (e) => {
-    // 다크 스타일 URL 이 바뀌었거나 일시 장애면 기본 스타일로 대체
-    if (String(e?.error?.message || '').includes('style')) gl.getMaplibreMap().setStyle(styleUrl(MAP_STYLE_FALLBACK));
-  });
+  const gl = maplibreGL({ style: { version: 8, sources: {}, layers: [] }, attribution: ATTRIBUTION, transformRequest: mapTransformRequest }).addTo(map);
+  const glMap = gl.getMaplibreMap();
+  let removed = false; let turn = 0;
+  map.on('unload', () => { removed = true; });
+  // 지도 설정 적용. 끝나면 true(성공) · false(못 받음) · null(그 사이 다른 설정을 적용했거나 지도를 닫음)
+  map.setTheme = async (settings) => {
+    const mine = ++turn;
+    el.dataset.mapTone = settings.tone;
+    const url = styleUrlFor(settings);
+    // 모양 주소가 바뀌었거나 일시 장애면 다른 모양으로 대체
+    for (const u of [url, fallbackUrl(url)]) {
+      let style = null;
+      try { style = await loadStyle(u); } catch { /* 다음 모양 */ }
+      if (removed || mine !== turn) return null;
+      if (style) { glMap.setStyle(themeStyle(style, settings), { diff: false }); return true; }
+    }
+    return false;
+  };
+  map.themeReady = map.setTheme(mapSettings());
   return map;
+}
+
+// 지도 모양(style) 받기: 앱은 기기 저장소를 거치고, 웹은 Service Worker 가 저장. 받은 것은 다시 씀
+const styleCache = new Map();
+async function loadStyle(url) {
+  if (!styleCache.has(url)) {
+    const res = await (useAppMapCache() ? cachedFetch(url) : fetch(url));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    styleCache.set(url, await res.json());
+  }
+  return styleCache.get(url);
 }
 
 // 줌 단계별 마커 크기 (멀리서는 아이콘 없는 점, 가까이서는 아이콘 핀)

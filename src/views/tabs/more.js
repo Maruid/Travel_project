@@ -9,6 +9,8 @@ import { color, icon } from '../../lib/safe.js';
 import { openDeviceCodeIssue } from '../../components/account.js';
 import { downloadTripMap } from '../../lib/offline-map.js';
 import { getPref, setPref, PREF_ANCHOR_NEAR_SORT } from '../../lib/prefs.js';
+import { mapSettings, settingsSummary } from '../../lib/map-theme.js';
+import { openMapSettings } from '../map-settings.js';
 import { openPlaceImport, openShareCodes } from '../place-import.js';
 import { canShare, shareContent } from '../../lib/native.js';
 import { appSectionHtml, appSectionActions } from '../../components/app-settings.js';
@@ -118,6 +120,7 @@ export function mount(root, store) {
         <section class="set-group">
           ${row({ ic: 'fa-solid fa-download', tint: TINT.green, title: '오프라인 지도', sub: `장소 ${withCoords}곳 주변 · 와이파이에서 출발 전에 한 번`,
             right: html`<button data-action="offline-map" class="btn-ghost flex-shrink-0 whitespace-nowrap">저장</button>` })}
+          ${row({ action: 'map-settings', ic: 'fa-solid fa-map', title: '지도 설정', sub: settingsSummary(mapSettings()) })}
           <label class="set-row cursor-pointer">
             <span class="set-ico ${TINT.cyan}"><i class="fa-solid fa-arrow-down-short-wide"></i></span>
             <span class="flex-1 min-w-0"><span class="set-title">기준점 가까운 순</span>
@@ -307,6 +310,7 @@ export function mount(root, store) {
     'device-code': () => openDeviceCodeIssue(store.tripId),
     'place-import': () => openPlaceImport(store),
     'share-codes': () => openShareCodes(store),
+    'map-settings': () => openMapSettings(store, { onChange: () => update() }),
     'anchor-near': (el) => {
       setPref(PREF_ANCHOR_NEAR_SORT, el.checked);
       toast(el.checked ? '장소 탭의 기준점 목록을 지도 중심에서 가까운 순으로 보여줘요.' : '기준점 목록을 등록 순서로 보여줘요.');

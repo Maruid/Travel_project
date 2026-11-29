@@ -99,6 +99,7 @@
   --color-md-button: #1e293b;  /* 복사 버튼 바탕 */
   --color-md-card: #060911;  /* 복사 카드 바탕 */
   --color-map-bg: #090d16;  /* 지도를 불러오기 전 바탕 */
+  --color-map-bg-light: #eceff3;  /* 밝은 지도 테마의 바탕 */
   --color-map-chip: #060911;  /* 지도 위 출처 · 이름표 바탕 */
   --color-map-chip-text: #cbd5e1;
   --color-map-chip-sub: #94a3b8;

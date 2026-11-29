@@ -86,6 +86,7 @@
 
 /* 지도 */
 .leaflet-container { background: var(--color-map-bg) !important; font-family: 'Noto Sans KR', sans-serif; }
+.leaflet-container[data-map-tone="light"] { background: var(--color-map-bg-light) !important; }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--color-map-chip) 70%, transparent) !important; color: var(--color-map-chip-sub) !important; font-size: 9px !important; }
 .leaflet-control-attribution a { color: var(--color-map-chip-text) !important; }
 /* 접힌 출처: ⓘ 동그라미만 보임 */

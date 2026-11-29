@@ -1,4 +1,4 @@
-import { MAP_STYLE } from '../config.js';
+import { mapSettings, styleUrlFor, ALL_STYLE_URLS } from './map-theme.js';
 import { planTiles, APP_MAX_TILES } from './tile-plan.js';
 import { useAppMapCache, cachedFetch } from './map-cache.js';
 
@@ -14,8 +14,17 @@ const CONCURRENCY = 6;
 //  - 무료 서비스 보호를 위해 최대 장수를 제한하고, 넘으면 최대 줌을 낮춤
 // =====================================================================
 
+// 오프라인에서 지도 설정을 바꿔도 덜 깨지게, 다른 모양과 아이콘 묶음(sprite)도 받아 둠 (실패해도 계속)
+async function saveStyles() {
+  await Promise.allSettled(ALL_STYLE_URLS.map(async (url) => {
+    const style = await (await get(url)).json();
+    if (typeof style.sprite !== 'string') return;
+    await Promise.allSettled(['.json', '.png', '@2x.json', '@2x.png'].map((end) => get(style.sprite + end)));
+  }));
+}
+
 async function tileTemplate() {
-  const style = await (await get(MAP_STYLE)).json();
+  const style = await (await get(styleUrlFor(mapSettings()))).json();
   const src = Object.values(style.sources || {}).find((s) => s.type === 'vector');
   if (!src) throw new Error('지도 스타일에서 타일 정보를 찾지 못했습니다.');
   if (src.tiles?.length) return { template: src.tiles[0], maxzoom: src.maxzoom ?? 14 };
@@ -32,6 +41,7 @@ export async function downloadTripMap(points, onProgress = () => {}) {
     throw new Error('앱을 한 번 새로고침한 뒤 다시 시도해 주세요. (오프라인 저장소 준비 중)');
   }
   const { template, maxzoom } = await tileTemplate();
+  await saveStyles();
   // 앱은 넉넉하게: 5,000장까지, 장소 주변 약 3km
   const opts = useAppMapCache() ? { maxTiles: APP_MAX_TILES, pad: 0.03 } : {};
   const { tiles, maxZoom } = planTiles(points, Math.min(14, maxzoom), opts);

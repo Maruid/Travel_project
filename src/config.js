@@ -3,9 +3,8 @@
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;   // publishable(또는 legacy anon) key
 
-// OpenFreeMap 벡터 스타일 (키 불필요). 다크 스타일 로딩이 실패하면 liberty 로 대체
+// OpenFreeMap 벡터 스타일 (키 불필요). 화면 지도는 lib/map-theme.js 의 지도 설정을 따름. 이 값은 이미지용 그리기의 기본값
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
-export const MAP_STYLE_FALLBACK = 'https://tiles.openfreemap.org/styles/liberty';
 
 // 앱 루트 URL (OAuth 리다이렉트용). 해시 라우팅이라 base 경로까지만 사용
 // 안드로이드 앱 안에서는 주소가 https://localhost/ 라서, 남에게 보내는 링크(초대 · 보기 전용)는 웹 주소로 만듦
