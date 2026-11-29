@@ -79,6 +79,8 @@ export default defineConfig({
   worker: { format: 'es' },          // MapLibre 6 은 module worker 사용
   build: {
     target: 'es2022',
+    // map-test.html: 앱 지도 테마 비교용 임시 페이지 (웹 빌드에만, 확인 후 삭제)
+    ...(IS_APP ? {} : { rollupOptions: { input: { main: 'index.html', mapTest: 'map-test.html' } } }),
     chunkSizeWarningLimit: 1500,     // maplibre-gl 이 큰 편이라 경고 기준 상향
   },
 });

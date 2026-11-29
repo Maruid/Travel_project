@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>지도 테마 비교 (테스트)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font-family: -apple-system, "Noto Sans KR", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+    #map-box { flex: 1; min-height: 0; position: relative; }
+    #map { position: absolute; inset: 0; }
+    #status { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 2; margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(15,23,42,.85); font-size: 12px; text-align: center; }
+    #status:empty { display: none; }
+    #panel { padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); }
+    .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .row b { width: 36px; flex: none; font-size: 12px; color: #94a3b8; }
+    .seg { flex: 1; display: flex; gap: 6px; }
+    .seg button { flex: 1; min-height: 40px; padding: 0 2px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: #e2e8f0; font: 700 13px inherit; font-family: inherit; }
+    .seg button[aria-pressed="true"] { background: #38bdf8; border-color: #38bdf8; color: #06121f; }
+    #now { margin: 6px 0 0; font-size: 11px; color: #94a3b8; line-height: 1.5; }
+    .pin { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.75); box-shadow: 0 1px 3px rgba(0,0,0,.45); color: #fff; font: 800 12px/21px sans-serif; text-align: center; }
+    .pin.hotel { border-radius: 28%; width: 28px; height: 28px; line-height: 25px; }
+  </style>
+</head>
+<body>
+<main>
+  <div id="map-box"><div id="map"></div><p id="status" role="status">지도를 불러오는 중…</p></div>
+  <div id="panel">
+    <div class="row"><b>밝기</b><div class="seg" data-key="tone"><button value="dark">어둡게</button><button value="light">밝게</button></div></div>
+    <div class="row"><b>정보</b><div class="seg" data-key="level"><button value="simple">단순히</button><button value="detail">자세히</button></div></div>
+    <div class="row"><b>지명</b><div class="seg" data-key="label"><button value="orig">기본</button><button value="both">한글+현지</button><button value="ko">한글만</button></div></div>
+    <div class="row"><b>보기</b><div class="seg" data-key="view"><button value="wide">오사카</button><button value="namba">난바</button><button value="close">가까이</button></div></div>
+    <p id="now"></p>
+  </div>
+</main>
+<script type="module" src="/src/map-test.js"></script>
+</body>
+</html>
