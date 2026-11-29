@@ -5,11 +5,12 @@
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, copyText, removeWithUndo } from '../../components/ui.js';
-import { money, approxMoney, dayLabel, todayIn, rateText } from '../../lib/format.js';
-import { CAT_ICON, CAT_COLOR } from '../../lib/expense-view.js';
+import { money, dayLabel, todayIn, rateText } from '../../lib/format.js';
 import { color } from '../../lib/safe.js';
 import { roundFor, isSettled } from '../../lib/settle.js';
-import { tripReport, spendingPins } from '../../lib/ledger.js';
+import { spendingPins } from '../../lib/ledger.js';
+import { reportOf } from '../../lib/report-model.js';
+import { reportPaperHtml } from '../report-view.js';
 import { settleData, hasV20, hasV21 } from '../../lib/ledger-data.js';
 import { refundCardHtml } from './settle-refund.js';
 import { refundPending } from '../../lib/refund.js';
@@ -171,30 +172,14 @@ export function mount(root, store) {
   }
 
   function reportHtml(d) {
-    const { budget: b, members, conv } = d;
-    const H = b.home_currency;
-    const r = tripReport({ expenses: d.expenses, memberIds: members.map((m) => m.id), toAmount: d.netAmount, includePrepaid });
-    const refunded = d.expenses.filter((e) => includePrepaid || !e.prepaid).reduce((s, e) => s + conv.refundValue(e), 0);
-    if (!r.count && !d.expenses.length) return emptyCard('아직 지출이 없어요.');
-    const maxCat = Math.max(1, ...r.byCat.map((x) => x.total));
-    const maxDay = Math.max(1, ...r.byDay.map((x) => x.total));
-    const bar = (label, v, max, clr, ic) => html`<div class="text-[11px]"><div class="flex justify-between gap-2"><span class="truncate text-body">${ic ? html`<i class="fa-solid ${ic} w-4" style="color:${clr}"></i> ` : ''}${label}</span><b class="font-mono whitespace-nowrap">${money(v, H)}</b></div>
-      <div class="h-1.5 rounded-full bg-field overflow-hidden mt-0.5"><div class="h-full" style="width:${((v / max) * 100).toFixed(1)}%;background:${clr}"></div></div></div>`;
-    const card = (title, body) => html`<div class="glass-card p-3 rounded-2xl space-y-1.5"><p class="text-xs font-bold text-body">${title}</p>${body}</div>`;
+    if (!d.expenses.length) return emptyCard('아직 지출이 없어요.');
     const pins = spendingPins(d.expenses.filter((e) => includePrepaid || !e.prepaid), (pid) => store.get('places', pid), d.netAmount);
     return html`
-      <button data-action="st-export" class="btn-ghost w-full py-2.5"><i class="fa-solid fa-file-export mr-1"></i>내보내기 (이미지 · CSV)</button>
-      <div class="glass-card p-3 rounded-2xl">
-        <label class="flex items-center gap-1.5 text-[11px] text-soft float-right"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="accent-prepaid-400">사전 결제 포함</label>
-        <p class="text-[10px] text-muted">여행에서 쓴 돈</p>
-        <p class="text-2xl font-black font-mono text-strong">${money(r.total, H)}</p>
-        <p class="text-[11px] text-muted">${r.count}건 · 함께 ${approxMoney(r.shared, H)} · 개인 ${approxMoney(r.personal, H)}</p>
-        ${refunded >= 1 ? html`<p class="text-[11px] text-warn-200">받은 택스리펀 ${money(refunded, H)}을 뺀 금액이에요.</p>` : ''}
+      <div class="flex items-center gap-2">
+        <label class="flex items-center gap-1.5 text-[11px] text-soft mr-auto"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="accent-prepaid-400">사전 결제 포함</label>
+        <button data-action="st-export" class="btn-ghost"><i class="fa-solid fa-file-export mr-1"></i>내보내기 (이미지 · CSV)</button>
       </div>
-      ${card('사람별 쓴 몫', r.byMember.map((x) => bar(store.member(x.id)?.display_name || '?', x.total, Math.max(1, r.total), color(store.member(x.id)?.color, '#38bdf8'))))}
-      ${card('항목별', r.byCat.map((x) => bar(x.key, x.total, maxCat, color(CAT_COLOR[x.key], '#94a3b8'), CAT_ICON[x.key])))}
-      ${r.byDay.length ? card(`날짜별${r.prepaid ? ' (사전 결제 제외)' : ''}`, r.byDay.map((x) => bar(dayLabel(x.key), x.total, maxDay, '#38bdf8'))) : ''}
-      ${card('큰 지출', r.top.map((e) => html`<button data-action="st-expense" data-id="${e.id}" class="w-full flex justify-between gap-2 text-[11px] text-left"><span class="truncate text-body">${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(d.netAmount(e), H)}</b></button>`))}
+      ${reportPaperHtml(reportOf(store, d, { includePrepaid }))}
       <button data-action="st-map" class="btn-ghost w-full py-2.5"><i class="fa-solid fa-map-location-dot mr-1"></i>${mapOpen ? '지도 접기' : `지출 지도 보기 (${pins.length}곳)`}</button>`;
   }
 

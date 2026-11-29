@@ -1,13 +1,15 @@
 // =====================================================================
-// 결산 이미지 · 지도 이미지 내용 조립 (settleData → 그리기 블록)
+// 결산 이미지 · 지도 이미지 내용 조립 (settleData → 이미지)
 //  opts: { includePrepaid, hideAmounts, hideMembers }
 // =====================================================================
 import * as C from './report-canvas.js';
 import { planPanels } from './report-layout.js';
-import { tripReport, spendingPins } from './ledger.js';
+import { spendingPins } from './ledger.js';
+import { reportOf } from './report-model.js';
+import { renderPaper } from './report-paper.js';
 import { CAT_COLOR, EXPENSE_CATS } from './expense-view.js';
 import { topCategory } from './map-cluster.js';
-import { money, approxMoney, dayLabel } from './format.js';
+import { money, dayLabel } from './format.js';
 import { color } from './safe.js';
 
 const catColor = (k) => CAT_COLOR[k] || '#94a3b8';
@@ -15,33 +17,10 @@ const periodOf = (trip) => (trip?.start_date ? `${dayLabel(trip.start_date)}${tr
 const rowsOf = (d, includePrepaid) => d.expenses.filter((e) => includePrepaid || !e.prepaid);
 const head = (store, kicker, opts) => C.header({ kicker, title: store.trip?.title || '여행',
   sub: [periodOf(store.trip), opts.includePrepaid ? '사전 결제 포함' : '사전 결제 제외'].filter(Boolean).join(' · ') });
-const percent = (v, all) => (all > 0 ? `${Math.round((v / all) * 100)}%` : '0%');
 
+// 결산 이미지: 화면과 같은 내용(report-model.js)을 보고서 모양으로
 export async function summaryImage(store, d, opts) {
-  const H = d.budget.home_currency;
-  const r = tripReport({ expenses: d.expenses, memberIds: d.members.map((m) => m.id), toAmount: d.netAmount, includePrepaid: opts.includePrepaid });
-  const refunded = rowsOf(d, opts.includePrepaid).reduce((s, e) => s + d.conv.refundValue(e), 0);
-  const hide = !!opts.hideAmounts;
-  const show = (v, all = r.total) => (hide ? percent(v, all) : money(v, H));
-  const maxCat = Math.max(1, ...r.byCat.map((x) => x.total));
-  const maxDay = Math.max(1, ...r.byDay.map((x) => x.total));
-  const daySum = r.byDay.reduce((s, x) => s + x.total, 0);
-  const lines = [hide ? `${r.count}건 · 함께 ${percent(r.shared, r.total)} · 개인 ${percent(r.personal, r.total)}`
-    : `${r.count}건 · 함께 ${approxMoney(r.shared, H)} · 개인 ${approxMoney(r.personal, H)}`];
-  if (refunded >= 1) lines.push(hide ? '받은 택스리펀을 뺀 기준이에요.' : `받은 택스리펀 ${money(refunded, H)}을 뺀 금액이에요.`);
-  const blocks = [head(store, '여행 결산', opts),
-    C.totalCard({ label: '여행에서 쓴 돈', value: hide ? '금액 숨김' : money(r.total, H), lines }), C.gap()];
-  if (!opts.hideMembers && d.members.length > 1) {
-    blocks.push(C.bars('사람별 쓴 몫', r.byMember.map((x) => ({ label: store.member(x.id)?.display_name || '?', value: show(x.total),
-      ratio: x.total / Math.max(1, r.total), color: color(store.member(x.id)?.color, '#38bdf8') }))), C.gap());
-  }
-  blocks.push(C.bars('항목별', r.byCat.map((x) => ({ label: x.key, value: show(x.total), ratio: x.total / maxCat, color: catColor(x.key) }))), C.gap());
-  if (r.byDay.length) {
-    blocks.push(C.bars(`날짜별${r.prepaid ? ' (사전 결제 제외)' : ''}`, r.byDay.map((x) => ({ label: dayLabel(x.key), value: show(x.total, daySum),
-      ratio: x.total / maxDay, color: '#38bdf8' }))), C.gap());
-  }
-  blocks.push(C.topList('큰 지출', r.top.map((e) => ({ label: e.place_name, value: hide ? '' : money(d.netAmount(e), H) }))));
-  return { blob: await C.renderBlocks(blocks), notice: '' };
+  return { blob: await renderPaper(reportOf(store, d, opts)), notice: '' };
 }
 
 // snapshot(view, w, h) → { canvas, partial } | null. onStep(i, n)

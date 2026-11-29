@@ -154,7 +154,7 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
    - 상태 `warn` `danger` `ok` · 용도 `info`(교통·지갑) `ai` `prepaid` `task` `own` (뒤에 단계 번호: `text-warn-200`)
    - 흰색은 구분: `strong`은 테마에 따라 바뀔 수 있는 제목색, `on-color`는 진한 채움·사진 위에서 계속 흰색. 검정은 `scrim`(가리는 막), `media`(사진 보기 바탕)
    - 새 색이 필요하면 `theme.css`에 역할 이름으로 추가합니다.
-   - 따로 관리: 멤버·카테고리·가이드 카드처럼 데이터를 구분하는 색, 아이콘 구분색(고르기 창·사용 방법), 지도 위 핀·동선, 내보내기 이미지(`report-canvas.js`), 그림자 검정, `index.html` theme-color·앱 아이콘·manifest.
+   - 따로 관리: 멤버·카테고리·가이드 카드처럼 데이터를 구분하는 색, 아이콘 구분색(고르기 창·사용 방법), 지도 위 핀·동선, 지도 이미지(`report-canvas.js`), 그림자 검정, `index.html` theme-color·앱 아이콘·manifest.
    - 테마 선택 기능은 아직 없습니다. 추가할 때는 `:root[data-theme="…"]`에서 같은 변수 값을 덮어쓰고, `data-surface="dark"` 영역(사진 크게 보기)은 어두운 값을 다시 지정하며, 화면별 글자 대비를 확인합니다.
 
 ---
@@ -450,6 +450,9 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
 - 경비 필터 "위치": `none` 위치 없음(장소 · 좌표 없음) / `pin` 위치만 있음(좌표만, 장소 목록 연결 없음 — 지도 · 링크 · 현재 위치). `locState`.
 
 ### 7-7-24. 여행 결산 내보내기 (`views/report-export.js`)
+- **결산 화면과 결산 이미지는 같은 보고서 모양**(흰 바탕): 총액 → 핵심 수치 3개 → 항목 도넛 → 날짜별 → 사람별 몫 → 큰 지출 TOP 5. 숫자 · 글자는 `lib/report-model.js`(순수 함수, `tests/report-model.test.js`) 한 곳에서 만들고, 화면은 `views/report-view.js`, 이미지는 `lib/report-paper.js` 가 그림. 색은 `theme.css` 의 `--color-report-*`. 새 항목 · 문구는 report-model 에 넣어 양쪽에 같이 반영.
+  - 핵심 수치: 사전 결제 포함(사전 결제가 있을 때)은 사전 결제 · 현지 지출 · 현지 하루 평균, 아니면 지출 건수 · 하루 평균 · 가장 많이 쓴 날. 하루 평균은 오늘까지 지난 여행 일수로 나눔.
+  - 날짜가 7일을 넘으면 세로 막대 대신 가로 줄. 금액 숨기기에서는 일수 · 건수 · 비율만(금액이 어디에도 안 나오는지 테스트).
 - 결산 이미지 · 지도 이미지(PNG, 폭 1080) · 지출 내역 CSV. 옵션: 금액 숨기기(이미지에서 금액 대신 비율, 지도는 금액 없음), 사람별 몫 빼기(결산 이미지). 이미지의 사전 결제 포함은 결산 화면 선택, CSV 는 전체.
 - 지도 이미지는 화면 캡처가 아니라 직접 그림: `lib/report-layout.js`(범위 · 원 묶기 · 확대 칸, 최대 전체 1 + 확대 5) → `components/map.js` `snapshotMap`(화면 밖 MapLibre 를 캔버스로) → `lib/report-canvas.js`. **모든 번호는 어느 한 칸에 반드시 한 번 나옴**(`tests/export.test.js`). 배경을 못 받으면 눈금 배경 + 안내. 지도 출처 표기 필수.
 - CSV(`lib/expense-csv.js`): UTF-8 BOM · CRLF, `= + - @` 로 시작하는 글자 칸은 `'` 를 붙임. 앱 저장은 앱 기능 5(`saveFile`).

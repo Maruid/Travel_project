@@ -1,5 +1,6 @@
 // =====================================================================
-// 결산 · 지도 이미지 그리기 (Canvas). 논리 폭 540px 를 2배로 → 1080px PNG
+// 지도 이미지 블록과 이미지 공통 도구 (Canvas). 결산 이미지는 report-paper.js.
+// 논리 폭 540px 를 2배로 → 1080px PNG
 //  블록을 { h, draw(ctx, y) } 로 모아 높이를 먼저 더한 뒤 그림 (잘리는 부분이 없게)
 // =====================================================================
 import { toScreen, numberLines, markerBox } from './report-layout.js';
@@ -11,13 +12,13 @@ export const MAP_W = WIDTH - PAD * 2;
 export const MAP_H = 400;
 const SCALE = 2;
 const BG = '#0b1020'; const CARD = '#141b2e'; const TEXT = '#f1f5f9'; const SUB = '#94a3b8';
-const font = (size, weight = 500) => `${weight} ${size}px 'Noto Sans KR', Outfit, sans-serif`;
+export const font = (size, weight = 500) => `${weight} ${size}px 'Noto Sans KR', Outfit, sans-serif`;
 const ATTR = 'OpenFreeMap © OpenMapTiles · Data from OpenStreetMap';
 
-function box(ctx, x, y, w, h, r, fill) {
+export function box(ctx, x, y, w, h, r, fill) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
 }
-function text(ctx, str, x, y, { size = 13, weight = 500, color = TEXT, align = 'left', max = 0 } = {}) {
+export function text(ctx, str, x, y, { size = 13, weight = 500, color = TEXT, align = 'left', max = 0 } = {}) {
   ctx.font = font(size, weight); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
   let s = String(str ?? '');
   if (max && ctx.measureText(s).width > max) {
@@ -38,36 +39,6 @@ export const header = ({ title, kicker, sub }) => ({ h: 84, draw(ctx, y) {
 export const note = (str, color = SUB) => ({ h: 22, draw(ctx, y) { text(ctx, str, PAD, y + 11, { size: 11, color, max: MAP_W }); } });
 export const gap = (h = 10) => ({ h, draw() {} });
 
-export const totalCard = ({ label, value, lines }) => ({ h: 68 + lines.length * 19, draw(ctx, y) {
-  box(ctx, PAD, y, MAP_W, this.h, 14, CARD);
-  text(ctx, label, PAD + 14, y + 18, { size: 11, color: SUB });
-  text(ctx, value, PAD + 14, y + 42, { size: 26, weight: 900, max: MAP_W - 28 });
-  lines.forEach((l, i) => text(ctx, l, PAD + 14, y + 72 + i * 19, { size: 12, color: SUB, max: MAP_W - 28 }));
-} });
-
-// rows: [{ label, value(오른쪽 글자), ratio(0~1), color }]
-export const bars = (title, rows) => ({ h: 38 + rows.length * 34 + 6, draw(ctx, y) {
-  box(ctx, PAD, y, MAP_W, this.h, 14, CARD);
-  text(ctx, title, PAD + 14, y + 20, { size: 13, weight: 700 });
-  rows.forEach((r, i) => {
-    const top = y + 38 + i * 34;
-    const vw = text(ctx, r.value, PAD + MAP_W - 14, top + 9, { size: 12, weight: 700, align: 'right' });
-    text(ctx, r.label, PAD + 14, top + 9, { size: 12, max: MAP_W - 40 - vw });
-    box(ctx, PAD + 14, top + 21, MAP_W - 28, 6, 3, '#26314d');
-    const w = (MAP_W - 28) * Math.max(0, Math.min(1, r.ratio || 0));
-    if (w > 0) box(ctx, PAD + 14, top + 21, Math.max(3, w), 6, 3, r.color);
-  });
-} });
-
-export const topList = (title, rows) => ({ h: 38 + rows.length * 28 + 6, draw(ctx, y) {
-  box(ctx, PAD, y, MAP_W, this.h, 14, CARD);
-  text(ctx, title, PAD + 14, y + 20, { size: 13, weight: 700 });
-  rows.forEach((r, i) => {
-    const mid = y + 48 + i * 28;
-    const vw = r.value ? text(ctx, r.value, PAD + MAP_W - 14, mid, { size: 12, weight: 700, align: 'right' }) : 0;
-    text(ctx, `${i + 1}. ${r.label}`, PAD + 14, mid, { size: 12, max: MAP_W - 40 - vw });
-  });
-} });
 
 // ---------------------------------------------------------- 지도 블록
 const sizeOfMarker = (total, max) => {
@@ -186,15 +157,15 @@ export const legend = (items) => ({ h: Math.ceil(items.length / 5) * 20 + 4, dra
   });
 } });
 
-export async function renderBlocks(blocks) {
+export async function renderBlocks(blocks, { background = BG, pad = PAD } = {}) {
   try { await document.fonts?.ready; } catch { /* 기본 글꼴 */ }
-  const height = blocks.reduce((s, b) => s + b.h, 0) + PAD * 2;
+  const height = blocks.reduce((s, b) => s + b.h, 0) + pad * 2;
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH * SCALE; canvas.height = Math.ceil(height * SCALE);
   const ctx = canvas.getContext('2d');
   ctx.scale(SCALE, SCALE);
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, WIDTH, height);
-  let y = PAD;
+  ctx.fillStyle = background; ctx.fillRect(0, 0, WIDTH, height);
+  let y = pad;
   for (const b of blocks) { b.draw(ctx, y); y += b.h; }
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('IMAGE_FAILED');

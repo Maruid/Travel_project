@@ -26,7 +26,7 @@ export function openReportExport(store, { includePrepaid }) {
       <p class="text-[11px] text-muted mb-2">${includePrepaid ? '사전 결제 포함' : '사전 결제 제외'} (결산 화면의 선택을 따라요. CSV 는 모두 담아요.)</p>
       <div class="flex gap-4 mb-2">${check('hideAmounts', '금액 숨기기')}${check('hideMembers', '사람별 몫 빼기')}</div>
       <div class="space-y-1.5">
-        ${btn('rx-summary', 'fa-chart-simple', '결산 이미지', '총액 · 사람별 · 항목별 · 날짜별 · 큰 지출')}
+        ${btn('rx-summary', 'fa-chart-simple', '결산 이미지', '보고서 모양 · 총액, 항목 그래프, 날짜별, 큰 지출')}
         ${btn('rx-map', 'fa-map-location-dot', '지도 이미지', '전체 + 확대 지도, 번호별 목록')}
         ${btn('rx-csv', 'fa-file-csv', '지출 내역 CSV', '엑셀용. 금액 숨기기 · 몫 빼기는 적용되지 않아요')}
       </div>

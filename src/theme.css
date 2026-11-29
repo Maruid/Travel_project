@@ -3,7 +3,7 @@
    - 테마를 추가할 때는 같은 이름의 값만 덮어씀: :root[data-theme="이름"] { --color-page: …; }
      항상 어두운 곳(사진 크게 보기, data-surface="dark")은 밝은 테마에서도 어두운 값을 다시 지정해야 함
    - 여기에서 관리하지 않는 색: 멤버 · 카테고리 · 가이드 카드처럼 데이터를 구분하는 색, 지도 위 핀 · 동선(components/map.js 등),
-     내보내기 이미지(lib/report-canvas.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
+     지도 이미지(lib/report-canvas.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
 @theme static {
   /* 바탕 */
   --color-page: #060911;  /* 화면 바탕 */
@@ -102,4 +102,25 @@
   --color-map-chip: #060911;  /* 지도 위 출처 · 이름표 바탕 */
   --color-map-chip-text: #cbd5e1;
   --color-map-chip-sub: #94a3b8;
+
+  /* 결산 보고서 (흰 바탕). 결산 화면(report-view.js)과 결산 이미지(lib/report-paper.js)가 같이 씀 */
+  --color-report-paper: #fff;
+  --color-report-ink: #14213d;  /* 글자 · 머리띠 */
+  --color-report-sub: #56627a;
+  --color-report-line: #e3e7ef;
+  --color-report-track: #eef0f5;
+  --color-report-tint: #eef2fd;  /* 한 줄 안내 바탕 */
+  --color-report-accent: #1f4fd8;
+  --color-report-accent-soft: #b7c6f2;
+  --color-report-on-ink: #fff;
+  --color-report-on-ink-sub: #d5ddf3;
+  --color-report-on-ink-kicker: #b9c6ea;
+  /* 항목 색: 흰 바탕에서 읽히는 진한 값 */
+  --color-report-cat-food: #c2410c;
+  --color-report-cat-transit: #1f4fd8;
+  --color-report-cat-shopping: #be185d;
+  --color-report-cat-cafe: #7c5e3c;
+  --color-report-cat-sight: #7e22ce;
+  --color-report-cat-stay: #087f5b;
+  --color-report-cat-etc: #6b7280;
 }
