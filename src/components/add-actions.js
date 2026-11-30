@@ -2,7 +2,7 @@
 // 일정 · 가이드 탭의 추가 버튼
 //   - 상단 줄: 제목 + [AI] [추가]
 //   - 상단 줄이 화면 위로 사라지면 오른쪽 아래 둥근 [+] → 직접 추가 / AI 선택
-//     아래로 내리는 동안은 숨기고, 올리거나 멈추면 다시 보여줌 (카드를 덜 가리게)
+//     상단 줄이 안 보이는 동안은 스크롤 중에도 계속 표시
 // =====================================================================
 import { html, setHTML, delegate } from '../lib/dom.js';
 import { openSheet } from './ui.js';
@@ -19,8 +19,6 @@ export function addBarHtml({ icon, title, aiAction, aiLabel, addLabel }) {
     </div>`;
 }
 
-const IDLE_MS = 600;
-
 // root 안의 [data-add-bar] 를 지켜봄. 탭이 다시 그려져도 매번 새로 찾음
 export function mountAddFab(root, { addLabel, aiLabel, onAdd, onAi }) {
   const box = document.createElement('div');
@@ -29,24 +27,13 @@ export function mountAddFab(root, { addLabel, aiLabel, onAdd, onAi }) {
   document.body.appendChild(box);
   const btn = box.firstElementChild;
 
-  let lastY = window.scrollY;
-  let down = false;
-  let timer = null;
   function refresh() {
     const bar = root.querySelector('[data-add-bar]');
     const top = document.querySelector('#app header')?.getBoundingClientRect().bottom || 0;
-    const show = fabVisible({ barBottom: bar ? bar.getBoundingClientRect().bottom : null, top, scrollingDown: down });
+    const show = fabVisible({ barBottom: bar ? bar.getBoundingClientRect().bottom : null, top });
     btn.classList.toggle('is-hidden', !show);
   }
-  const onScroll = () => {
-    const y = window.scrollY;
-    if (y !== lastY) down = y > lastY;
-    lastY = y;
-    refresh();
-    clearTimeout(timer);
-    timer = setTimeout(() => { down = false; refresh(); }, IDLE_MS);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', refresh, { passive: true });
 
   btn.addEventListener('click', () => openSheet(html`
     <h3 class="text-base font-black text-strong mb-3">${addLabel}</h3>
@@ -57,6 +44,6 @@ export function mountAddFab(root, { addLabel, aiLabel, onAdd, onAi }) {
 
   return {
     refresh,
-    destroy: () => { clearTimeout(timer); window.removeEventListener('scroll', onScroll); box.remove(); },
+    destroy: () => { window.removeEventListener('scroll', refresh); box.remove(); },
   };
 }

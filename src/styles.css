@@ -67,9 +67,9 @@
   width: 3rem; height: 3rem; border-radius: 9999px; font-size: 18px;
   background: var(--color-brand); color: var(--color-on-brand);
   box-shadow: 0 6px 18px var(--color-card-shadow);
-  transition: opacity .2s, transform .2s, visibility .2s;
+  transition: opacity .12s, visibility .12s;
 }
-.add-fab.is-hidden { opacity: 0; visibility: hidden; transform: translateY(0.75rem); }
+.add-fab.is-hidden { opacity: 0; visibility: hidden; }
 @utility brand-glow {
   border: 1px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--color-brand) 20%, transparent);
