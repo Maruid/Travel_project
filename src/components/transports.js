@@ -33,7 +33,7 @@ export function transportCardsHtml(store, date, { readOnly = false, firstDay = n
           <p class="text-xs font-bold text-strong break-keep">${routeText(t)}</p>
           ${t.note ? html`<p class="text-[11px] text-muted mt-0.5 whitespace-pre-line">${t.note}</p>` : ''}
         </div>
-        ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-faint mt-1"></i>`}
+        ${readOnly ? '' : html`<span class="edit-btn -my-1"><i class="fa-solid fa-pen"></i></span>`}
       </div>`)}
     ${needBack ? addBtn('back', '오는 편 (항공편 등) 등록') : ''}`;
 }

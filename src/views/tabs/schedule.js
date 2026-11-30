@@ -15,6 +15,7 @@ import { hoursIssueAt } from '../../lib/hours.js';
 import { transportCardsHtml, openTransportEditor } from '../../components/transports.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
 import { toggleTodo, KINDS as TODO_KINDS } from './todos.js';
+import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
 
 const ICONS = ['fa-location-dot', 'fa-utensils', 'fa-mug-saucer', 'fa-train-subway', 'fa-taxi', 'fa-plane-departure',
   'fa-plane-arrival', 'fa-hotel', 'fa-bed', 'fa-hot-tub-person', 'fa-camera', 'fa-bag-shopping', 'fa-tree', 'fa-landmark',
@@ -36,11 +37,13 @@ function moveLine(a, b) {
 export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
   const tz = () => store.trip.timezone;
   let selected = null;
+  let fab = null;
 
   // 날짜 탭 · 동선 지도 · 본문을 따로 그림 (지도는 다시 만들지 않도록 자리를 유지)
   setHTML(root, html`
-    <div class="p-4 space-y-3">
+    <div class="p-4 space-y-3 ${readOnly ? '' : 'pb-20'}">
       <div id="sched-tabs"></div>
+      ${readOnly ? '' : addBarHtml({ icon: 'fa-calendar-day', title: '일정', aiAction: 'ai-plan', aiLabel: 'AI로 짜기', addLabel: '일정 추가' })}
       <div id="route-box" class="hidden glass-card rounded-2xl overflow-hidden">
         <button data-action="route-toggle" id="route-head" class="w-full h-10 px-3 flex items-center gap-2 text-[11px] font-bold text-body"></button>
         <div id="route-panel" class="hidden border-t border-line/10">
@@ -94,7 +97,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
             <div class="flex items-center gap-1.5 mb-0.5">
               <span class="text-xs font-bold text-strong">${dayLabel(selected)}</span>
               ${header?.badge ? html`<span class="text-[10px] px-2 rounded-full bg-danger-500/20 text-danger-300 font-bold border border-danger-500/30">${header.badge}</span>` : ''}
-              ${readOnly ? '' : html`<i class="fa-solid fa-pen text-[9px] text-faint ml-auto"></i>`}
+              ${readOnly ? '' : html`<span class="edit-btn ml-auto -my-1"><i class="fa-solid fa-pen"></i></span>`}
             </div>
             ${header?.title
               ? html`<h4 class="text-sm font-extrabold text-strong">${header.title}</h4>`
@@ -135,9 +138,10 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
                   <i class="fa-solid ${it.icon || 'fa-location-dot'}"></i>
                   ${no ? html`<span class="absolute -top-1.5 -left-1.5 min-w-4 h-4 px-0.5 rounded-full bg-danger-500 text-on-color text-[9px] font-black leading-4 text-center">${no}</span>` : ''}</div>
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-baseline justify-between gap-1 mb-0.5">
-                    <h5 class="text-xs font-bold text-strong">${it.title}${it.ai_plan ? html` <span class="align-middle text-[8px] px-1 rounded bg-ai-500/25 text-ai-200 font-bold">AI</span>` : ''}</h5>
+                  <div class="flex items-start gap-1.5 mb-0.5">
+                    <h5 class="flex-1 min-w-0 text-xs font-bold text-strong">${it.title}${it.ai_plan ? html` <span class="align-middle text-[8px] px-1 rounded bg-ai-500/25 text-ai-200 font-bold">AI</span>` : ''}</h5>
                     <span class="text-[10px] font-mono font-bold text-brand flex-shrink-0">${shortTime(it.start_time)}</span>
+                    ${readOnly ? '' : html`<button data-action="edit" data-id="${it.id}" class="edit-btn -my-1" aria-label="일정 수정"><i class="fa-solid fa-pen"></i></button>`}
                   </div>
                   ${it.description ? html`<p class="text-[11px] text-soft leading-relaxed whitespace-pre-line">${it.description}</p>` : ''}
                   ${it.alert ? html`<div class="mt-1.5 p-1.5 rounded-lg bg-warn-500/10 border border-warn-500/30 text-[10px] text-warn-300">${it.alert}</div>` : ''}
@@ -145,22 +149,18 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
                   ${place && hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time)) ? html`
                     <div class="mt-1.5 p-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-[10px] text-danger-200">
                       <i class="fa-solid fa-clock mr-1"></i>${place.name}: ${hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time))}</div>` : ''}
-                  <div class="mt-2 flex justify-end gap-1.5">
-                    ${place ? html`<button data-action="place" data-id="${place.id}" class="text-[10px] px-2 py-1 rounded-lg bg-field text-brand border border-brand/30 font-bold"><i class="fa-solid fa-location-dot text-[9px]"></i> ${place.name}</button>` : ''}
-                    ${readOnly ? '' : html`<button data-action="edit" data-id="${it.id}" class="text-[10px] px-2 py-1 rounded-lg bg-field text-soft"><i class="fa-solid fa-pen"></i></button>`}
-                  </div>
+                  ${place ? html`<div class="mt-2 flex justify-end">
+                    <button data-action="place" data-id="${place.id}" class="text-[10px] px-2 py-1 rounded-lg bg-field text-brand border border-brand/30 font-bold"><i class="fa-solid fa-location-dot text-[9px]"></i> ${place.name}</button>
+                  </div>` : ''}
                 </div>
               </div>`;
             }) : emptyCard('아직 일정이 없습니다.')}
           </div>
-          ${readOnly ? '' : html`
-            <div class="grid grid-cols-[1fr_auto] gap-2">
-              <button data-action="add" class="btn-primary"><i class="fa-solid fa-plus mr-1"></i>일정 추가</button>
-              <button data-action="ai-plan" class="px-3 rounded-xl bg-ai-500/20 border border-ai-400/50 text-ai-100 text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>AI로 짜기</button>
-            </div>`}
         ` : emptyCard('여행 날짜가 없습니다. 설정 탭에서 여행 정보를 설정하거나 날짜를 추가하세요.')}
     `);
     hydratePhotos(root, store);
+    root.querySelector('[data-add-bar]')?.classList.toggle('hidden', !selected);
+    fab?.refresh();
   }
 
   // ---------- 하루 동선 지도 ----------
@@ -383,11 +383,12 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     else if (route.map) { route.sig = ''; drawRouteMap(plan); }
   }
 
+  const openAi = async () => {
+    const { openAiPlan } = await import('../ai-plan.js');
+    openAiPlan(store, { dates: days(), day: selected, onApplied: (d) => { selected = d; update(); } });
+  };
   const off = delegate(root, {
-    'ai-plan': async () => {
-      const { openAiPlan } = await import('../ai-plan.js');
-      openAiPlan(store, { dates: days(), day: selected, onApplied: (d) => { selected = d; update(); } });
-    },
+    'ai-plan': openAi,
     'ai-undo': () => {
       const rec = loadUndo(store.tripId);
       if (!rec) { update(); return; }
@@ -413,10 +414,14 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     'add-day': () => openAddDay(store, selected, (d) => { selected = d; update(); }),
   });
 
+  fab = readOnly ? null : mountAddFab(root, {
+    addLabel: '일정 추가', aiLabel: 'AI로 짜기', onAdd: () => openItemEditor(store, null, selected), onAi: openAi,
+  });
   update();
   return {
     update,
     destroy: () => {
+      fab?.destroy();
       off(); route.destroyed = true; route.map?.remove(); route.map = null;
       root.removeEventListener('touchstart', onTouchStart); root.removeEventListener('touchend', onTouchEnd);
     },

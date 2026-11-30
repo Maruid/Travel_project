@@ -50,6 +50,26 @@
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
 }
+/* 카드 오른쪽 위 수정(연필) 버튼: 일정 · 날짜 제목 · 이동편 · 가이드 공통 */
+@utility edit-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  position: relative; width: 1.5rem; height: 1.5rem; border-radius: 0.5rem; font-size: 10px;
+  background: var(--color-field); color: var(--color-soft);
+  /* 보이는 크기는 24px, 누르는 영역은 40px */
+  &::after { content: ""; position: absolute; inset: -0.5rem; }
+}
+/* 일정 · 가이드의 따라오는 [+]: 하단 탭 위, 앱 폭(max-w-md) 안 오른쪽 */
+.add-fab-box {
+  position: fixed; z-index: 30; right: max(1rem, calc(50% - 13rem));
+  bottom: calc(4.25rem + var(--sab));
+}
+.add-fab {
+  width: 3rem; height: 3rem; border-radius: 9999px; font-size: 18px;
+  background: var(--color-brand); color: var(--color-on-brand);
+  box-shadow: 0 6px 18px var(--color-card-shadow);
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.add-fab.is-hidden { opacity: 0; visibility: hidden; transform: translateY(0.75rem); }
 @utility brand-glow {
   border: 1px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--color-brand) 20%, transparent);

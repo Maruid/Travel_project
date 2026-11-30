@@ -127,7 +127,7 @@ supabase/
   functions/resolve-maps-link | enrich-place | place-details | recommend-places | plan-itinerary  (Deno, Verify JWT OFF)
 tests/                     node --test (maps-link, dom-router, tile-plan, place-sort, place-copy, store-newer, currency,
                            name-match, hours, place-filter, route-plan, md-edit, settle-likes, ai-plan, fx-calc,
-                           offline, app-link, map-cache)
+                           offline, app-link, map-cache, fab)
 public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 자리표시 아직 채워야 함
 ```
 
@@ -325,6 +325,12 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
   - 뱃지는 높이 **18px로 고정**합니다(이모지 허용). 순서는 카테고리(아이콘) → ⚠️ 주의 → 기준점 → 📺 출처입니다.
   - 접힌 카드는 뱃지 3개 + "+N", 펼치면 전부 보입니다.
 - **장소가 하나도 없으면** [직접 추가] [다른 여행에서] 버튼을 보여줍니다.
+
+### 7-1-1. 일정 · 가이드의 추가 · 수정 버튼 (2026-11-30, `components/add-actions.js`, `lib/fab.js`)
+
+- 두 탭 모두 **상단 줄**: 제목 + [AI] [추가]. 일정은 날짜 줄 바로 아래(날짜가 없으면 숨김). 아래쪽 추가 버튼은 없음.
+- 상단 줄이 헤더 위로 사라지면 오른쪽 아래 둥근 **[+]** → 시트에서 [직접 추가] / [AI]. 아래로 내리는 동안은 숨기고, 올리거나 0.6초 멈추면 표시. 목록 끝은 여백(`pb-20`). 보기 전용에는 없음.
+- **수정(연필)**: 일정 · 날짜 제목 · 이동편 · 가이드 모두 카드 오른쪽 위, 같은 모양(`styles.css` 의 `edit-btn`: 보이는 크기 24px, 터치 영역 40px). 날짜 제목 · 이동편은 카드 전체를 눌러도 수정, 일정 · 가이드는 연필로만.
 
 ### 7-2. 장소 추가·편집
 
@@ -559,7 +565,7 @@ Supabase 설정: Data API의 "새 테이블 자동 노출"이 **OFF**입니다. 
   - 하루 한도는 추천과 **같이 씀**: 일정 짜기 1번 = 추천 1번 (`ai_recommend_used_today` 가 recommend + plan 합산).
   - **여행당 3번**(멤버 합산, 관리자 실행은 세지 않음). 숫자는 `ai_plan_trip_limit()` 함수의 `select 3` 만 바꿔 다시 실행.
   - AI 오류·빈 결과·해석 실패는 `ok=false` → 세지 않음. 미리보기까지 나온 뒤 취소한 것은 셈.
-- **시작**: 일정 탭 아래 [AI로 짜기] → 시트
+- **시작**: 일정 탭 위 [AI로 짜기] (또는 따라오는 [+]) → 시트
   - 채울 날짜(일정 없는 날이 기본 선택, 칩에 기존 개수), 기존 일정 [유지하고 채우기 / 지우고 새로 짜기]
   - 지우고 새로 짜기: 남길 일정 체크(장소 없는 일정은 미리 체크), 지울 개수 표시
   - 하루 밀도 여유 3~4 / 보통 5~6 / 빡빡 7~9, 하루 시작·끝 시간(09:00~21:00), 찜 반영 꼭 넣기 / 우선 / 반영 안 함, 다녀온 곳 빼기(찜한 곳은 남김), 요청 200자

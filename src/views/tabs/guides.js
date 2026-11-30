@@ -17,6 +17,7 @@ const FORMAT_BUTTONS = [
   { kind: 'heading', icon: 'fa-heading', label: '제목', title: '소제목 (### )' },
   { kind: 'code', icon: 'fa-language', label: '쇼잉 카드', title: '복사 버튼이 붙은 쇼잉 카드 (```)' },
 ];
+import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
 
 const CARD_ICONS = ['fa-lightbulb', 'fa-cloud-sun', 'fa-train-subway', 'fa-plane', 'fa-hotel', 'fa-utensils', 'fa-bag-shopping', 'fa-landmark',
   'fa-language', 'fa-yen-sign', 'fa-ticket', 'fa-suitcase', 'fa-phone', 'fa-triangle-exclamation', 'fa-map', 'fa-camera'];
@@ -25,18 +26,15 @@ const COLORS = ['#00f2fe', '#f43f5e', '#f59e0b', '#10b981', '#38bdf8', '#c084fc'
 
 // opts.readOnly: 읽기 전용 공유 화면 (추가·수정 버튼 없음)
 export function mount(root, store, { readOnly = false } = {}) {
+  let fab = null;
   function update() {
     const places = store.list('places');
     const guides = store.list('guides').sort((a, b) => (b.pinned - a.pinned) || (a.sort_order - b.sort_order));
     setHTML(root, html`
-      <div class="p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold text-strong"><i class="fa-solid fa-lightbulb text-brand mr-1"></i>가이드 카드</h2>
-          ${readOnly ? '' : html`<div class="flex gap-1.5">
-            <button data-action="ai-guide" class="px-3 py-1.5 rounded-xl bg-ai-500/20 border border-ai-400/50 text-ai-100 font-bold text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 가이드</button>
-            <button data-action="add" class="px-3 py-1.5 rounded-xl bg-brand text-on-brand font-black text-xs"><i class="fa-solid fa-plus"></i> 카드 추가</button>
-          </div>`}
-        </div>
+      <div class="p-4 space-y-3 ${readOnly ? '' : 'pb-20'}">
+        ${readOnly
+          ? html`<h2 class="text-xs font-bold text-strong"><i class="fa-solid fa-lightbulb text-brand mr-1"></i>가이드 카드</h2>`
+          : addBarHtml({ icon: 'fa-lightbulb', title: '가이드 카드', aiAction: 'ai-guide', aiLabel: 'AI 가이드', addLabel: '카드 추가' })}
         ${guides.length ? guides.map((g) => html`
           <article class="glass-card p-4 rounded-2xl border-l-4" style="border-left-color:${color(g.color)}">
             <div class="flex items-center justify-between mb-1.5 gap-2">
@@ -47,7 +45,7 @@ export function mount(root, store, { readOnly = false } = {}) {
               <div class="flex items-center gap-1 flex-shrink-0">
                 ${g.pinned ? html`<i class="fa-solid fa-thumbtack text-[10px] text-warn-300"></i>` : ''}
                 ${g.day_date ? html`<span class="text-[10px] font-mono text-muted">${dayLabel(g.day_date)}</span>` : ''}
-                ${readOnly ? '' : html`<button data-action="edit" data-id="${g.id}" class="w-6 h-6 rounded-lg bg-field text-muted text-[10px]"><i class="fa-solid fa-pen"></i></button>`}
+                ${readOnly ? '' : html`<button data-action="edit" data-id="${g.id}" class="edit-btn -my-1" aria-label="카드 수정"><i class="fa-solid fa-pen"></i></button>`}
               </div>
             </div>
             <div class="md">${renderMarkdown(g.body_md, { places, placeLinks: !readOnly })}</div>
@@ -56,6 +54,7 @@ export function mount(root, store, { readOnly = false } = {}) {
       </div>`);
     hydratePhotos(root, store);
     focusPlace();
+    fab?.refresh();
   }
 
   // 장소 상세의 [가이드에서 보기]: 그 장소 제목으로 스크롤하고 잠깐 강조
@@ -73,14 +72,16 @@ export function mount(root, store, { readOnly = false } = {}) {
   const onFocus = () => focusPlace();
   window.addEventListener('app:guide-focus', onFocus);
 
+  const openAi = async () => (await import('../ai-guide.js')).openAiGuide(store);
   const offActions = readOnly ? () => {} : delegate(root, {
     add: () => pickTemplate(store),
-    'ai-guide': async () => (await import('../ai-guide.js')).openAiGuide(store),
+    'ai-guide': openAi,
     edit: (el) => openGuideEditor(store, el.dataset.id),
     photo: (el) => openPhotoViewer(store, el.dataset.img),
     place: async (el) => (await import('./places.js')).openPlaceDetail(store, el.dataset.id, null),
   });
-  const off = () => { offActions(); window.removeEventListener('app:guide-focus', onFocus); };
+  const off = () => { offActions(); fab?.destroy(); window.removeEventListener('app:guide-focus', onFocus); };
+  fab = readOnly ? null : mountAddFab(root, { addLabel: '카드 추가', aiLabel: 'AI 가이드', onAdd: () => pickTemplate(store), onAi: openAi });
   update();
   return { update, destroy: off };
 }
