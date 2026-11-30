@@ -11,7 +11,9 @@ import { money, todayIn, shortTime, dayLabel } from '../lib/format.js';
 import { EXPENSE_CATS, CAT_ICON } from '../lib/expense-view.js';
 import { getPrefStr, setPrefStr } from '../lib/prefs.js';
 import { color } from '../lib/safe.js';
-import { currencyOptions, unitOf } from '../lib/currency.js';
+import { currencyOptions, unitOf, moneyProfile } from '../lib/currency.js';
+import { keypadHtml, bindKeypad } from '../components/keypad.js';
+import { pressExpr, cleanExpr, evalExpr, hasOp, exprText, numToExpr, fmtNum } from '../lib/fx-keys.js';
 import { validParts, isFundExpense } from '../lib/settle.js';
 import { buildParts, splitPayment } from '../lib/ledger.js';
 import { changedFields, sameValue } from '../lib/patch.js';
@@ -64,6 +66,8 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
     paidBy: e.paid_by || store.me?.id || ids[0],
     split: new Set(e.split_with?.length ? e.split_with : ids),
     multi: false, pays: {},   // 여러 지갑으로 낸 경우: source → 금액
+    // 금액 칸의 + − 계산식: 'amount' 또는 'own:멤버' → "1200+350" (저장은 합계만)
+    exprs: { amount: numToExpr(e.amount), ...Object.fromEntries((oldParts?.own || []).map(([mid, v]) => [`own:${mid}`, numToExpr(v)])) },
     parts: !!oldParts,
     own: Object.fromEntries(oldParts?.own || []),
     loc: { place_id: e.place_id || null, lat: e.lat ?? null, lng: e.lng ?? null, loc_name: e.loc_name || null, touched: !!fromPlace },
@@ -82,10 +86,14 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
   openSheet(html`
     <h3 class="text-base font-black text-strong mb-2">${id ? (st.prepaid ? '사전 결제 수정' : '지출 수정') : st.prepaid ? '사전 결제' : '새 지출'}</h3>
     <form id="exp-form" class="space-y-2.5">
-      <div class="flex gap-2">
-        <input name="amount" type="number" min="0" step="any" inputmode="decimal" class="input flex-1 !text-2xl font-black font-mono" required placeholder="금액" value="${e.amount ?? ''}">
-        <select name="currency" class="input !w-28">${currencyOptions(e.currency, [b.local_currency, b.home_currency], b.local_currency)
-          .map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.short}</option>`)}</select>
+      <div data-calc-box>
+        <div class="flex gap-2">
+          <input data-calc="amount" type="text" inputmode="none" autocomplete="off" class="input flex-1 min-w-0 !text-2xl font-black font-mono" placeholder="금액" value="${exprText(st.exprs.amount, false)}">
+          <input type="hidden" name="amount" value="${e.amount ?? ''}">
+          <select name="currency" class="input !w-28">${currencyOptions(e.currency, [b.local_currency, b.home_currency], b.local_currency)
+            .map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.short}</option>`)}</select>
+        </div>
+        <p data-calc-sum="amount" class="hidden text-right text-[13px] font-bold font-mono text-brand mt-1"></p>
       </div>
       <div><input name="place_name" class="input" required maxlength="100" list="place-names" placeholder="사용처 *" value="${e.place_name || ''}">
         <datalist id="place-names">${places.map((p) => html`<option value="${p.name}">`)}</datalist></div>
@@ -163,11 +171,13 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
           </div>
           ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
             <p class="text-[10px] text-muted">개인 몫만 적으면 남는 금액은 함께 쓴 돈이에요.</p>
-            ${members.map((m) => html`<div class="flex items-center gap-2">
-              <span class="w-20 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
-              <input data-own="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.own[m.id] ?? ''}"></div>`)}
+            ${members.map((m) => html`<div data-calc-box><div class="flex items-center gap-2">
+              <span class="w-20 flex-shrink-0 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
+              <input data-calc="own:${m.id}" type="text" inputmode="none" autocomplete="off" class="input min-w-0 font-mono !py-1.5" value="${exprText(st.exprs[`own:${m.id}`] || '', false)}"></div>
+              <p data-calc-sum="own:${m.id}" class="hidden text-right text-[11px] font-bold font-mono text-brand mt-0.5"></p></div>`)}
             <p id="x-parts-note" class="text-[11px]"></p></div>`
             : st.split.size < ids.length && st.split.size > 1 ? html`<p class="text-[10px] text-faint mt-1">${[...st.split].map(nameOf).join(' · ')} 이 나눠요.</p>` : ''}`);
+        ids.forEach((mid) => drawSum(`own:${mid}`));
         partsNote();
       },
       loc: () => {
@@ -192,6 +202,64 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       n.className = `text-[11px] ${r.error ? 'text-warn-300' : 'text-ok-300'}`;
       n.textContent = r.error || `함께 쓴 돈 ${(total() - used).toLocaleString('ko-KR')}${unit()}`;
     }
+    // ---------- 금액 키패드 (+ −) ----------
+    //  금액 칸은 폰 키보드를 띄우지 않고(inputmode=none) 칸 아래 키패드를 씀. PC 키보드로 치거나 붙여넣는 것도 됨
+    let pad = null;     // { key, node }
+    const profile = () => moneyProfile(form.elements.currency.value, Number(b.rate) || 0);
+    const calcInput = (key) => el.querySelector(`[data-calc="${key}"]`);
+    function drawSum(key) {
+      const n = el.querySelector(`[data-calc-sum="${key}"]`);
+      if (!n) return;
+      const x = st.exprs[key] || '';
+      n.classList.toggle('hidden', !hasOp(x));
+      n.textContent = hasOp(x) ? `= ${fmtNum(evalExpr(x))}${unit()}` : '';
+    }
+    function setExpr(key, x) {
+      st.exprs[key] = x;
+      const input = calcInput(key);
+      if (input) {
+        input.value = exprText(x, false);
+        input.scrollLeft = input.scrollWidth;
+      }
+      const value = x ? String(evalExpr(x)) : '';
+      drawSum(key);
+      if (key === 'amount') {
+        form.elements.amount.value = value;
+        refundNote(); partsNote(); payNote();
+      } else {
+        st.own[key.slice(4)] = value;
+        partsNote();
+      }
+    }
+    function closePad() {
+      pad?.node.remove();
+      pad = null;
+    }
+    function drawPad() {
+      if (pad) setHTML(pad.node, html`${keypadHtml(profile())}
+        <button type="button" data-pad-done class="w-full mt-1.5 py-2 rounded-xl bg-field text-brand text-xs font-bold">입력 완료</button>`);
+    }
+    function openPad(input) {
+      const key = input.dataset.calc;
+      if (pad?.key === key && pad.node.isConnected) return;
+      closePad();
+      const node = document.createElement('div');
+      node.className = 'mt-1.5 p-2 rounded-2xl bg-page/60 border border-line/10 touch-none scroll-mb-20';
+      input.closest('[data-calc-box]').append(node);
+      pad = { key, node };
+      drawPad();
+      node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    const offKeys = bindKeypad(el, (k) => {
+      if (!pad) return;
+      setExpr(pad.key, pressExpr(st.exprs[pad.key] || '', k, { dec: profile().dec }));
+    });
+    const onFocus = (ev) => {
+      if (ev.target.dataset.calc) openPad(ev.target);
+      else if (ev.target.matches('input, select, textarea')) closePad();
+    };
+    el.addEventListener('focusin', onFocus);
+
     // ---------- 택스리펀 ----------
     const draft = () => ({ amount: total(), currency: form.elements.currency.value, refund_rate: st.refund.rate, refund_base: st.refund.base });
     const isRecommended = () => !!REFUND_COUNTRIES.find((c) => c.code === st.refund.country)?.rates.includes(Number(st.refund.rate));
@@ -250,6 +318,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
     el.addEventListener('change', onRefund);
 
     Object.values(draw).forEach((f) => f());
+    drawSum('amount');
     drawRefund();
     let thenReceive = false;
 
@@ -282,6 +351,10 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
     function setLoc(next) { Object.assign(st.loc, next, { touched: true }); draw.loc(); }
 
     const onClick = (ev) => {
+      // 금액 칸을 누르면 키패드, [입력 완료]나 다른 버튼을 누르면 닫음
+      if (ev.target.dataset.calc) { openPad(ev.target); return; }
+      if (ev.target.closest('[data-pad-done]')) { closePad(); document.activeElement?.blur(); return; }
+      if (pad && !pad.node.contains(ev.target) && ev.target.isConnected && ev.target.closest('button, summary, label')) closePad();
       const rr = ev.target.closest('[data-refund-rate]');
       if (rr) { st.refund.rate = rr.dataset.refundRate; drawRefund(); return; }
       const rto = ev.target.closest('[data-refund-to]');
@@ -324,16 +397,17 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       draw.share();
     };
     const onInput = (ev) => {
+      if (ev.target.dataset.calc) { setExpr(ev.target.dataset.calc, cleanExpr(ev.target.value)); return; }
+      if (ev.target.name === 'currency') { drawPad(); drawSum('amount'); ids.forEach((mid) => drawSum(`own:${mid}`)); }
       const rk = ev.target.dataset.refund;
       if (rk === 'rate' || rk === 'base') { st.refund[rk] = ev.target.value; refundNote(); return; }
-      if (ev.target.name === 'amount' || ev.target.name === 'currency') refundNote();
+      if (ev.target.name === 'currency') refundNote();
       if (ev.target.dataset.pay) {
         const had = needsPayer();
         st.pays[ev.target.dataset.pay] = ev.target.value;
         payNote();
         if (had !== needsPayer()) draw.payer();
-      } else if (ev.target.dataset.own) { st.own[ev.target.dataset.own] = ev.target.value; partsNote(); }
-      else if (ev.target.name === 'amount' || ev.target.name === 'currency') { partsNote(); payNote(); }
+      } else if (ev.target.name === 'currency') { partsNote(); payNote(); }
     };
     el.addEventListener('click', onClick);
     el.addEventListener('input', onInput);
@@ -385,7 +459,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       ev.preventDefault();
       const v = formValues(form);
       const amount = Number(v.amount);
-      if (!(amount > 0)) { toast('금액을 입력해 주세요.', 'error'); return; }
+      if (!(amount > 0)) { toast(st.exprs.amount ? '금액의 합계가 0보다 커야 해요.' : '금액을 입력해 주세요.', 'error'); return; }
       let split_with = members.length < 2 ? e.split_with || null : st.split.size < ids.length ? [...st.split] : null;
       let parts = null;
       if (st.parts) {
@@ -465,6 +539,6 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       if (openReceive) setTimeout(() => openRefundReceive(store, savedIds), 350);
     });
 
-    return () => { offActions(); el.removeEventListener('change', onRefund); el.removeEventListener('click', onClick); el.removeEventListener('input', onInput); miniMap?.remove(); miniMap = null; };
+    return () => { offActions(); offKeys(); closePad(); el.removeEventListener('focusin', onFocus); el.removeEventListener('change', onRefund); el.removeEventListener('click', onClick); el.removeEventListener('input', onInput); miniMap?.remove(); miniMap = null; };
   });
 }
