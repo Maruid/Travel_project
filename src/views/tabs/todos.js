@@ -2,11 +2,14 @@ import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard } from '../../components/ui.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
 import { openPicker, placeItem } from '../../components/picker.js';
-import { dateRange, dayLabel } from '../../lib/format.js';
+import { dateRange, dotDate } from '../../lib/format.js';
+import { ic } from '../../lib/icon-html.js';
 import { getPref, setPref, PREF_TODO_HIDE_DONE, PREF_TODO_MINE } from '../../lib/prefs.js';
 import { KINDS, filterTodos, kindCounts, movedSortOrder, linkParts, noteIsLong, packTemplateState, todoPatch } from '../../lib/todo-view.js';
 
 export { KINDS };
+// 분류 아이콘 (todo-view.js 의 KINDS 와 같은 키). 일정 탭의 "이 날 할 일"에서도 씀
+export const KIND_ICONS = { todo: 'flag', place: 'location', shop: 'shoppingBag', pack: 'bag' };
 
 export function mount(root, store) {
   let filter = 'all';
@@ -28,37 +31,34 @@ export function mount(root, store) {
     const c = counts[filter] || counts.all;
     const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
     const canDrag = open.length > 1;
-    const toggleBtn = (action, on, icon, label) => html`
-      <button data-action="${action}" class="px-2 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap flex items-center gap-1 ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-muted border-line-2'}">
-        <i class="fa-solid ${icon} text-[9px]"></i>${label}</button>`;
+    const toggleBtn = (action, on, iconName, label) => html`
+      <button data-action="${action}" aria-pressed="${on ? 'true' : 'false'}" class="btn btn-s ${on ? 'bg-brand-soft text-brand-text' : 'btn-fill'}">${ic(iconName, 16)}${label}</button>`;
 
     setHTML(root, html`
-      <div class="p-4 space-y-3">
-        <div class="glass-card p-4 rounded-2xl">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-bold text-muted">${filter === 'all' ? '할 일' : KINDS[filter]}${mine ? ' · 내 담당' : ''}</span>
-            <span class="text-xs font-mono font-bold text-brand">${c.done}/${c.total} (${pct}%)</span>
+      <div class="px-5 py-4 space-y-3">
+        <div class="bg-surface border border-line-2 p-4 rounded-16">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-label1 font-semibold text-text-2">${filter === 'all' ? '할 일' : KINDS[filter]}${mine ? ' · 내 담당' : ''}</span>
+            <span class="text-label1 tabular-nums font-bold text-brand-text">${c.done}/${c.total} (${pct}%)</span>
           </div>
-          <div class="w-full h-2 rounded-full bg-field overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-brand to-brand-2 transition-all" style="width:${pct}%"></div>
+          <div class="w-full h-2 rounded-full bg-fill overflow-hidden">
+            <div class="h-full bg-brand transition-all" style="width:${pct}%"></div>
           </div>
         </div>
-        <div class="flex gap-1 overflow-x-auto no-scrollbar text-[11px]">
+        <div class="flex gap-1.5 py-1.5 overflow-x-auto no-scrollbar">
           ${[['all', '전체'], ...Object.entries(KINDS)].map(([k, t]) => html`
-            <button data-action="filter" data-k="${k}" class="px-2.5 py-1 rounded-lg whitespace-nowrap flex-shrink-0 ${filter === k ? 'bg-brand text-on-brand font-bold' : 'glass-card text-soft'}">${t}
-              <span class="font-mono text-[10px] ${filter === k ? 'text-on-brand/70' : 'text-faint'}">${counts[k].done}/${counts[k].total}</span></button>`)}
+            <button data-action="filter" data-k="${k}" class="${filter === k ? 'chip-active' : 'chip'} touch-area flex items-center gap-1 whitespace-nowrap">${t}
+              <span class="tabular-nums text-caption1">${counts[k].done}/${counts[k].total}</span></button>`)}
         </div>
-        <div class="flex items-center gap-1.5">
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
-            ${toggleBtn('hide-done', hideDone, 'fa-eye-slash', '완료 숨기기')}
-            ${multi && me ? toggleBtn('mine', mineOnly, 'fa-user', '내 담당만') : ''}
-            <button data-action="template" class="px-2 py-1 rounded-lg border bg-field text-muted border-line-2 text-[10px] font-bold whitespace-nowrap">🧳 준비물 목록</button>
-          </div>
-          <button data-action="add" class="px-2.5 py-1 rounded-lg bg-brand text-on-brand font-bold text-xs flex-shrink-0 whitespace-nowrap">+ 추가</button>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-3 py-1">
+          ${toggleBtn('hide-done', hideDone, 'eyeSlash', '완료 숨기기')}
+          ${multi && me ? toggleBtn('mine', mineOnly, 'person', '내 담당만') : ''}
+          <button data-action="template" class="btn btn-s btn-fill">${ic('list', 16)}준비물 목록</button>
+          <button data-action="add" class="btn btn-s btn-brand ml-auto">${ic('plus', 16)}추가</button>
         </div>
         <div class="space-y-2" id="todo-list">
-          ${shown.length ? shown.map((t) => rowHtml(store, t, { open: !t.done, canDrag, expanded: expanded.has(t.id), multi })) : emptyCard(hiddenDone ? '남은 항목이 없어요. 다 했어요! 🎉' : '항목이 없습니다.')}
-          ${hiddenDone ? html`<button data-action="hide-done" class="w-full py-2 text-[11px] text-faint">완료 ${hiddenDone}개 숨김 · 보기</button>` : ''}
+          ${shown.length ? shown.map((t) => rowHtml(store, t, { open: !t.done, canDrag, expanded: expanded.has(t.id), multi })) : emptyCard(hiddenDone ? '남은 항목이 없어요. 다 했어요!' : '아직 항목이 없어요 · [추가]로 넣어 보세요')}
+          ${hiddenDone ? html`<button data-action="hide-done" class="w-full min-h-11 text-label2 text-text-2">완료 ${hiddenDone}개 숨김 · 보기</button>` : ''}
         </div>
       </div>`);
     hydratePhotos(root, store);
@@ -79,7 +79,7 @@ export function mount(root, store) {
     drag = { grip, rows, rowEl, from, to: from, rects, step: rects[from].height + gap, startY: e.clientY, id: e.pointerId };
     rowEl.style.zIndex = '5';
     rowEl.style.position = 'relative';
-    rowEl.classList.add('ring-1', 'ring-brand/60');
+    rowEl.classList.add('ring-2', 'ring-brand');
   }
   function onMove(e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -105,7 +105,7 @@ export function mount(root, store) {
     const d = drag;
     drag = null;
     d.rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; r.style.zIndex = ''; r.style.position = ''; });
-    d.rowEl.classList.remove('ring-1', 'ring-brand/60');
+    d.rowEl.classList.remove('ring-2', 'ring-brand');
     if (!save) return;
     const order = movedSortOrder(openList, d.from, d.to);
     if (order != null) store.update('todos', openList[d.from].id, { sort_order: order });
@@ -128,7 +128,6 @@ export function mount(root, store) {
       update();
     },
     place: async (el) => (await import('./places.js')).openPlaceDetail(store, el.dataset.id, null),
-    delete: (el) => removeTodo(store, el.dataset.id),
     edit: (el) => openTodoEditor(store, el.dataset.id, filter),
     photo: (el) => openPhotoViewer(store, el.dataset.img),
     add: () => openTodoEditor(store, null, filter),
@@ -152,37 +151,34 @@ function rowHtml(store, t, { open, canDrag, expanded, multi }) {
   const place = t.place_id ? store.get('places', t.place_id) : null;
   const who = multi && t.assignee ? store.member(t.assignee) : null;
   const long = noteIsLong(t.note);
-  const chip = 'text-[10px] px-1.5 rounded bg-field whitespace-nowrap';
+  const chip = 'inline-flex items-center gap-1 h-6 px-2 rounded-4 bg-fill text-caption1 whitespace-nowrap';
   return html`
-    <div data-action="toggle" data-id="${t.id}" ${open ? html`data-open-row` : ''} class="glass-card p-3 rounded-2xl flex items-start gap-2.5 cursor-pointer">
-      ${open && canDrag ? html`<span data-action="grip" data-grip class="-ml-1 -my-1 py-2 w-4 self-stretch flex items-center justify-center text-ghost cursor-grab" style="touch-action:none" title="끌어서 순서 바꾸기"><i class="fa-solid fa-grip-vertical text-[10px]"></i></span>` : ''}
-      <div class="w-5 h-5 mt-px rounded-lg border ${t.done ? 'bg-brand border-brand text-on-brand' : 'border-edge text-transparent'} flex items-center justify-center text-xs flex-shrink-0">
-        <i class="fa-solid fa-check"></i></div>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-1.5 mb-0.5">
-          <span class="text-[9px] px-1.5 rounded bg-field text-soft font-bold flex-shrink-0">${KINDS[t.kind] || KINDS.todo}</span>
-          <h5 class="text-xs font-bold ${expanded ? 'break-keep' : 'truncate'} ${t.done ? 'line-through text-faint' : 'text-strong'}">${t.title}</h5>
+    <div data-action="toggle" data-id="${t.id}" ${open ? html`data-open-row` : ''} class="bg-surface border border-line-2 p-3 rounded-16 flex items-start gap-3 cursor-pointer">
+      ${open && canDrag ? html`<span data-action="grip" data-grip class="touch-area -ml-1 -mr-1 w-6 self-stretch flex items-center justify-center text-text-3 cursor-grab" style="touch-action:none" title="끌어서 순서 바꾸기">${ic('handle', 20)}</span>` : ''}
+      <div role="checkbox" aria-checked="${t.done ? 'true' : 'false'}" aria-label="${t.title}" class="w-6 h-6 rounded-8 border-2 ${t.done ? 'bg-brand border-brand text-on-brand' : 'border-line'} flex items-center justify-center flex-shrink-0">
+        ${t.done ? ic('check', 16) : ''}</div>
+      <div class="flex-1 min-w-0 space-y-1">
+        <h5 class="text-body2 font-medium ${expanded ? 'break-keep' : 'truncate'} ${t.done ? 'line-through text-text-3' : 'text-text'}">${t.title}</h5>
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="${chip} text-text-2">${ic(KIND_ICONS[t.kind] || KIND_ICONS.todo, 16)}${KINDS[t.kind] || KINDS.todo}</span>
+          ${t.day_date ? html`<span class="${chip} text-text-2">${ic('calendar', 16)}${dotDate(t.day_date)}</span>` : ''}
+          ${who ? html`<span class="${chip} text-text-2">${ic('person', 16)}${who.display_name}</span>` : ''}
+          ${place ? html`<button data-action="place" data-id="${place.id}" class="touch-area ${chip} text-brand-text font-semibold max-w-full">${ic('location', 16)}<span class="truncate">${place.name}</span>${place.visited_at ? ic('check', 16) : ''}</button>` : ''}
         </div>
-        ${place || t.day_date || who ? html`<div class="flex flex-wrap items-center gap-1 mb-0.5">
-          ${t.day_date ? html`<span class="${chip} text-task-300"><i class="fa-solid fa-calendar-day mr-0.5"></i>${dayLabel(t.day_date)}</span>` : ''}
-          ${who ? html`<span class="${chip} text-info-300"><i class="fa-solid fa-user mr-0.5"></i>${who.display_name}</span>` : ''}
-          ${place ? html`<button data-action="place" data-id="${place.id}" class="${chip} text-warn-300 max-w-full truncate"><i class="fa-solid fa-location-dot mr-0.5"></i>${place.name}${place.visited_at ? ' ✓' : ''}</button>` : ''}
-        </div>` : ''}
         ${t.note ? html`<div class="flex items-start gap-1">
-          <p class="flex-1 min-w-0 text-[10px] ${expanded ? 'whitespace-pre-line break-all' : 'truncate'} ${t.done ? 'text-ghost' : 'text-muted'}">${noteHtml(t.note)}</p>
-          ${long ? html`<button data-action="expand" data-id="${t.id}" class="flex-shrink-0 px-1 text-[10px] text-faint" title="${expanded ? '접기' : '펼치기'}"><i class="fa-solid fa-chevron-${expanded ? 'up' : 'down'}"></i></button>` : ''}
+          <p class="flex-1 min-w-0 text-label2 ${expanded ? 'whitespace-pre-line break-all' : 'truncate'} ${t.done ? 'text-text-3' : 'text-text-2'}">${noteHtml(t.note)}</p>
+          ${long ? html`<button data-action="expand" data-id="${t.id}" class="touch-area flex-shrink-0 px-1 text-text-3" title="${expanded ? '접기' : '펼치기'}" aria-label="${expanded ? '접기' : '펼치기'}">${ic(expanded ? 'chevU' : 'chevD', 16)}</button>` : ''}
         </div>` : ''}
         ${photoThumbsHtml(store, 'todo', t.id, { size: 'w-10 h-10' })}
       </div>
-      <button data-action="edit" data-id="${t.id}" class="w-6 h-6 rounded-lg bg-field text-muted text-[10px] flex-shrink-0" title="수정 · 사진"><i class="fa-solid fa-pen"></i></button>
-      <button data-action="delete" data-id="${t.id}" class="w-6 h-6 rounded-lg bg-field text-faint hover:text-danger-400 text-xs flex-shrink-0" title="삭제"><i class="fa-solid fa-xmark"></i></button>
+      <button data-action="edit" data-id="${t.id}" class="edit-btn" title="수정 · 사진" aria-label="수정 · 사진">${ic('edit', 16)}</button>
     </div>`;
 }
 
 // 메모: https 링크는 누르면 열림 (delegate 가 링크는 체크하지 않고 그대로 열어 줌)
 function noteHtml(note) {
   return linkParts(note).map((p) => (p.url
-    ? html`<a href="${p.url}" target="_blank" rel="noopener" class="text-brand underline">${p.url}</a>`
+    ? html`<a href="${p.url}" target="_blank" rel="noopener" class="text-brand-text underline">${p.url}</a>`
     : p.text));
 }
 
@@ -199,7 +195,7 @@ export function toggleTodo(store, id) {
     store.update('places', p.id, { visited_at: new Date().toISOString() });
     toast(`"${p.name}" 도 다녀온 곳으로 표시했어요.`);
   } else if (t.kind === 'shop') {
-    toast('샀어요! 경비에도 적을까요?', 'info', { action: { label: '지출 기록', onClick: () => openShopExpense(store, t, p) } });
+    toast('샀어요! 경비에도 적을까요?', 'info', { action: { label: '경비 넣기', onClick: () => openShopExpense(store, t, p) } });
   }
 }
 
@@ -220,15 +216,15 @@ function pickPlace(store, selected, onPick) {
     || String(a.name).localeCompare(String(b.name), 'ko'));
   const badgesOf = (p) => {
     const b = [];
-    if (p.visited_at) b.push({ text: '✓ 다녀옴', cls: 'bg-ok-500/15 text-ok-300' });
+    if (p.visited_at) b.push({ text: '다녀옴', cls: 'bg-positive-soft text-positive-text' });
     const n = likes.get(p.id)?.length;
-    if (n) b.push({ text: `❤️ ${n}`, cls: 'bg-danger-500/15 text-danger-200' });
+    if (n) b.push({ text: `찜 ${n}`, cls: 'bg-negative-soft text-negative-text' });
     return b;
   };
   openPicker({
     title: '연결할 장소',
     selected: selected || '__none',
-    top: [{ id: '__none', title: '연결 안 함', icon: 'fa-xmark', color: '#64748b' }],
+    top: [{ id: '__none', title: '연결 안 함', icon: 'fa-xmark' }],
     sections: [{ label: '찜 많은 순', items: places.map((p) => placeItem(store, p, { badges: badgesOf(p) })) }],
     categories: store.categories(),
     emptyText: '맞는 장소가 없어요.',
@@ -246,31 +242,31 @@ function openTodoEditor(store, id, filter) {
   const members = store.activeMembers();
   const placeName = (pid) => store.get('places', pid)?.name || '';
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">${id ? '항목 수정' : '새 항목'}</h3>
-    <form id="todo-form" class="space-y-2.5">
+    <h3 class="text-headline font-semibold text-text mb-3">${id ? '항목 수정' : '새 항목'}</h3>
+    <form id="todo-form" class="space-y-4">
       <div><label class="label">분류</label><select name="kind" class="input">
         ${Object.entries(KINDS).map(([k, v]) => html`<option value="${k}" ${k === t.kind ? 'selected' : ''}>${v}</option>`)}</select></div>
       <div><label class="label">항목 *</label><input name="title" class="input" required maxlength="100" value="${t.title || ''}"></div>
-      <div><label class="label">메모 <span class="text-faint font-normal">(https 링크는 누르면 열려요)</span></label>
+      <div><label class="label">메모 <span class="text-text-3 font-normal">(https 링크는 누르면 열려요)</span></label>
         <textarea name="note" class="input" rows="2" maxlength="300">${t.note || ''}</textarea></div>
       <div><label class="label">연결할 장소</label>
         <input type="hidden" name="place_id" value="${t.place_id || ''}">
         <button type="button" data-action="pick-place" id="todo-place-btn" class="input text-left flex items-center gap-2">
-          <i class="fa-solid fa-location-dot text-brand text-[11px]"></i>
-          <span class="flex-1 truncate ${t.place_id ? 'text-strong' : 'text-faint'}">${placeName(t.place_id) || '없음 · 눌러서 고르기'}</span>
-          <i class="fa-solid fa-chevron-down text-[10px] text-faint"></i>
+          ${ic('location', 20, 'text-brand-text')}
+          <span class="flex-1 truncate ${t.place_id ? 'text-text' : 'text-text-3'}">${placeName(t.place_id) || '없음 · 눌러서 고르기'}</span>
+          ${ic('chevD', 16, 'text-text-3')}
         </button></div>
       <div class="grid ${members.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
-        <div><label class="label">날짜 <span class="text-faint font-normal">(일정에도 보여요)</span></label><select name="day_date" class="input">
+        <div><label class="label">날짜 <span class="text-text-3 font-normal">(일정에도 보여요)</span></label><select name="day_date" class="input">
           <option value="">날짜 없음</option>
-          ${days.sort().map((d) => html`<option value="${d}" ${d === t.day_date ? 'selected' : ''}>${dayLabel(d)}</option>`)}</select></div>
+          ${days.sort().map((d) => html`<option value="${d}" ${d === t.day_date ? 'selected' : ''}>${dotDate(d)}</option>`)}</select></div>
         ${members.length > 1 ? html`<div><label class="label">담당</label><select name="assignee" class="input">
           <option value="">담당 없음</option>
           ${members.map((m) => html`<option value="${m.id}" ${m.id === t.assignee ? 'selected' : ''}>${m.display_name}</option>`)}</select></div>` : ''}
       </div>
       <div data-photos></div>
       <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="btn btn-l btn-fill !text-negative-text">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#todo-form', el);
     const offPhotos = mountPhotoEditor($('[data-photos]', el), store, 'todo', newId);
@@ -278,9 +274,9 @@ function openTodoEditor(store, id, filter) {
       'pick-place': () => pickPlace(store, form.elements.place_id.value || null, (pid) => {
         const none = pid === '__none';
         form.elements.place_id.value = none ? '' : pid;
-        const label = $('#todo-place-btn span', el);
+        const label = $('#todo-place-btn span.truncate', el);
         label.textContent = none ? '없음 · 눌러서 고르기' : placeName(pid);
-        label.className = `flex-1 truncate ${none ? 'text-faint' : 'text-strong'}`;
+        label.className = `flex-1 truncate ${none ? 'text-text-3' : 'text-text'}`;
         if (!none && !form.elements.title.value.trim()) form.elements.title.value = placeName(pid);
       }),
       delete: () => { closeSheet(); removeTodo(store, id); },
@@ -300,21 +296,21 @@ function openTodoEditor(store, id, filter) {
   });
 }
 
-// 준비물 기본 목록 → 고른 것만 🧳 챙길 것으로 (이미 있는 제목은 빼 둠)
+// 준비물 기본 목록 → 고른 것만 챙길 것으로 (이미 있는 제목은 빼 둠)
 function openPackTemplate(store, onDone) {
   const items = packTemplateState(store.list('todos'));
   const groups = [...new Set(items.map((x) => x.group))];
   const fresh = items.filter((x) => !x.exists).length;
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">🧳 준비물 기본 목록</h3>
-    <p class="text-[11px] text-muted mb-3">고른 항목을 "챙길 것"으로 넣어요. 넣은 뒤에 고치거나 지울 수 있어요.</p>
-    <form id="pack-form" class="space-y-3">
+    <h3 class="text-headline font-semibold text-text mb-1">준비물 기본 목록</h3>
+    <p class="text-label2 text-text-2 mb-4 break-keep">고른 항목을 "챙길 것"으로 넣어요. 넣은 뒤에 고치거나 지울 수 있어요.</p>
+    <form id="pack-form" class="space-y-4">
       ${groups.map((g) => html`<div>
         <p class="label">${g}</p>
         <div class="space-y-1">${items.map((x, i) => (x.group === g ? html`
-          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-field/70 text-xs ${x.exists ? 'text-faint' : 'text-body'}">
-            <input type="checkbox" name="pick" value="${i}" ${x.exists ? 'disabled' : 'checked'} class="accent-brand-check">
-            <span class="flex-1 min-w-0 truncate">${x.title}</span>${x.exists ? html`<span class="text-[10px]">이미 있음</span>` : ''}</label>` : ''))}</div>
+          <label class="flex items-center gap-3 min-h-11 px-3 rounded-12 bg-fill-2 text-label1 ${x.exists ? 'text-text-3' : 'text-text'}">
+            <input type="checkbox" name="pick" value="${i}" ${x.exists ? 'disabled' : 'checked'} class="w-5 h-5 accent-brand flex-shrink-0">
+            <span class="flex-1 min-w-0 truncate">${x.title}</span>${x.exists ? html`<span class="text-caption1">이미 있음</span>` : ''}</label>` : ''))}</div>
       </div>`)}
       <button class="btn-primary" ${fresh ? '' : 'disabled'}>${fresh ? '고른 항목 넣기' : '모두 이미 있어요'}</button>
     </form>`, (el) => {

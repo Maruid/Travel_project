@@ -2,7 +2,7 @@
 //  - 분류 · 담당 · 완료 숨기기 거르기, 안 한 것 먼저(같은 상태 안에서는 sort_order)
 //  - 분류별 개수, 끌어서 옮긴 자리의 sort_order, 메모 속 링크 나누기, 준비물 기본 목록
 
-export const KINDS = { todo: '🎯 할 것', place: '📍 갈 곳', shop: '🛍️ 살 것', pack: '🧳 챙길 것' };
+export const KINDS = { todo: '할 것', place: '갈 곳', shop: '살 것', pack: '챙길 것' };
 
 const byOrder = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
   || String(a.created_at || '').localeCompare(String(b.created_at || ''));

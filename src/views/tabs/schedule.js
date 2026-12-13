@@ -15,7 +15,7 @@ import { hoursIssueAt } from '../../lib/hours.js';
 import { transportCardsHtml, openTransportEditor } from '../../components/transports.js';
 import { ic, faIc, faName } from '../../lib/icon-html.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
-import { toggleTodo, KINDS as TODO_KINDS } from './todos.js';
+import { toggleTodo, KIND_ICONS as TODO_ICON } from './todos.js';
 import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
 
 const ICONS = ['fa-location-dot', 'fa-utensils', 'fa-mug-saucer', 'fa-train-subway', 'fa-taxi', 'fa-plane-departure',
@@ -33,9 +33,6 @@ function moveLine(a, b) {
       <a href="${directionsHref(a, b, seg.transit)}" target="_blank" rel="noopener" class="touch-area flex-shrink-0 text-brand-text font-semibold">길찾기</a>
     </div>`;
 }
-
-// 할 일 종류 아이콘 (todo-view.js 의 KINDS 와 같은 키)
-const TODO_ICON = { todo: 'flag', place: 'location', shop: 'bag', pack: 'pouch' };
 
 // opts.readOnly: 읽기 전용 공유 화면 (추가·수정 없음), opts.onPlace(id): 장소 버튼을 눌렀을 때
 export function mount(root, store, { readOnly = false, onPlace = null } = {}) {

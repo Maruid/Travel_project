@@ -18,7 +18,7 @@ const NAMES = {
   copy: "copy", link: "link",
   filter: "filter", heart: "heart", heartFill: "heart-fill", starFill: "star-fill", phone: "phone",
   more: "more-horizontal", book: "book", ext: "external-link", full: "full", google: "logo-google-color",
-  youtube: "logo-youtube", bold: "bold", heading: "text-format", listOrdered: "list-ordered",
+  youtube: "logo-youtube", eyeSlash: "eye-slash", handle: "handle", bold: "bold", heading: "text-format", listOrdered: "list-ordered",
 };
 
 // Montage 에 없는 여행 아이콘: 24×24, 선 1.8, 둥근 끝 (Montage 모양에 맞춰 직접 그림)
