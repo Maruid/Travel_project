@@ -4,6 +4,7 @@
 // =====================================================================
 import { html } from '../lib/dom.js';
 import { openSheet } from './ui.js';
+import { ic } from '../lib/icon-html.js';
 import { isApp } from '../lib/native.js';
 
 const SECTIONS = () => [
@@ -95,13 +96,13 @@ const SECTIONS = () => [
 
 export function howToButtonHtml() {
   return html`
-    <button data-action="how-to" class="w-full glass-card px-4 py-3 rounded-2xl flex items-center gap-3 text-left">
-      <span class="w-8 h-8 rounded-xl bg-brand/15 text-brand flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-book-open text-sm"></i></span>
+    <button data-action="how-to" class="w-full rounded-16 border border-line-3 bg-surface px-4 py-3 flex items-center gap-3 text-left active:bg-fill-2">
+      ${ic('book', 22, 'text-text-2 flex-shrink-0')}
       <span class="flex-1 min-w-0">
-        <span class="block text-xs font-bold text-strong">사용 방법</span>
-        <span class="block text-[10px] text-muted truncate">장소 · 일정 · AI 가이드 · 경비 · 할 일 · 오프라인</span>
+        <span class="block text-body1 font-medium text-text">사용 방법</span>
+        <span class="block text-label2 text-text-2 truncate">장소 · 일정 · AI 가이드 · 경비 · 할 일 · 오프라인</span>
       </span>
-      <i class="fa-solid fa-chevron-right text-[10px] text-faint"></i>
+      ${ic('chevR', 18, 'text-text-3 flex-shrink-0')}
     </button>`;
 }
 

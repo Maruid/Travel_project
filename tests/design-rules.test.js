@@ -9,6 +9,7 @@ const DONE = [
   'src/views/tabs/budget.js', 'src/views/move-editor.js', 'src/views/fund-editor.js',
   'src/views/tabs/settle.js', 'src/views/tabs/settle-flow.js', 'src/views/tabs/settle-refund.js', 'src/views/refund-receive.js',
   'src/views/report-view.js', 'src/views/report-export.js', 'src/views/spend-map.js', 'src/components/fx-calc.js',
+  'src/views/home.js', 'src/components/app-settings.js', 'src/lib/install.js',
 ];
 const BAD = {
   '임의 값 [..]': /(?<![\w-])(?:text|bg|border|rounded|w|h|p|m|gap|top|left)-\[[^\]]+\](?!\s*=)/g,

@@ -2,6 +2,7 @@ import { html, delegate, formValues, $ } from '../lib/dom.js';
 import { openSheet, toast, confirmAction } from './ui.js';
 import { getUser, isAnonymous, signInWithGoogle, linkGoogle, signOut, pendingChanges } from '../lib/auth.js';
 import { rpc, errorText } from '../lib/supabase.js';
+import { ic } from '../lib/icon-html.js';
 import { navigate } from '../router.js';
 
 // =====================================================================
@@ -14,15 +15,13 @@ import { navigate } from '../router.js';
 export function accountChip(user) {
   if (user?.offline) {
     const label = navigator.onLine ? '연결 확인 중' : '오프라인';
-    return html`<button data-action="account-offline" class="text-[10px] px-2 py-1 rounded-lg glass-card text-warn-300 max-w-48 truncate">
-      <i class="fa-solid ${navigator.onLine ? 'fa-rotate' : 'fa-plane'} mr-1"></i>${user.email && !isAnonymous(user) ? `${user.email} · ` : ''}${label}</button>`;
+    return html`<button data-action="account-offline" class="btn btn-s btn-fill max-w-40">
+      <span class="truncate">${user.email && !isAnonymous(user) ? `${user.email} · ` : ''}${label}</span></button>`;
   }
   if (!user || isAnonymous(user)) {
-    return html`<button data-action="account-login" class="text-[10px] px-2 py-1 rounded-lg glass-card text-soft">
-      <i class="fa-brands fa-google mr-1 text-brand"></i>로그인</button>`;
+    return html`<button data-action="account-login" class="btn btn-s btn-fill">${ic('google', 16)}로그인</button>`;
   }
-  return html`<button data-action="account-menu" class="text-[10px] px-2 py-1 rounded-lg glass-card text-ok-300 max-w-40 truncate">
-    <i class="fa-solid fa-circle-user mr-1"></i>${user.email || 'Google 계정'}</button>`;
+  return html`<button data-action="account-menu" class="btn btn-s btn-fill max-w-40">${ic('person', 16)}<span class="truncate">${user.email || 'Google 계정'}</span></button>`;
 }
 
 // 익명 상태에서 Google 로그인을 누른 경우
@@ -78,7 +77,7 @@ export function openDeviceCodeEntry() {
   openSheet(html`
     <h3 class="text-base font-black text-strong mb-1">기기 추가 코드 입력</h3>
     <p class="text-[11px] text-muted mb-3 leading-relaxed">
-      이미 쓰고 있는 기기에서 <b class="text-body">설정 탭 → 다른 기기에서도 쓰기</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
+      이미 쓰고 있는 기기에서 <b class="text-body">설정 탭 → 기기 추가 코드</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
     <form id="device-code-form" class="space-y-2.5">
       <input name="code" class="input text-center font-mono text-lg tracking-[0.3em] uppercase" maxlength="12"
              autocomplete="off" autocapitalize="characters" placeholder="ABCD2345" required>
@@ -111,8 +110,8 @@ export async function openDeviceCodeIssue(tripId) {
   const expires = new Date(res.expires_at).getTime();
   let timer;
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">다른 기기에서도 쓰기</h3>
-    <p class="text-[11px] text-muted mb-3 leading-relaxed">새 기기에서 이 사이트를 열고 <b class="text-body">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력하세요.</p>
+    <h3 class="text-base font-black text-strong mb-1">기기 추가 코드</h3>
+    <p class="text-[11px] text-muted mb-3 leading-relaxed">새 기기에서 이 사이트를 열고 <b class="text-body">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력해 주세요.</p>
     <div class="glass-card rounded-2xl p-5 text-center">
       <div class="text-3xl font-black font-mono tracking-[0.25em] text-brand select-all">${pretty}</div>
       <div id="code-timer" class="text-[11px] text-muted mt-2 font-mono"></div>
