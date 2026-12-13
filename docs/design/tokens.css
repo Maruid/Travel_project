@@ -41,6 +41,7 @@
   --negative: #FF4242;  --negative-text: #E52222;  --negative-soft: rgba(255, 66, 66, .08);
 
   --shadow: 0 8px 24px rgba(0, 0, 0, .12);   /* 시트·떠 있는 요소에만. 카드에는 쓰지 않음 */
+  --scrim: rgba(0, 0, 0, .45);               /* 시트 뒤를 가리는 막 */
 
   /* ---------- 글자 크기 / 줄 높이 / 자간 (Montage 타입 스케일) ---------- */
   --font: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -107,4 +108,5 @@
   --negative: #FF6363;  --negative-text: #FF6363;  --negative-soft: rgba(255, 99, 99, .08);
 
   --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  --scrim: rgba(0, 0, 0, .6);
 }
