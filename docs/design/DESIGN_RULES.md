@@ -198,6 +198,7 @@
 
 - 계좌는 점 + 글자색 뱃지, 상태는 `--caution` 뱃지로 표시한다(문제 있을 때만). 둘을 섞지 않는다.
 - 다크에서 `--brand-text`(`#A3B3F0`)와 생활비 파랑(`#7AA2FF`)이 가깝다. 그래서 브랜드 글자색은 링크에만 쓰고, 계좌 이름 옆에는 쓰지 않는다.
+- 확인 창은 `ask({ title, desc, ok, cancel, danger })`(`ask.js`), 오류 토스트는 `failToast("~하지 못했어요", e)`(`core.js`). 브라우저 `confirm()`은 쓰지 않는다
 - 금액은 `won()`으로 "12,300원". 리포트처럼 좁은 곳만 "12.3만". 계좌 이름 뒤 조사는 `ro()`("생활비로", "용돈(홍준)으로")
 - 지금 토큰 → 새 토큰: `--ac`→`--brand`, `--ac-soft`→`--brand-soft`, `--on-ac`→`--on-brand`, `--ink`→`--text`, `--sub`→`--text-2`, `--faint`→`--text-3`, `--band`→`--bg-2`, `--soft`→`--surface`, `--chip`→`--fill`, `--pos`→`--positive-text`, `--neg`→`--negative-text`, `--warn-bg`→`--caution-soft`
 - 몫몫은 지금 포인트 색 선택(파랑/초록)이 있다. 리뉴얼하면 브랜드 색 하나로 통일하고 선택을 없앤다.
