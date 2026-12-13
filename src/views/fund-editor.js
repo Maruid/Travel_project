@@ -32,7 +32,7 @@ export function openFundEditor(store) {
     <p class="text-label2 text-text-2 mb-3 break-keep">여행 전에 같이 모은 돈이에요. 똑같이 모았다면 금액을 몰라도 정산 결과는 같아요.</p>
     <form id="fund-form" class="space-y-3">
       <div><label class="label">처음 모은 돈 (${unitOf(H) ?? H}, 선택)</label>
-        <input name="fund_total" type="number" min="0" step="any" inputmode="decimal" class="input !text-title3 font-bold tabular-nums" value="${val(b.fund_total)}" placeholder="모르면 비워 두세요"></div>
+        <input name="fund_total" type="number" min="0" step="any" inputmode="decimal" class="input !text-title3 font-bold tabular-nums placeholder:text-body1 placeholder:font-normal" value="${val(b.fund_total)}" placeholder="모르면 비워 두세요"></div>
       <label class="flex items-center gap-2 min-h-11 text-label1 text-text"><input type="checkbox" id="f-unequal" ${unequal ? 'checked' : ''} class="w-5 h-5 accent-brand">서로 다른 금액을 모았어요</label>
       <div id="f-shares"></div>
       <div class="space-y-3">
