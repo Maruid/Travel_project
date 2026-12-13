@@ -148,6 +148,13 @@
 .md th { font-size: var(--fs-caption1); }
 .md th { color: var(--color-md-sub); font-weight: 700; }
 .md td { color: var(--color-text); font-weight: 700; }
+/* 좁은 화면: 머리칸은 줄바꿈, 글자를 한 단계 줄여 한눈에. 그래도 넘치면 옆으로 밀기 */
+.md .md-table { container-type: inline-size; }
+@container (max-width: 320px) {
+  .md table { font-size: var(--fs-caption1); }
+  .md th { white-space: normal; word-break: normal; }
+  .md th, .md td { padding-inline: 2px; }
+}
 .md em { color: var(--color-md-sub); font-size: var(--fs-label2); }
 .md .copy-card {
   position: relative; margin: 0.6em 0; padding: var(--sp-12); border-radius: var(--r-12); min-height: var(--touch);
