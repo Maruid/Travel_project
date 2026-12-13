@@ -1,5 +1,6 @@
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { openSheet } from './ui.js';
+import { ic } from '../lib/icon-html.js';
 import { keypadHtml, bindKeypad } from './keypad.js';
 import { money, approxMoney, rateText } from '../lib/format.js';
 import { unitOf, moneyProfile } from '../lib/currency.js';
@@ -27,13 +28,13 @@ export function openFxCalc(store) {
   try { const saved = JSON.parse(getPrefStr(historyKey)); if (Array.isArray(saved)) history = saved; } catch {}
 
   openSheet(html`
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <h3 class="text-base font-black text-strong"><i class="fa-solid fa-calculator text-ok-300 mr-1"></i>환율 계산</h3>
-      <span class="text-[10px] text-muted ml-auto">${rateText(b)}</span>
-      <button data-action="history" id="fx-hist-btn" class="btn-ghost !py-1 flex-shrink-0"></button>
+    <div class="flex items-center gap-2 mb-3">
+      <h3 class="text-headline font-semibold text-text">환율 계산</h3>
+      <span class="text-caption1 text-text-2 ml-auto">${rateText(b)}</span>
+      <button data-action="history" id="fx-hist-btn" class="btn btn-s btn-fill"></button>
     </div>
     <div id="fx-body"></div>
-    <p class="text-[10px] text-faint mt-2">경비 → 예산 관리의 환율로 계산해요.</p>
+    <p class="text-caption1 text-text-2 mt-2">경비 설정의 환율로 계산해요.</p>
   `, (el) => {
     const from = () => (reverse ? H : L);
     const to = () => (reverse ? L : H);
@@ -52,40 +53,40 @@ export function openFxCalc(store) {
     }
     function renderHistoryButton() {
       setHTML($('#fx-hist-btn', el), showHistory
-        ? html`<i class="fa-solid fa-keyboard mr-1"></i>키패드`
-        : html`<i class="fa-solid fa-clock-rotate-left mr-1"></i>이력${history.length ? ` ${history.length}` : ''}`);
+        ? html`키패드`
+        : html`${ic('history', 16)}이력${history.length ? ` ${history.length}` : ''}`);
     }
     const timeText = (at) => new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
     const historyHtml = () => html`<div class="pt-1">
-      ${history.length ? html`<div class="max-h-60 overflow-y-auto space-y-1.5">
-          ${history.map((h, i) => html`<button data-action="load" data-i="${i}" class="w-full text-right p-2 rounded-xl bg-field border border-line-2 active:bg-raised">
-            <p class="text-[11px] font-mono text-soft break-all">${exprText(h.expr)} ${unitOf(h.from) || h.from}</p>
+      ${history.length ? html`<div class="max-h-60 overflow-y-auto divide-y divide-line-3">
+          ${history.map((h, i) => html`<button data-action="load" data-i="${i}" class="w-full text-right py-2">
+            <p class="text-label2 tabular-nums text-text-2 break-all">${exprText(h.expr)} ${unitOf(h.from) || h.from}</p>
             <div class="flex items-baseline justify-between gap-2">
-              <span class="text-[9px] text-faint flex-shrink-0">${timeText(h.at)}</span>
-              <span class="text-[13px] font-black font-mono text-strong min-w-0 break-all">${hasOp(h.expr) ? `= ${fmtNum(h.result)} ` : ''}<span class="text-ok-300">→ ${money(h.out, h.to)}</span></span>
+              <span class="text-caption1 text-text-2 flex-shrink-0">${timeText(h.at)}</span>
+              <span class="text-body2 font-semibold tabular-nums text-text min-w-0 break-all">${hasOp(h.expr) ? `= ${fmtNum(h.result)} ` : ''}<span class="text-brand-text">→ ${money(h.out, h.to)}</span></span>
             </div></button>`)}
         </div>
-        <button data-action="wipe" class="w-full mt-1.5 py-1.5 rounded-lg text-[11px] text-danger-300">전체 삭제</button>`
-        : html`<p class="py-10 text-center text-[11px] text-faint">아직 이력이 없어요. [=] 나 [비우기]를 누르거나 창을 닫으면 남아요.</p>`}
+        <button data-action="wipe" class="w-full min-h-11 text-label2 text-negative-text">전체 삭제</button>`
+        : html`<p class="py-10 text-center text-label2 text-text-2 break-keep">아직 이력이 없어요. [=] 나 [비우기]를 누르거나 창을 닫으면 남아요.</p>`}
     </div>`;
 
     function render() {
       const p = prof();
       setHTML($('#fx-body', el), html`
-        <div class="glass-card p-3 rounded-2xl space-y-2">
-          <div class="flex items-baseline justify-end gap-2 px-1">
-            <span id="fx-in" class="min-w-0 text-right font-black font-mono text-strong break-all"></span>
-            <span class="text-sm font-bold text-soft flex-shrink-0">${unitOf(from()) || from()}</span>
+        <div class="space-y-2">
+          <div class="flex items-baseline justify-end gap-2">
+            <span id="fx-in" class="min-w-0 text-right font-bold tabular-nums text-text break-all"></span>
+            <span class="text-body2 text-text-2 flex-shrink-0">${unitOf(from()) || from()}</span>
           </div>
-          <p id="fx-sum" class="text-right text-[13px] font-bold text-soft font-mono min-h-[20px] px-1"></p>
-          <div class="flex gap-1 overflow-x-auto no-scrollbar">
-            <button data-action="clear" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-danger-500/15 text-danger-200 border border-danger-500/30 font-bold">비우기</button>
-            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-field text-body font-mono font-bold border border-line-2">+${fmtNum(q)}</button>`)}
+          <p id="fx-sum" class="text-right text-label1 text-text-2 tabular-nums min-h-5"></p>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+            <button data-action="clear" class="btn btn-s btn-fill !text-negative-text">비우기</button>
+            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="btn btn-s btn-fill tabular-nums">+${fmtNum(q)}</button>`)}
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-line-2">
-            <button data-action="swap" class="text-[11px] px-2.5 py-1 rounded-lg bg-field text-brand font-bold"><i class="fa-solid fa-right-left mr-1"></i>바꾸기</button>
-            <div id="fx-out" class="text-right"></div>
+          <div class="flex items-center justify-between gap-2 py-2 border-y border-line-3">
+            <button data-action="swap" class="btn btn-s btn-line">${ic('swap', 16)}바꾸기</button>
+            <div id="fx-out" class="text-right min-w-0"></div>
           </div>
           ${showHistory ? historyHtml() : html`<div class="pt-1">${keypadHtml(p)}</div>`}
         </div>`);
@@ -97,12 +98,12 @@ export function openFxCalc(store) {
       const out = convert(evalExpr(expr));
       const input = $('#fx-in', el);
       input.textContent = text;
-      input.classList.toggle('text-2xl', text.length <= 18);
-      input.classList.toggle('text-base', text.length > 18);
+      input.classList.toggle('text-title2', text.length <= 18);
+      input.classList.toggle('text-body1', text.length > 18);
       $('#fx-sum', el).textContent = hasOp(expr) ? `= ${fmtNum(evalExpr(expr))}` : '';
       setHTML($('#fx-out', el), html`
-        <p class="text-xl font-black font-mono text-ok-300">${money(out, to())}</p>
-        ${to() === 'KRW' && out >= 10000 ? html`<p class="text-[10px] text-muted">${approxMoney(out, 'KRW')}</p>` : ''}`);
+        <p class="text-title2 font-bold tabular-nums text-brand-text break-all">${money(out, to())}</p>
+        ${to() === 'KRW' && out >= 10000 ? html`<p class="text-caption1 text-text-2">${approxMoney(out, 'KRW')}</p>` : ''}`);
     }
 
     function key(k) {

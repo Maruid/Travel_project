@@ -6,37 +6,51 @@ import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { openSheet, toast } from '../components/ui.js';
 import { settleData } from '../lib/ledger-data.js';
 import { saveBlob, saveFile } from '../lib/images.js';
-import { todayIn, dayLabel } from '../lib/format.js';
+import { todayIn, dotDate } from '../lib/format.js';
+import { ic } from '../lib/icon-html.js';
+import { reportOf } from '../lib/report-model.js';
+import { REPORT_THEMES, reportTheme, setReportTheme } from '../lib/report-theme.js';
+import { reportPaperHtml } from './report-view.js';
 import { isApp, APK_URL, openExternal } from '../lib/native.js';
 
-export function openReportExport(store, { includePrepaid }) {
+export function openReportExport(store, { includePrepaid, onTheme }) {
   const st = { hideAmounts: false, hideMembers: false, busy: false, status: '', result: null, needApk: false,
     mapOpen: false, withOverview: true, split: false, includeVisits: true, info: null };
   let dead = false; let token = 0;
   const drop = () => { st.result?.images.forEach((i) => URL.revokeObjectURL(i.url)); st.result = null; };
   const stamp = () => todayIn(store.trip.timezone).replaceAll('-', '');
-  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full flex items-center gap-2.5 p-3 rounded-2xl bg-field/80 border border-line-2 text-left disabled:opacity-50">
-    <i class="fa-solid ${icon} text-brand w-5 text-center"></i>
-    <span class="min-w-0"><span class="block text-xs font-bold text-strong">${title}</span><span class="block text-[10px] text-muted">${desc}</span></span></button>`;
-  const check = (key, label) => html`<label class="flex items-center gap-1.5 text-[11px] text-body"><input type="checkbox" data-opt="${key}" ${st[key] ? 'checked' : ''} ${st.busy ? 'disabled' : ''} class="accent-brand-check">${label}</label>`;
+  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full min-h-11 flex items-center gap-3 py-2.5 text-left disabled:opacity-50">
+    ${ic(icon, 20, 'text-brand-text')}
+    <span class="flex-1 min-w-0"><span class="block text-body2 text-text">${title}</span><span class="block text-caption1 text-text-2">${desc}</span></span>${ic('chevR', 16, 'text-text-3')}</button>`;
+  const check = (key, label) => html`<label class="flex items-center gap-2 min-h-11 text-label1 text-text"><input type="checkbox" data-opt="${key}" ${st[key] ? 'checked' : ''} ${st.busy ? 'disabled' : ''} class="w-5 h-5 flex-shrink-0 accent-brand">${label}</label>`;
 
-  const seg = (key, options) => html`<div class="flex gap-1 p-1 rounded-xl bg-page/60">${options.map(([value, label]) => html`<button data-action="rx-seg" data-k="${key}" data-v="${value ? '1' : ''}" ${st.busy ? 'disabled' : ''} aria-pressed="${st[key] === value ? 'true' : 'false'}"
-    class="flex-1 min-h-10 rounded-lg text-xs font-bold ${st[key] === value ? 'bg-brand text-on-brand' : 'text-muted'}">${label}</button>`)}</div>`;
+  const seg = (key, options) => html`<div class="flex gap-1 p-1 rounded-12 bg-fill">${options.map(([value, label]) => html`<button data-action="rx-seg" data-k="${key}" data-v="${value ? '1' : ''}" ${st.busy ? 'disabled' : ''} aria-pressed="${st[key] === value ? 'true' : 'false'}"
+    class="touch-area flex-1 min-h-9 rounded-8 text-label2 ${st[key] === value ? 'bg-surface text-text font-semibold' : 'text-text-2'}">${label}</button>`)}</div>`;
+  // 테마 고르기: 이 여행의 보고서를 작게 그려 예시로 보여줌
+  const themes = () => {
+    const model = reportOf(store, settleData(store), { includePrepaid, hideAmounts: st.hideAmounts, hideMembers: st.hideMembers });
+    const cur = reportTheme();
+    return html`<div class="grid grid-cols-3 gap-2 mb-2">${REPORT_THEMES.map(([k, label]) => html`<div class="relative min-w-0">
+      <div class="h-40 overflow-hidden rounded-8 border-2 ${cur === k ? 'border-brand' : 'border-line-2'}" aria-hidden="true">
+        <div class="pointer-events-none origin-top-left" style="width:300%;transform:scale(.3333)" inert>${reportPaperHtml(model, k)}</div></div>
+      <p class="text-center text-label2 mt-1 ${cur === k ? 'text-brand-text font-semibold' : 'text-text-2'}">${label}</p>
+      <button data-action="rx-theme" data-v="${k}" ${st.busy ? 'disabled' : ''} aria-label="${label} 테마" aria-pressed="${cur === k ? 'true' : 'false'}" class="absolute inset-0"></button></div>`)}</div>`;
+  };
   // 지도 이미지 선택
   const mapOptions = () => {
     const info = st.info;
     const total = info ? info.dayCount + (st.withOverview ? 1 : 0) : 0;
-    return html`<div class="mt-2 p-3 rounded-2xl bg-field/50 border border-line-2 space-y-2">
-      <p class="text-[11px] font-bold text-soft">구성</p>${seg('withOverview', [[false, '날짜별만'], [true, '전체 요약 + 날짜별']])}
-      <p class="text-[11px] font-bold text-soft">저장 방식</p>${seg('split', [[false, '긴 이미지 1장'], [true, '여러 장']])}
-      ${info && st.split && total ? html`<p class="text-[10px] text-muted">${st.withOverview ? `전체 요약 1장 + 날짜별 ${info.dayCount}장 = ` : '날짜별 '}모두 ${total}장</p>` : ''}
+    return html`<div class="py-3 space-y-2">
+      <p class="label !mb-0">구성</p>${seg('withOverview', [[false, '날짜별만'], [true, '전체 요약 + 날짜별']])}
+      <p class="label !mb-0">저장 방식</p>${seg('split', [[false, '긴 이미지 1장'], [true, '여러 장']])}
+      ${info && st.split && total ? html`<p class="text-label2 text-text-2">${st.withOverview ? `전체 요약 1장 + 날짜별 ${info.dayCount}장 = ` : '날짜별 '}모두 ${total}장</p>` : ''}
       ${check('includeVisits', '다녀온 곳 포함 (지출이 없는 곳도 동선에 넣어요)')}
-      <p class="text-[10px] text-faint">사전 결제는 빼요. 금액 숨기기는 위 선택을 따라요.</p>
-      ${info?.excluded.length ? html`<details class="p-2 rounded-xl bg-warn-500/10 border border-warn-400/40 text-[11px] text-warn-100">
-        <summary class="cursor-pointer">다녀온 시각이 여행 기간 밖인 곳 ${info.excluded.length}개는 빠져요. <b class="underline">보기</b></summary>
-        <ul class="mt-1 space-y-0.5">${info.excluded.map((x) => html`<li>${x.name} · ${dayLabel(x.date)} ${x.time}</li>`)}</ul>
+      <p class="text-label2 text-text-2">사전 결제는 빼요. 금액 숨기기는 위 선택을 따라요.</p>
+      ${info?.excluded.length ? html`<details class="text-label2 text-caution-text">
+        <summary class="cursor-pointer min-h-11 py-2">다녀온 시각이 여행 기간 밖인 곳 ${info.excluded.length}개는 빠져요. <b class="underline">보기</b></summary>
+        <ul class="space-y-0.5 text-text-2">${info.excluded.map((x) => html`<li>${x.name} · ${dotDate(x.date)} ${x.time}</li>`)}</ul>
         <p class="mt-1">장소 상세의 [시각 수정]에서 고칠 수 있어요.</p></details>` : ''}
-      <button data-action="rx-map-make" ${st.busy ? 'disabled' : ''} class="btn-primary disabled:opacity-50">지도 이미지 만들기</button>
+      <button data-action="rx-map-make" ${st.busy ? 'disabled' : ''} class="btn-primary">지도 이미지 만들기</button>
     </div>`;
   };
 
@@ -52,23 +66,25 @@ export function openReportExport(store, { includePrepaid }) {
   openSheet(html`<div id="rx-body"></div>`, (el) => {
     const body = $('#rx-body', el);
     draw = () => setHTML(body, html`
-      <h3 class="text-base font-black text-strong mb-1">결산 내보내기</h3>
-      <p class="text-[11px] text-muted mb-2">결산 이미지: ${includePrepaid ? '사전 결제 포함' : '사전 결제 제외'} (결산 화면의 선택을 따라요. CSV 는 모두 담아요.)</p>
-      <div class="flex gap-4 mb-2">${check('hideAmounts', '금액 숨기기')}${check('hideMembers', '사람별 몫 빼기')}</div>
-      <div class="space-y-1.5">
-        ${btn('rx-summary', 'fa-chart-simple', '결산 이미지', '보고서 모양 · 총액, 항목 그래프, 날짜별, 큰 지출')}
-        ${btn('rx-map', 'fa-map-location-dot', '지도 이미지', '많이 쓴 곳과 날짜별 동선')}
+      <h3 class="text-headline font-semibold text-text mb-1">결산 내보내기</h3>
+      <p class="text-label2 text-text-2 mb-2">결산 이미지는 사전 결제 ${includePrepaid ? '포함이에요' : '제외예요'}. CSV에는 모두 담겨요.</p>
+      <p class="label">보고서 테마</p>
+      ${themes()}
+      <div class="flex flex-wrap gap-x-4">${check('hideAmounts', '금액 숨기기')}${check('hideMembers', '사람별 몫 빼기')}</div>
+      <div class="divide-y divide-line-3">
+        ${btn('rx-summary', 'image', '결산 이미지', '보고서 모양 · 총액, 항목 그래프, 날짜별, 큰 지출')}
+        ${btn('rx-map', 'map', '지도 이미지', '많이 쓴 곳과 날짜별 동선')}
         ${st.mapOpen ? mapOptions() : ''}
-        ${btn('rx-csv', 'fa-file-csv', '지출 내역 CSV', '엑셀용. 금액 숨기기 · 몫 빼기는 적용되지 않아요')}
+        ${btn('rx-csv', 'doc', '지출 내역 CSV', '엑셀용. 금액 숨기기 · 몫 빼기는 적용되지 않아요')}
       </div>
-      ${st.needApk ? html`<div class="mt-2 p-3 rounded-2xl bg-warn-500/10 border border-warn-400/40 text-[11px] text-warn-100">
+      ${st.needApk ? html`<div class="mt-2 p-3 rounded-12 bg-fill-2 text-label2 text-caution-text">
         CSV 저장은 새 안드로이드 앱이 필요해요. 새 앱을 설치한 뒤 다시 눌러 주세요.
-        <button data-action="rx-apk" class="btn-ghost w-full mt-1.5"><i class="fa-solid fa-download mr-1"></i>새 앱 받기</button></div>` : ''}
-      ${st.status ? html`<p class="mt-2 text-[11px] text-soft" role="status">${st.status}</p>` : ''}
+        <button data-action="rx-apk" class="btn btn-m btn-fill w-full mt-2">${ic('download', 16)}새 앱 받기</button></div>` : ''}
+      ${st.status ? html`<p class="mt-2 text-label2 text-text-2" role="status">${st.status}</p>` : ''}
       ${st.result ? html`<div class="mt-2">
-        ${st.result.notice ? html`<p class="mb-1.5 text-[11px] text-warn-200">${st.result.notice}</p>` : ''}
+        ${st.result.notice ? html`<p class="mb-2 text-label2 text-caution-text">${st.result.notice}</p>` : ''}
         <button data-action="rx-save" class="btn-primary">이미지 저장${st.result.images.length > 1 ? ` (${st.result.images.length}장)` : ''}</button>
-        ${st.result.images.map((i, n) => html`<img src="${i.url}" alt="만든 이미지 미리 보기 ${n + 1}" class="w-full mt-2 rounded-xl border border-line-2">`)}
+        ${st.result.images.map((i, n) => html`<img src="${i.url}" alt="만든 이미지 미리 보기 ${n + 1}" class="w-full mt-2 rounded-12 border border-line-2">`)}
       </div>` : ''}`);
 
     async function make(kind) {
@@ -133,6 +149,7 @@ export function openReportExport(store, { includePrepaid }) {
       'rx-map': () => { st.mapOpen = !st.mapOpen; draw(); if (st.mapOpen) refreshInfo(); },
       'rx-seg': (b) => { st[b.dataset.k] = !!b.dataset.v; drop(); draw(); },
       'rx-map-make': () => make('map'),
+      'rx-theme': (b) => { setReportTheme(b.dataset.v); drop(); draw(); onTheme?.(); },
       'rx-save': () => {
         if (!st.result) return;
         const n = st.result.images.length;

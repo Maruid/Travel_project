@@ -11,6 +11,7 @@ import { roundFor, isSettled } from '../../lib/settle.js';
 import { spendingPins } from '../../lib/ledger.js';
 import { reportOf } from '../../lib/report-model.js';
 import { reportPaperHtml } from '../report-view.js';
+import { reportTheme } from '../../lib/report-theme.js';
 import { settleData, hasV20, hasV21 } from '../../lib/ledger-data.js';
 import { refundCardHtml } from './settle-refund.js';
 import { refundPending } from '../../lib/refund.js';
@@ -193,7 +194,7 @@ export function mount(root, store) {
         <label class="flex items-center gap-2 min-h-11 text-label1 text-text mr-auto"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="w-5 h-5 accent-brand">사전 결제 포함</label>
         <button data-action="st-export" class="btn btn-s btn-fill">${ic('download', 16)}내보내기 (이미지 · CSV)</button>
       </div>
-      ${reportPaperHtml(reportOf(store, d, { includePrepaid }))}
+      ${reportPaperHtml(reportOf(store, d, { includePrepaid }), reportTheme())}
       <div class="pt-3"><button data-action="st-map" class="btn btn-m btn-fill w-full">${ic('map', 16)}${mapOpen ? '지도 접기' : `지출 지도 보기 (${pins.length}곳)`}</button></div>`;
   }
 
@@ -257,7 +258,7 @@ export function mount(root, store) {
     'st-view': (el) => { view = el.dataset.v; try { sessionStorage.setItem(VIEW_KEY, view); } catch {} update(); },
     'st-export': async () => {
       const { openReportExport } = await import('../report-export.js');
-      openReportExport(store, { includePrepaid });
+      openReportExport(store, { includePrepaid, onTheme: update });
     },
     'st-copy': () => copyText(transferText(store, settleData(store)), '정산 목록'),
     'st-own': (el) => openMoveEditor(store, 'transfer', null, { wallet_id: el.dataset.id, amount: Number(el.dataset.amount) }),

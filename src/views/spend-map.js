@@ -4,23 +4,23 @@
 // =====================================================================
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { openSheet } from '../components/ui.js';
-import { money, dayLabel } from '../lib/format.js';
+import { money, dotDate } from '../lib/format.js';
 import { CAT_ICON, CAT_COLOR } from '../lib/expense-view.js';
 import { color } from '../lib/safe.js';
+import { faIc } from '../lib/icon-html.js';
 import { spendingPins } from '../lib/ledger.js';
 import { clusterPins, sizeOf, topCategory, shortAmount } from '../lib/map-cluster.js';
 
 const MAX_ZOOM = 19;
-const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[11px] whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line-2'}`;
+const chip = (on) => `${on ? 'chip-active' : 'chip'} touch-area whitespace-nowrap`;
 
 // box: #st-map-box. ctx: { store, onExpense(id) }
 export function createSpendMap(box, { store, onExpense }) {
-  setHTML(box, html`<div class="p-2 space-y-1.5"><div data-m="days" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-      <div data-m="cats" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div></div>
+  setHTML(box, html`<div class="p-3 space-y-3"><div data-m="days" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
+      <div data-m="cats" class="flex gap-2 overflow-x-auto no-scrollbar"></div></div>
     <div class="relative z-0 isolate"><div data-m="map" class="w-full h-80"></div></div>
-    <div data-m="legend" class="flex flex-wrap gap-x-2.5 gap-y-1 px-2 pt-2 text-[10px] text-muted"></div>
-    <div data-m="list" class="p-2 space-y-1"></div>`);
+    <div data-m="legend" class="flex flex-wrap gap-x-2.5 gap-y-1 px-3 pt-2 text-caption1 text-text-2"></div>
+    <div data-m="list" class="px-3 py-2"></div>`);
   const q = (k) => box.querySelector(`[data-m="${k}"]`);
   let day = ''; let cat = '';
   let map = null; let layer = null; let lib = null; let loading = null;
@@ -34,16 +34,17 @@ export function createSpendMap(box, { store, onExpense }) {
     const start = store.trip?.start_date;
     const n = start ? Math.round((Date.parse(k) - Date.parse(start)) / 86400000) + 1 : 0;
     const end = store.trip?.end_date;
-    return n >= 1 && (!end || k <= end) ? `${n}일차` : dayLabel(k);
+    return n >= 1 && (!end || k <= end) ? `${n}일차` : dotDate(k);
   }
 
   function openRows(title, list) {
     const sorted = [...list].sort((a, b) => value(b) - value(a));
-    openSheet(html`<h3 class="text-base font-black text-strong mb-1">${title}</h3>
-      <p class="text-[11px] text-muted mb-2">${sorted.length}건 · <b class="font-mono text-strong">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
-      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line-3 text-xs text-left">
-        <span class="truncate text-body"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" data-ink style="--ink:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
-        <b class="font-mono whitespace-nowrap">${money(value(e), H)}</b></button>`)}`,
+    openSheet(html`<h3 class="text-headline font-semibold text-text mb-1">${title}</h3>
+      <p class="text-label2 text-text-2 mb-2">${sorted.length}건 · <b class="tabular-nums text-text">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
+      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full min-h-11 flex items-center gap-2 py-2 border-t border-line-3 text-label1 text-left">
+        <span class="flex" data-ink style="--ink:${color(CAT_COLOR[e.category], '#94a3b8')}">${faIc(CAT_ICON[e.category] || 'fa-receipt', 16)}</span>
+        <span class="flex-1 min-w-0 truncate text-text">${dayName(dayKey(e))} · ${e.place_name}</span>
+        <b class="font-semibold tabular-nums whitespace-nowrap">${money(value(e), H)}</b></button>`)}`,
     (el) => delegate(el, { 'm-exp': (btn) => onExpense(btn.dataset.id) }));
   }
 
@@ -103,19 +104,19 @@ export function createSpendMap(box, { store, onExpense }) {
     setHTML(q('days'), html`<button data-action="m-day" data-v="" class="${chip(!day)}">전체</button>
       ${days.map((k) => html`<button data-action="m-day" data-v="${k}" class="${chip(day === k)}">${dayName(k)}</button>`)}`);
     setHTML(q('cats'), html`<button data-action="m-cat" data-v="" class="${chip(!cat)}">모든 항목</button>
-      ${cats.map((c) => html`<button data-action="m-cat" data-v="${c}" class="${chip(cat === c)}"><i class="fa-solid ${CAT_ICON[c] || 'fa-receipt'} mr-1" data-ink style="--ink:${color(CAT_COLOR[c], '#94a3b8')}"></i>${c}</button>`)}`);
+      ${cats.map((c) => html`<button data-action="m-cat" data-v="${c}" class="${chip(cat === c)}"><span class="inline-flex mr-1 align-text-bottom" data-ink style="--ink:${color(CAT_COLOR[c], '#94a3b8')}">${faIc(CAT_ICON[c] || 'fa-receipt', 16)}</span>${c}</button>`)}`);
     const used = [...new Set(pins.map((p) => topCategory(p.rows, value)))];
     setHTML(q('legend'), pins.length ? html`<span>원이 클수록 많이 쓴 곳 · 색은 가장 많이 쓴 항목</span>
       ${used.map((c) => html`<span><i class="inline-block w-2 h-2 rounded-full mr-1" style="background:${color(CAT_COLOR[c], '#94a3b8')}"></i>${c}</span>`)}` : html``);
     const placed = pins.reduce((s, p) => s + p.rows.length, 0);
     setHTML(q('list'), pins.length ? html`${pins.map((p) => {
       const top = topCategory(p.rows, value);
-      return html`<button data-action="m-pin" data-v="${keyOf(p)}" class="w-full flex items-center gap-2 py-1.5 px-1 rounded-lg text-[11px] text-left ${focus === keyOf(p) ? 'bg-raised/70' : ''}">
-        <i class="fa-solid ${CAT_ICON[top] || 'fa-receipt'} w-4 text-center" data-ink style="--ink:${color(CAT_COLOR[top], '#94a3b8')}"></i>
-        <span class="flex-1 min-w-0 truncate text-body">${p.name} <span class="text-faint">${p.rows.length}건</span></span><b class="font-mono whitespace-nowrap">${money(p.total, H)}</b></button>`;
+      return html`<button data-action="m-pin" data-v="${keyOf(p)}" class="w-full min-h-11 flex items-center gap-2 py-2 px-1 rounded-8 text-label2 text-left ${focus === keyOf(p) ? 'bg-fill' : ''}">
+        <span class="flex" data-ink style="--ink:${color(CAT_COLOR[top], '#94a3b8')}">${faIc(CAT_ICON[top] || 'fa-receipt', 16)}</span>
+        <span class="flex-1 min-w-0 truncate text-text">${p.name} <span class="text-text-2">${p.rows.length}건</span></span><b class="font-semibold tabular-nums whitespace-nowrap">${money(p.total, H)}</b></button>`;
     })}
-      <p class="text-[10px] text-faint px-1">목록을 누르면 지도가 그곳으로 가요. 원을 누르면 지출이 보여요.${shown.length > placed ? ` 위치 없는 지출 ${shown.length - placed}건은 빠졌어요.` : ''}</p>`
-      : html`<p class="text-[11px] text-faint">위치가 있는 지출이 없어요. 지출 수정에서 위치를 넣거나 장소와 연결해 주세요.</p>`);
+      <p class="text-caption1 text-text-2 px-1 pt-2">목록을 누르면 지도가 그곳으로 가요. 원을 누르면 지출이 보여요.${shown.length > placed ? ` 위치 없는 지출 ${shown.length - placed}건은 빠졌어요.` : ''}</p>`
+      : html`<p class="text-label2 text-text-2">위치가 있는 지출이 없어요. 지출 수정에서 위치를 넣거나 장소와 연결해 주세요.</p>`);
     const key = `${day}|${cat}|${pins.map(keyOf).sort().join(';')}`;
     const refit = key !== fitKey;
     fitKey = key;

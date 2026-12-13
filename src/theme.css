@@ -110,6 +110,44 @@
   --color-report-cat-etc: #6b7280;
 }
 
+/* 결산 보고서 테마 (lib/report-theme.js). 위 @theme 값이 "보고서", 아래는 밝게 · 어둡게 */
+[data-report="light"] {
+  --color-report-paper: #ffffff;
+  --color-report-ink: #171719;
+  --color-report-sub: #55565b;
+  --color-report-line: #e6e7e9;
+  --color-report-track: #f1f2f3;
+  --color-report-tint: #f4f4f5;
+  --color-report-accent: #0e6b8c;
+  --color-report-accent-soft: #b4d5e1;
+  --color-report-on-ink: #ffffff;
+  --color-report-cat-food: #c2410c;
+  --color-report-cat-transit: #1f4fd8;
+  --color-report-cat-shopping: #be185d;
+  --color-report-cat-cafe: #7c5e3c;
+  --color-report-cat-sight: #7e22ce;
+  --color-report-cat-stay: #087f5b;
+  --color-report-cat-etc: #6b7280;
+}
+[data-report="dark"] {
+  --color-report-paper: #1b1c1e;
+  --color-report-ink: #f7f7f8;
+  --color-report-sub: #b0b2b6;
+  --color-report-line: #35373b;
+  --color-report-track: #2a2c2f;
+  --color-report-tint: #26282b;
+  --color-report-accent: #7ccbea;
+  --color-report-accent-soft: #2f5566;
+  --color-report-on-ink: #1b1c1e;
+  --color-report-cat-food: #fb923c;
+  --color-report-cat-transit: #7ea6ff;
+  --color-report-cat-shopping: #f472b6;
+  --color-report-cat-cafe: #c9a583;
+  --color-report-cat-sight: #c084fc;
+  --color-report-cat-stay: #34d399;
+  --color-report-cat-etc: #9ca3af;
+}
+
 /* 밝은 바탕에서 읽히는 진한 값 */
 :root[data-theme="light"] {
   --color-prepaid-100: #3f1880;

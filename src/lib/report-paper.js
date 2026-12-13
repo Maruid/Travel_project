@@ -1,20 +1,29 @@
 // =====================================================================
-// 결산 이미지 (보고서 모양, 흰 바탕) — 내용은 report-model.js, 색은 theme.css 의 --color-report-*
+// 결산 이미지 — 내용은 report-model.js, 색은 theme.css 의 --color-report-*, 모양은 report-theme.js 의 테마
+//  P.flat: 밝게 · 어둡게 (머리띠 · 상자 · 번호 없이 구분선)
 //  블록: { h, draw(ctx, y) }. 폭 540 (PNG 는 2배)
 // =====================================================================
 import { WIDTH, text, box, font, renderBlocks } from './report-canvas.js';
 import { MAX_COLUMNS } from './report-model.js';
 import { color } from './safe.js';
+import { reportTheme } from './report-theme.js';
 
 export const SIDE = 32;
 export const INNER = WIDTH - SIDE * 2;
 const GAP = 20;
 
 // 화면(결산 탭)과 같은 값을 읽음
-export function palette() {
-  const css = getComputedStyle(document.documentElement);
-  const get = (name) => css.getPropertyValue(`--color-report-${name}`).trim();
-  return new Proxy({}, { get: (_, key) => get(String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)) });
+const NAMES = ['paper', 'ink', 'sub', 'line', 'track', 'tint', 'accent', 'accent-soft', 'on-ink', 'on-ink-sub', 'on-ink-kicker',
+  ...['food', 'transit', 'shopping', 'cafe', 'sight', 'stay', 'etc'].map((k) => `cat-${k}`)];
+export function palette(theme = reportTheme()) {
+  const el = document.createElement('div');
+  el.dataset.report = theme;
+  document.body.appendChild(el);
+  const css = getComputedStyle(el);
+  const P = { flat: theme !== 'paper' };
+  for (const n of NAMES) P[n.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = P[n] = css.getPropertyValue(`--color-report-${n}`).trim();
+  el.remove();
+  return P;
 }
 export const measure = (ctx, str, size, weight) => { ctx.font = font(size, weight); return ctx.measureText(str).width; };
 
@@ -35,6 +44,13 @@ export const header = (m, P) => {
   if (title.length > 2) title.splice(1, title.length, title.slice(1).join(' '));     // 두 줄까지, 남으면 …
   const lines = wrapParts(m.header.sub, ' · ', 12, 500, INNER);
   const more = (title.length - 1) * 34;
+  if (P.flat) {
+    const fh = 68 + more + lines.length * 18;
+    return { h: fh + GAP, draw(ctx, y) {
+      title.forEach((l, i) => text(ctx, l, SIDE, y + 40 + i * 34, { size: 28, weight: 700, color: P.ink, max: INNER }));
+      lines.forEach((l, i) => text(ctx, l, SIDE, y + 68 + more + i * 18, { size: 12, color: P.sub, max: INNER }));
+    } };
+  }
   const h = 92 + more + lines.length * 18;
   return { h: h + GAP, draw(ctx, y) {
     ctx.fillStyle = P.ink; ctx.fillRect(0, y, WIDTH, h);
@@ -55,16 +71,22 @@ const hero = (m, P) => ({ h: 92 + GAP, draw(ctx, y) {
 
 export const kpis = (m, P) => ({ h: 72 + GAP, draw(ctx, y) {
   const w = (INNER - 16) / 3;
+  if (P.flat) { ctx.fillStyle = P.line; ctx.fillRect(SIDE, y, INNER, 1); }   // 아래 선은 다음 제목이 그림
   m.kpis.forEach((k, i) => {
     const x = SIDE + i * (w + 8);
-    ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, 71, 8); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke();
-    text(ctx, k.label, x + 12, y + 18, { size: 11, color: P.sub, max: w - 22 });
-    text(ctx, k.value, x + 12, y + 39, { size: 17, weight: 900, color: P.ink, max: w - 22 });
-    text(ctx, k.sub, x + 12, y + 58, { size: 11, color: P.sub, max: w - 22 });
+    if (!P.flat) { ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, 71, 8); ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.stroke(); }
+    text(ctx, k.label, x + (P.flat ? 0 : 12), y + 18, { size: 11, color: P.sub, max: w - 22 });
+    text(ctx, k.value, x + (P.flat ? 0 : 12), y + 39, { size: 17, weight: 900, color: P.ink, max: w - 22 });
+    text(ctx, k.sub, x + (P.flat ? 0 : 12), y + 58, { size: 11, color: P.sub, max: w - 22 });
   });
 } });
 
 export const heading = (s, P) => ({ h: 28 + 14, draw(ctx, y) {
+  if (P.flat) {
+    ctx.fillStyle = P.line; ctx.fillRect(SIDE, y, INNER, 1);
+    text(ctx, s.title, SIDE, y + 22, { size: 15, weight: 700, color: P.ink, max: INNER });
+    return;
+  }
   const w = text(ctx, s.no, SIDE, y + 11, { size: 13, weight: 900, color: P.accent });
   text(ctx, s.title, SIDE + w + 10, y + 11, { size: 15, weight: 900, color: P.ink, max: INNER - w - 10 });
   ctx.fillStyle = P.ink; ctx.fillRect(SIDE, y + 26, INNER, 2);
