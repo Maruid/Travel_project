@@ -7,6 +7,7 @@ export const PREF_ROUTE_OPEN = 'schedule:routeOpen';      // 일정 탭 동선 �
 export const PREF_ROUTE_HOTEL = 'schedule:routeHotel';    // 동선에 숙소 출발·복귀 포함
 export const PREF_MAP_THEME = 'map:theme';              // 지도 설정: {tone, level, label} JSON (lib/map-theme.js)
 export const PREF_APP_THEME = 'app:theme';              // 화면 테마: system(기본) | light | dark
+export const PREF_UI_SCALE = 'app:uiScale';          // 화면 크기: normal(기본) | small | smaller
 export const PREF_PLACE_FILTER = 'places:filter';        // 필터 창: {cats, hideVisited, onlyVisited, liked} JSON
 export const PREF_TODO_HIDE_DONE = 'todos:hideDone';     // 할 일: 완료 숨기기
 export const PREF_TODO_MINE = 'todos:mine';              // 할 일: 내 담당만

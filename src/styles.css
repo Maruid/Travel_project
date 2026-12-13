@@ -182,6 +182,14 @@ html, body { overflow-x: clip; }
   --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
+/* 화면 크기를 줄였을 때(lib/ui-scale.js): 터치 영역과 가장자리 여백은 실제 크기를 유지 */
+:root[data-ui-scale] {
+  --touch: calc(44px / var(--ui-scale));
+  --sat: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) / var(--ui-scale));
+  --sab: calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) / var(--ui-scale));
+  --safe-t: var(--sat);
+  --safe-b: var(--sab);
+}
 select option { background-color: var(--color-option-bg); color: var(--color-option-text); }
 
 /* 멤버 · 카테고리 · 가이드처럼 데이터를 구분하는 글자색: 마크업은 data-ink style="--ink:색".

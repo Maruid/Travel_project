@@ -9,8 +9,10 @@ import { toast } from './components/ui.js';
 import { installBackNav } from './lib/back-nav.js';
 import { setupInstall } from './lib/install.js';
 import { initAppTheme } from './lib/app-theme.js';
+import { initUiScale } from './lib/ui-scale.js';
 
 initAppTheme();   // 화면을 그리기 전에 테마부터
+initUiScale();    // 화면 크기(작게 · 더 작게)
 setupAuthConnection();   // 오프라인이면 토큰 자동 갱신 멈춤, 다시 연결되면 바로 갱신
 setupPWA();
 setupInstall();   // 앱 설치 신호를 일찍 받아 둠 (홈 · 설정의 [설치] 버튼)

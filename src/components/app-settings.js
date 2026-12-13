@@ -2,6 +2,7 @@
 //  - 안드로이드 앱: 깔린 버전 · 업데이트 [받기] / 최신이어도 [다시 받기](확인 후), 화면 켜두기
 //  - 안드로이드 크롬: [안드로이드 앱 받기] (showApk: 여행이 하나 이상 있는 사람만 홈에서 보임)
 //  - 그 외: 웹 앱 설치 안내 · 공통: 화면 정보
+import { UI_SCALES, canScaleUi, uiScaleChoice, saveUiScale } from '../lib/ui-scale.js';
 import { html, setHTML, delegate } from '../lib/dom.js';
 import { ic } from '../lib/icon-html.js';
 import { openSheet, toast, copyText, ask } from './ui.js';
@@ -38,9 +39,24 @@ function appUpdateBlock() {
     </div>`;
 }
 
+// 화면 크기 (휴대폰에서만)
+function uiScaleBlock() {
+  if (!canScaleUi()) return '';
+  const now = uiScaleChoice();
+  return html`<div class="space-y-2 pb-3 border-b border-line-3">
+    <div><p class="text-body1 font-medium text-text">화면 크기</p>
+      <p class="text-label2 text-text-2 break-keep">작게 할수록 한 화면에 더 많이 보여요.<br>이 기기에만 적용돼요.</p></div>
+    <div class="grid grid-cols-3 gap-1 p-1 rounded-12 bg-fill" role="group" aria-label="화면 크기">
+      ${UI_SCALES.map((s) => html`<button data-action="ui-scale" data-id="${s.id}" aria-pressed="${s.id === now ? 'true' : 'false'}"
+        class="touch-area h-9 rounded-8 text-label1 ${s.id === now ? 'bg-surface text-text font-semibold' : 'text-text-2'}">${s.label}</button>`)}
+    </div>
+  </div>`;
+}
+
 export function appSectionHtml({ showApk = true } = {}) {
   const note = (text) => html`<p class="text-label2 text-text-2 break-keep">${text}</p>`;
   return html`
+    ${uiScaleBlock()}
     ${isApp() ? html`${appUpdateBlock()}
     ${(() => { const l = bundleLog(); return l ? html`<p class="text-caption1 text-text-3 break-all">화면 업데이트: ${l.step}${l.error ? ` · ${l.error}` : ''}<span class="block">서버 ${l.server || '-'}</span><span class="block">실행 ${l.running || l.current || '-'}</span></p>` : ''; })()}
         ${canKeepAwake() ? html`
@@ -64,6 +80,7 @@ export function appSectionHtml({ showApk = true } = {}) {
 // 위 칸의 버튼 동작. rerender: 상태가 바뀌면 칸을 다시 그림
 export function appSectionActions(rerender) {
   return {
+    'ui-scale': (el) => { saveUiScale(el.dataset.id); rerender(); },
     install: async () => {
       const r = await promptInstall();
       if (r === 'accepted') toast('설치했어요. 홈 화면의 앱 아이콘으로 열어 주세요.');
