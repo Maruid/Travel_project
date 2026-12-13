@@ -5,7 +5,7 @@
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, copyText, removeWithUndo } from '../../components/ui.js';
-import { money, dayLabel, todayIn, rateText } from '../../lib/format.js';
+import { money, dotDate, todayIn, rateText } from '../../lib/format.js';
 import { color } from '../../lib/safe.js';
 import { roundFor, isSettled } from '../../lib/settle.js';
 import { spendingPins } from '../../lib/ledger.js';
@@ -14,7 +14,8 @@ import { reportPaperHtml } from '../report-view.js';
 import { settleData, hasV20, hasV21 } from '../../lib/ledger-data.js';
 import { refundCardHtml } from './settle-refund.js';
 import { refundPending } from '../../lib/refund.js';
-import { flowHtml } from './settle-flow.js';
+import { flowHtml, flowWarnings } from './settle-flow.js';
+import { ic } from '../../lib/icon-html.js';
 import { openFundEditor } from '../fund-editor.js';
 import { openRefundReceive, openRefundAssign } from '../refund-receive.js';
 import { createSpendMap } from '../spend-map.js';
@@ -24,13 +25,14 @@ import { openMoveEditor } from '../move-editor.js';
 import { openExpenseEditor } from '../expense-editor.js';
 
 const VIEW_KEY = 'settle:view';
-const chipCls = (on) => `flex-1 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${on ? 'bg-raised text-strong' : 'text-muted'}`;
+const chipCls = (on) => `touch-area flex-1 h-7 rounded-8 text-label2 whitespace-nowrap ${on ? 'bg-surface text-text font-semibold' : 'text-text-2'}`;
+const HEAD = 'text-body2 font-semibold text-text';
+const WARN = 'flex items-start gap-1.5 text-label2 text-caution-text break-keep';
 
 // 남은 공금을 들고 있는 사람: 그대로 갖고, 그중 남의 몫은 보낼 · 받을 돈에 이미 들어 있음
 function heldNote(x, H) {
   const others = -(x.parts.pool + x.parts.poolOwn);
-  return html`<p class="p-2 rounded-lg bg-page/60 border border-line-2 text-soft"><i class="fa-solid fa-wallet mr-1 text-muted"></i>보관 중인 공금 <b class="font-mono">${money(x.held, H)}</b>은 그대로 갖고 있으면 돼요.${others >= 1 && others <= x.held + 1
-    ? ` 그중 ${money(others, H)}은 상대 몫이라 위 금액에 이미 반영했어요.` : ' 위 금액에 이미 반영했어요.'} 따로 나눠 보내지 마세요.</p>`;
+  return html`<p class="text-label2 text-text-2 break-keep">보관 중인 공금 <b class="font-semibold tabular-nums text-text">${money(x.held, H)}</b>은 그대로 두세요. ${others >= 1 && others <= x.held + 1 ? '상대 몫은 ' : ''}위 금액에 반영했으니 따로 보내지 마세요.</p>`;
 }
 
 function transferText(store, d) {
@@ -49,14 +51,15 @@ export function mount(root, store) {
   const picked = new Set();
   let mapOpen = false; let spendMap = null;
   let flowOpen = false;
+  const openMembers = new Set();   // 펼쳐 둔 사람별 내역
 
-  setHTML(root, html`<div class="p-3 space-y-2.5">
-    <div class="flex items-center gap-2">
-      <button data-action="st-back" class="w-8 h-8 rounded-lg bg-field text-soft flex-shrink-0" title="경비로"><i class="fa-solid fa-arrow-left text-xs"></i></button>
-      <div id="st-tabs" class="flex-1 flex p-0.5 rounded-xl bg-field/70 border border-line-3"></div>
+  setHTML(root, html`<div class="px-5 pt-2 pb-6">
+    <div class="flex items-center gap-2 mb-1">
+      <button data-action="st-back" class="icon-btn -ml-3" title="경비로" aria-label="경비로">${ic('chevL', 24)}</button>
+      <div id="st-tabs" class="flex-1 flex p-1 gap-1 rounded-12 bg-fill"></div>
     </div>
-    <div id="st-body" class="space-y-2.5"></div>
-    <div id="st-map-box" class="hidden glass-card rounded-2xl overflow-hidden"></div>
+    <div id="st-body" class="divide-y divide-line-3"></div>
+    <div id="st-map-box" class="hidden mt-3 rounded-16 border border-line-3 overflow-hidden"></div>
   </div>`);
 
   function update() {
@@ -76,8 +79,8 @@ export function mount(root, store) {
     const cl = (id) => color(store.member(id)?.color, 'var(--color-member-fallback)');
     const v20 = hasV20(store);
     const base = CURRENCY_MONEY[L]?.base || 1;
-    const signed = (v) => html`<b class="font-mono whitespace-nowrap ${v >= 0 ? 'text-ok-300' : 'text-danger-300'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v), H)}</b>`;
-    const line = (label, v) => (Math.abs(v) >= 1 ? html`<div class="flex justify-between gap-2"><span class="text-muted">${label}</span>${signed(v)}</div>` : '');
+    const signed = (v) => html`<b class="font-semibold tabular-nums whitespace-nowrap ${v >= 0 ? 'text-positive-text' : 'text-negative-text'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v), H)}</b>`;
+    const line = (label, v) => (Math.abs(v) >= 1 ? html`<div class="flex justify-between gap-2"><span class="text-text-2">${label}</span>${signed(v)}</div>` : '');
     // 공금 지갑 잔액이 마이너스: 누구 돈으로 냈는지 기록이 빠짐 → 지금은 들고 있는 사람이 낸 것으로 계산됨
     const shortWallets = d.pool ? d.wallets.filter((w) => !w.personal).map((w) => ({ w, left: walletLeft(d, w) })).filter((x) => x.left < -0.5) : [];
 
@@ -86,79 +89,90 @@ export function mount(root, store) {
     for (const id of [...picked]) if (!candidates.some((e) => e.id === id && !e.settled_at)) picked.delete(id);
 
     const v21 = hasV21(store);
+    // 계산이 틀릴 수 있는 것은 답보다 위에
+    const warns = [
+      ...conv.issues.odd.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="w-full min-h-11 text-left ${WARN}">${ic('warn', 16)}<span>${dotDate(t.topup_date)} 충전 ${money(t.amount, L)} = ${money(t.home_amount, H)} 은 환율이 이상해서 설정 환율로 계산했어요. 눌러서 고치기</span></button>`),
+      ...(conv.issues.missing.length ? [html`<div><p class="text-label2 text-text-2">원화를 안 적은 충전 ${conv.issues.missing.length}건은 설정 환율로 계산했어요.</p>
+        <div class="flex flex-wrap gap-2 mt-2">${conv.issues.missing.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="btn btn-s btn-fill">${dotDate(t.topup_date)} ${money(t.amount, L)}</button>`)}</div></div>`] : []),
+      ...shortWallets.map(({ w, left }) => html`<div class="space-y-2">
+        <p class="${WARN} font-semibold">${ic('warn', 16)}${w.name}: ${money(-left, L)} 모자라요</p>
+        <p class="text-label2 text-text-2 break-keep">지금은 ${w.holder ? `${nm(w.holder)}이(가)` : '모두가 똑같이'} 낸 것으로 계산해요. 실제와 다르면 고쳐 주세요.</p>
+        <button data-action="st-own" data-id="${w.id}" data-amount="${Math.round(-left * 100) / 100}" class="btn btn-m btn-fill w-full">용돈을 같이 썼어요 (옮기기)</button>
+        <button data-action="st-fix" data-id="${w.id}" class="btn btn-m btn-fill w-full">다른 지갑으로 낸 지출이 있어요 (고치기)</button>
+      </div>`),
+      ...(v21 ? flowWarnings(d) : []),
+    ];
+
     return html`
-      ${v21 ? flowHtml(store, d, { open: flowOpen }) : ''}
-      ${conv.issues.odd.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="w-full text-left p-2.5 rounded-xl bg-warn-500/10 border border-warn-400/40 text-[11px] text-warn-100">
-        <i class="fa-solid fa-triangle-exclamation mr-1"></i>${dayLabel(t.topup_date)} 충전 ${money(t.amount, L)} = ${money(t.home_amount, H)} 은 환율이 이상해서 설정 환율로 계산했어요. 눌러서 고치기</button>`)}
-      ${conv.issues.missing.length ? html`<div class="p-2.5 rounded-xl bg-field/70 text-[11px] text-soft">원화를 안 적은 충전 ${conv.issues.missing.length}건은 설정 환율로 계산했어요.
-        <span class="flex flex-wrap gap-1 mt-1">${conv.issues.missing.map((t) => html`<button data-action="st-move" data-id="${t.id}" class="btn-ghost !py-1">${dayLabel(t.topup_date)} ${money(t.amount, L)}</button>`)}</span></div>` : ''}
-      ${shortWallets.map(({ w, left }) => html`<div class="p-3 rounded-2xl bg-warn-500/10 border border-warn-400/50 text-[11px] text-warn-100 space-y-1.5">
-        <p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${w.name}: ${money(-left, L)} 모자라요</p>
-        <p>지금은 모자란 돈을 ${w.holder ? `${nm(w.holder)}이(가) 낸 것으로` : '모두가 똑같이 낸 것으로'} 계산해요. 실제와 다르면 정산 금액이 틀려요.</p>
-        <button data-action="st-own" data-id="${w.id}" data-amount="${Math.round(-left * 100) / 100}" class="btn-ghost w-full">같은 카드 · 지갑의 용돈분을 썼어요 (옮기기)</button>
-        <button data-action="st-fix" data-id="${w.id}" class="btn-ghost w-full">다른 지갑으로 낸 지출이 있어요 (고치기)</button>
-      </div>`)}
+      ${warns.length ? html`<section class="py-3 space-y-3">${warns}</section>` : ''}
+
+      <section class="py-4">
+        <div class="flex items-center justify-between mb-1">
+          <span class="${HEAD}">이렇게 보내면 끝나요</span>
+          <button data-action="st-copy" class="touch-area flex items-center gap-1 text-label2 font-semibold text-brand-text">${ic('copy', 16)}복사</button></div>
+        ${d.transfers.length ? html`<div class="divide-y divide-line-3">${d.transfers.map((t) => html`<div class="flex items-center gap-1.5 py-3">
+            <b class="text-body2 font-semibold truncate" data-ink style="--ink:${cl(t.from)}">${nm(t.from)}</b>${ic('arrowR', 16, 'text-text-3')}<b class="text-body2 font-semibold truncate" data-ink style="--ink:${cl(t.to)}">${nm(t.to)}</b>
+            <span class="ml-auto text-right"><b class="block text-title3 font-bold tabular-nums whitespace-nowrap text-text">${money(t.amount, H)}</b>
+              ${H !== L && Number(b.rate) > 0 ? html`<span class="block text-caption1 text-text-2 tabular-nums">설정 환율로 약 ${money(roundFor(L)(t.amount / Number(b.rate)), L)}</span>` : ''}</span></div>`)}</div>`
+          : html`<p class="flex items-center gap-1.5 py-2 text-label1 text-positive-text">${ic('check', 16)}주고받을 돈이 없어요.</p>`}
+        ${v20 ? html`<button data-action="st-sent-add" class="btn btn-m btn-fill w-full mt-2">${ic('plus', 16)}송금 기록 (일부만 보낸 것도)</button>` : html`<p class="text-label2 text-caution-text mt-2">송금 기록 · 정산 끝남 표시는 migration_020 SQL 적용 뒤에 쓸 수 있어요.</p>`}
+      </section>
 
       ${v21 ? refundCardHtml(store, d) : ''}
 
-      <div class="glass-card p-3 rounded-2xl">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-body">이렇게 보내면 끝나요</span>
-          <button data-action="st-copy" class="text-[11px] text-brand">복사</button></div>
-        ${d.transfers.length ? d.transfers.map((t) => html`<div class="flex items-center gap-1.5 text-xs p-2.5 rounded-xl bg-page/60 border border-line-3 mb-1">
-            <b class="truncate" data-ink style="--ink:${cl(t.from)}">${nm(t.from)}</b><i class="fa-solid fa-arrow-right text-[9px] text-faint"></i><b class="truncate" data-ink style="--ink:${cl(t.to)}">${nm(t.to)}</b>
-            <span class="ml-auto text-right"><b class="font-mono text-base text-strong">${money(t.amount, H)}</b>
-              ${H !== L && Number(b.rate) > 0 ? html`<span class="block text-[9px] text-faint">설정 환율로 약 ${money(roundFor(L)(t.amount / Number(b.rate)), L)}</span>` : ''}</span></div>`)
-          : html`<p class="text-[11px] text-ok-300"><i class="fa-solid fa-check mr-1"></i>주고받을 돈이 없어요.</p>`}
-        ${v20 ? html`<button data-action="st-sent-add" class="btn-ghost w-full mt-1"><i class="fa-solid fa-paper-plane mr-1"></i>송금 기록 (일부만 보낸 것도)</button>` : html`<p class="text-[10px] text-warn-200 mt-1">송금 기록 · 정산 끝남 표시는 migration_020 SQL 적용 뒤에 쓸 수 있어요.</p>`}
-      </div>
+      <section class="py-2">
+        <div class="divide-y divide-line-3">${members.map((m) => {
+          const x = byId.get(m.id) || { net: 0, paid: 0, owed: 0, held: 0, parts: { pool: 0, poolOwn: 0, advance: 0, prepaid: 0, sent: 0 } };
+          return html`<details data-keep="m:${m.id}" ${openMembers.has(m.id) ? 'open' : ''}>
+            <summary class="flex items-center gap-2 min-h-11 py-2 cursor-pointer">
+              <b class="text-body2 font-semibold truncate" data-ink style="--ink:${cl(m.id)}">${m.display_name}</b>
+              <span class="ml-auto flex items-center gap-1.5 text-label1 whitespace-nowrap">${Math.abs(x.net) < 1 ? html`<span class="text-text-2">주고받을 돈 없음</span>`
+                : html`<span class="text-text-2">${x.net > 0 ? '받을 돈' : '보낼 돈'}</span> <b class="font-bold tabular-nums ${x.net > 0 ? 'text-positive-text' : 'text-negative-text'}">${money(Math.abs(x.net), H)}</b>`}</span>
+              ${ic('chevD', 16, 'text-text-3')}</summary>
+            <div class="pb-3 space-y-1.5 text-label2">
+              ${d.pool && Math.abs(x.parts.pool) < 1 ? html`<p class="text-text-2">함께 쓴 공금: 모은 돈으로 해결</p>` : line(x.held >= 1 ? '공금 정리 (보관 중인 돈 반영)' : x.parts.pool < 0 ? '함께 쓴 공금에서 채울 돈' : '공금에서 돌려받을 돈', x.parts.pool)}
+              ${line('공금에서 개인으로 쓴 돈', x.parts.poolOwn)}
+              ${line('개인 돈 · 용돈으로 낸 것 정리', x.parts.advance)}
+              ${line('사전 결제 (안 끝난 것)', x.parts.prepaid)}
+              ${line('택스리펀 정리', x.parts.refund || 0)}
+              ${line('이미 주고받은 돈', x.parts.sent)}
+              ${x.held >= 1 ? heldNote(x, H) : ''}
+              <p class="text-caption1 text-text-2">넣은 돈 · 낸 돈 ${money(x.paid, H)} · 쓴 몫 ${money(x.owed, H)}${d.pool ? ` · 들고 있는 공금 ${money(x.held, H)}` : ''}</p>
+            </div>
+          </details>`;
+        })}</div>
+        <p class="text-caption1 text-text-2 pt-1">+ 는 받을 돈, − 는 보낼 돈이에요. 줄을 모두 더하면 위 금액이 돼요.</p>
+      </section>
 
-      ${members.map((m) => {
-        const x = byId.get(m.id) || { net: 0, paid: 0, owed: 0, held: 0, parts: { pool: 0, poolOwn: 0, advance: 0, prepaid: 0, sent: 0 } };
-        return html`<div class="glass-card p-3 rounded-2xl text-[11px] space-y-1">
-          <div class="flex justify-between items-center"><b class="text-xs" data-ink style="--ink:${cl(m.id)}">${m.display_name}</b>
-            ${Math.abs(x.net) < 1 ? html`<b class="text-ok-300">주고받을 돈 없음 ✓</b>`
-              : html`<b class="${x.net > 0 ? 'text-ok-400' : 'text-danger-400'}">${x.net > 0 ? '받을 돈' : '보낼 돈'} <span class="font-mono">${money(Math.abs(x.net), H)}</span></b>`}</div>
-          ${d.pool && Math.abs(x.parts.pool) < 1 ? html`<p class="text-faint">함께 쓴 공금: 모은 돈으로 해결 ✓</p>` : line(x.held >= 1 ? '공금 정리 (보관 중인 돈 반영)' : x.parts.pool < 0 ? '함께 쓴 공금에서 채울 돈' : '공금에서 돌려받을 돈', x.parts.pool)}
-          ${line('공금에서 개인으로 쓴 돈', x.parts.poolOwn)}
-          ${line('개인 돈 · 용돈으로 낸 것 정리', x.parts.advance)}
-          ${line('사전 결제 (안 끝난 것)', x.parts.prepaid)}
-          ${line('택스리펀 정리', x.parts.refund || 0)}
-          ${line('이미 주고받은 돈', x.parts.sent)}
-          ${x.held >= 1 ? heldNote(x, H) : ''}
-          <details class="text-[10px] text-faint"><summary class="cursor-pointer">전체 금액 보기</summary>
-            넣은 돈 · 낸 돈 ${money(x.paid, H)} · 쓴 몫 ${money(x.owed, H)}${d.pool ? ` · 들고 있는 공금 ${money(x.held, H)}` : ''}</details>
-        </div>`;
-      })}
-      <p class="text-[10px] text-faint px-1">+ 는 받을 돈, − 는 보낼 돈이에요. 줄을 모두 더하면 위 금액이 돼요.</p>
+      ${v21 ? flowHtml(store, d, { open: flowOpen }) : ''}
 
-      ${d.sentRows.length ? html`<div class="glass-card p-3 rounded-2xl"><p class="text-xs font-bold text-body mb-1">송금 기록</p>
-        ${d.sentRows.map((t) => html`<div class="flex items-center gap-2 text-[11px] py-1">
-          <span class="flex-1 truncate">${dayLabel(t.topup_date)} · ${nm(t.from_member)} → ${nm(t.to_member)}${t.note ? ` · ${t.note}` : ''}</span>
-          <b class="font-mono">${money(conv.transferValue(t), H)}</b>
-          <button data-action="st-sent-del" data-id="${t.id}" class="text-danger-300 px-1" title="삭제"><i class="fa-solid fa-xmark"></i></button></div>`)}</div>` : ''}
+      ${d.sentRows.length ? html`<section class="py-4"><p class="${HEAD} mb-1">송금 기록</p>
+        <div class="divide-y divide-line-3">${d.sentRows.map((t) => html`<div class="flex items-center gap-2 text-label2">
+          <span class="flex-1 min-w-0 truncate py-2 text-text">${dotDate(t.topup_date)} · ${nm(t.from_member)} → ${nm(t.to_member)}${t.note ? ` · ${t.note}` : ''}</span>
+          <b class="font-semibold tabular-nums">${money(conv.transferValue(t), H)}</b>
+          <button data-action="st-sent-del" data-id="${t.id}" class="icon-btn -mr-3" title="삭제" aria-label="삭제">${ic('trash', 16)}</button></div>`)}</div></section>` : ''}
 
-      ${v20 ? html`<details class="glass-card p-3 rounded-2xl" data-keep="done" ${doneOpen ? 'open' : ''}>
-        <summary class="text-xs font-bold text-body cursor-pointer">이미 정산한 항목 표시 <span class="font-normal text-muted">끝남 ${d.expenses.filter(isSettled).length}건</span></summary>
-        <p class="text-[10px] text-faint my-1">따로 이미 정산한 결제는 골라서 빼요. 위 송금 기록에 넣은 돈은 여기서 또 표시하지 마세요(두 번 빠져요).</p>
-        <label class="flex items-center gap-1.5 text-[11px] text-soft mb-1"><input type="checkbox" data-action="st-show-all" ${showAll ? 'checked' : ''} class="accent-brand-check">개인 돈 현지 지출도 보기</label>
-        ${candidates.length ? candidates.map((e) => html`<div class="flex items-center gap-2 py-1.5 border-t border-line-3 text-[11px]">
-          ${e.settled_at ? html`<button data-action="st-unsettle" data-id="${e.id}" class="text-ok-300 whitespace-nowrap"><i class="fa-solid fa-circle-check mr-1"></i>끝남 · 풀기</button>`
-            : html`<input type="checkbox" data-action="st-pick" data-id="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="accent-ok-400 w-4 h-4">`}
-          <button data-action="st-expense" data-id="${e.id}" class="flex-1 min-w-0 text-left truncate ${e.settled_at ? 'text-faint' : 'text-body'}">${e.prepaid ? '[사전] ' : ''}${e.place_name} · ${nm(e.paid_by)}</button>
-          <b class="font-mono whitespace-nowrap">${money(e.amount, e.currency)}</b></div>`) : html`<p class="text-[11px] text-faint">표시할 항목이 없어요.</p>`}
+      ${v20 ? html`<details class="py-2" data-keep="done" ${doneOpen ? 'open' : ''}>
+        <summary class="flex items-center gap-2 min-h-11 cursor-pointer"><span class="${HEAD}">이미 정산한 항목 표시</span><span class="ml-auto text-label2 text-text-2">끝남 ${d.expenses.filter(isSettled).length}건</span>${ic('chevD', 16, 'text-text-3')}</summary>
+        <p class="text-label2 text-text-2 mb-1 break-keep">따로 이미 정산한 결제는 골라서 빼요. 위 송금 기록에 넣은 돈은 여기서 또 표시하지 마세요(두 번 빠져요).</p>
+        <label class="flex items-center gap-2 min-h-11 text-label1 text-text"><input type="checkbox" data-action="st-show-all" ${showAll ? 'checked' : ''} class="w-5 h-5 accent-brand">개인 돈 현지 지출도 보기</label>
+        ${candidates.length ? candidates.map((e) => html`<div class="flex items-center gap-2 min-h-11 border-t border-line-3 text-label2">
+          ${e.settled_at ? html`<button data-action="st-unsettle" data-id="${e.id}" class="btn btn-s btn-fill">끝남 · 풀기</button>`
+            : html`<input type="checkbox" data-action="st-pick" data-id="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="w-5 h-5 flex-shrink-0 accent-brand">`}
+          <button data-action="st-expense" data-id="${e.id}" class="flex-1 min-w-0 min-h-11 text-left truncate ${e.settled_at ? 'text-text-2' : 'text-text'}">${e.prepaid ? '[사전] ' : ''}${e.place_name} · ${nm(e.paid_by)}</button>
+          <b class="font-semibold tabular-nums whitespace-nowrap">${money(e.amount, e.currency)}</b></div>`) : html`<p class="text-label2 text-text-2 py-2">표시할 항목이 없어요.</p>`}
         <button data-action="st-settle-picked" class="btn-primary mt-2">선택한 항목 정산 끝남</button>
       </details>` : ''}
 
-      ${H !== L ? html`<div class="glass-card p-3 rounded-2xl text-[11px] space-y-1.5">
-        <p class="text-xs font-bold text-body">정산 환율</p>
-        ${v20 ? html`<div class="flex p-0.5 rounded-xl bg-field/70">
+      ${H !== L ? html`<section class="py-4 space-y-2">
+        <p class="${HEAD}">정산 환율</p>
+        ${v20 ? html`<div class="flex p-1 gap-1 rounded-12 bg-fill">
           <button data-action="st-rate" data-v="charged" class="${chipCls(d.mode === 'charged')}">환전할 때 환율</button>
           <button data-action="st-rate" data-v="fixed" class="${chipCls(d.mode === 'fixed')}">설정 환율 하나</button></div>` : ''}
-        ${d.mode === 'charged' && d.pool ? d.wallets.map((w) => html`<div class="flex justify-between text-muted"><span class="truncate">${w.name}</span>
-          <span class="font-mono">${base.toLocaleString('ko-KR')}${unitOf(L) ?? L} = ${money(conv.rateOf(w.id) * base, H)}</span></div>`) : ''}
-        <p class="text-[10px] text-faint">${d.mode === 'charged' ? `지갑마다 실제로 낸 원화의 평균이에요. 개인 현금 · 카드로 낸 ${unitOf(L) ?? L}는 설정 환율(${rateText(b)})이에요.` : `모든 금액을 ${rateText(b)} 로 계산해요.`} 원화로 낸 돈은 그대로예요.</p>
-      </div>` : ''}`;
+        ${d.mode === 'charged' && d.pool ? d.wallets.map((w) => html`<div class="flex justify-between gap-2 text-label2 text-text-2"><span class="truncate">${w.name}</span>
+          <span class="tabular-nums whitespace-nowrap">${base.toLocaleString('ko-KR')}${unitOf(L) ?? L} = ${money(conv.rateOf(w.id) * base, H)}</span></div>`) : ''}
+        <p class="text-label2 text-text-2 break-keep">${d.mode === 'charged' ? `지갑마다 실제로 낸 원화의 평균이에요. 개인 현금 · 카드로 낸 ${unitOf(L) ?? L}는 설정 환율(${rateText(b)})이에요.` : `모든 금액을 ${rateText(b)} 로 계산해요.`} 원화로 낸 돈은 그대로예요.</p>
+      </section>` : ''}`;
   }
 
   function walletLeft(d, w) {
@@ -175,12 +189,12 @@ export function mount(root, store) {
     if (!d.expenses.length) return emptyCard('아직 지출이 없어요.');
     const pins = spendingPins(d.expenses.filter((e) => includePrepaid || !e.prepaid), (pid) => store.get('places', pid), d.netAmount);
     return html`
-      <div class="flex items-center gap-2">
-        <label class="flex items-center gap-1.5 text-[11px] text-soft mr-auto"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="accent-prepaid-400">사전 결제 포함</label>
-        <button data-action="st-export" class="btn-ghost"><i class="fa-solid fa-file-export mr-1"></i>내보내기 (이미지 · CSV)</button>
+      <div class="flex items-center gap-2 py-2">
+        <label class="flex items-center gap-2 min-h-11 text-label1 text-text mr-auto"><input type="checkbox" data-action="st-prepaid" ${includePrepaid ? 'checked' : ''} class="w-5 h-5 accent-brand">사전 결제 포함</label>
+        <button data-action="st-export" class="btn btn-s btn-fill">${ic('download', 16)}내보내기 (이미지 · CSV)</button>
       </div>
       ${reportPaperHtml(reportOf(store, d, { includePrepaid }))}
-      <button data-action="st-map" class="btn-ghost w-full py-2.5"><i class="fa-solid fa-map-location-dot mr-1"></i>${mapOpen ? '지도 접기' : `지출 지도 보기 (${pins.length}곳)`}</button>`;
+      <div class="pt-3"><button data-action="st-map" class="btn btn-m btn-fill w-full">${ic('map', 16)}${mapOpen ? '지도 접기' : `지출 지도 보기 (${pins.length}곳)`}</button></div>`;
   }
 
   // 지출 지도: 저장한 위치 또는 연결한 장소 (views/spend-map.js)
@@ -197,11 +211,11 @@ export function mount(root, store) {
   function openWalletExpenses(walletId) {
     const rows = store.list('expenses').filter((e) => e.wallet_id === walletId)
       .sort((a, b) => `${b.spent_date} ${b.spent_time || ''}`.localeCompare(`${a.spent_date} ${a.spent_time || ''}`));
-    openSheet(html`<h3 class="text-base font-black text-strong mb-1">${store.get('trip_wallets', walletId)?.name || '지갑'} 지출</h3>
-      <p class="text-[11px] text-muted mb-2">실제로 다른 지갑에서 낸 지출을 눌러 "어디서 냈나"를 바꿔 주세요. 한 결제를 나눠 냈으면 [+ 여러 지갑으로 나눠 냈어요]를 쓰세요.</p>
-      ${rows.length ? rows.map((e) => html`<button data-action="pick" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line-3 text-xs text-left">
-        <span class="truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(e.amount, e.currency)}</b></button>`)
-        : html`<p class="text-[11px] text-faint">이 지갑으로 적은 지출이 없어요. 인출 · 옮기기 기록을 확인해 주세요.</p>`}`,
+    openSheet(html`<h3 class="text-headline font-semibold text-text mb-1">${store.get('trip_wallets', walletId)?.name || '지갑'} 지출</h3>
+      <p class="text-label2 text-text-2 mb-2 break-keep">실제로 다른 지갑에서 낸 지출을 눌러 "어디서 냈나"를 바꿔 주세요. 한 결제를 나눠 냈으면 [+ 여러 지갑으로 나눠 냈어요]를 쓰세요.</p>
+      ${rows.length ? rows.map((e) => html`<button data-action="pick" data-id="${e.id}" class="w-full min-h-11 flex items-center justify-between gap-2 py-2 border-t border-line-3 text-label1 text-left">
+        <span class="truncate text-text">${dotDate(e.spent_date)} ${e.place_name}</span><b class="font-semibold tabular-nums whitespace-nowrap">${money(e.amount, e.currency)}</b></button>`)
+        : html`<p class="text-label2 text-text-2">이 지갑으로 적은 지출이 없어요. 인출 · 옮기기 기록을 확인해 주세요.</p>`}`,
     (el) => delegate(el, { pick: (btn) => openExpenseEditor(store, btn.dataset.id) }));
   }
 
@@ -210,11 +224,11 @@ export function mount(root, store) {
     const H = d.budget.home_currency; const rate = Number(d.budget.rate) || 1;
     const first = d.transfers[0];
     const opts = (sel) => d.members.map((m) => html`<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.display_name}</option>`);
-    openSheet(html`<h3 class="text-base font-black text-strong mb-3">송금 기록</h3>
-      <form id="sent-form" class="space-y-2.5">
+    openSheet(html`<h3 class="text-headline font-semibold text-text mb-3">송금 기록</h3>
+      <form id="sent-form" class="space-y-3">
         <div class="grid grid-cols-2 gap-2"><div><label class="label">보낸 사람</label><select name="from_member" class="input">${opts(first?.from)}</select></div>
           <div><label class="label">받은 사람</label><select name="to_member" class="input">${opts(first?.to ?? d.members[1]?.id)}</select></div></div>
-        <div><label class="label">보낸 금액 (${unitOf(H) ?? H})</label><input name="home_amount" type="number" min="0" step="any" inputmode="decimal" class="input !text-2xl font-black font-mono" required value="${first ? first.amount : ''}"></div>
+        <div><label class="label">보낸 금액 (${unitOf(H) ?? H})</label><input name="home_amount" type="number" min="0" step="any" inputmode="decimal" class="input !text-title3 font-bold tabular-nums" required value="${first ? first.amount : ''}"></div>
         <input type="date" name="topup_date" class="input" value="${todayIn(store.trip.timezone)}">
         <input name="note" class="input" maxlength="100" placeholder="메모">
         <button class="btn-primary">기록</button></form>`, (el) => {
@@ -251,7 +265,7 @@ export function mount(root, store) {
     'st-move': (el) => { const t = store.get('budget_topups', el.dataset.id); if (t) openMoveEditor(store, t.kind, t.id); },
     'st-expense': (el) => openExpenseEditor(store, el.dataset.id),
     'st-sent-add': openSentEditor,
-    'st-sent-del': (el) => removeWithUndo(store, 'budget_topups', el.dataset.id, '송금 기록을 지웠어요.'),
+    'st-sent-del': (el) => removeWithUndo(store, 'budget_topups', el.dataset.id, '송금 기록을 삭제했어요.'),
     'st-unsettle': (el) => store.update('expenses', el.dataset.id, { settled_at: null }),
     'st-settle-picked': () => {
       if (!picked.size) { toast('항목을 먼저 골라 주세요.'); return; }
@@ -278,6 +292,10 @@ export function mount(root, store) {
   const onToggle = (ev) => {
     if (ev.target.dataset?.keep === 'done') doneOpen = ev.target.open;
     else if (ev.target.dataset?.keep === 'added') flowOpen = ev.target.open;
+    else if (ev.target.dataset?.keep?.startsWith('m:')) {
+      const id = ev.target.dataset.keep.slice(2);
+      if (ev.target.open) openMembers.add(id); else openMembers.delete(id);
+    }
   };
   root.addEventListener('toggle', onToggle, true);
   update();

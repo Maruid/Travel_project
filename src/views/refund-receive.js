@@ -5,13 +5,12 @@
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../lib/dom.js';
 import { openSheet, closeSheet, toast } from '../components/ui.js';
-import { money, todayIn, dayLabel } from '../lib/format.js';
+import { money, todayIn, dotDate } from '../lib/format.js';
 import { color } from '../lib/safe.js';
 import { settleData } from '../lib/ledger-data.js';
 import { isRefundTarget, refundReceived, refundPending, expectedRefund, refundBase, allocateRefund } from '../lib/refund.js';
 
-const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line-2'}`;
+const chipCls = (on) => `${on ? 'chip-active' : 'chip'} touch-area whitespace-nowrap`;
 
 export function openRefundReceive(store, ids = []) {
   const targets = store.list('expenses').filter(isRefundTarget);
@@ -48,26 +47,26 @@ export function openRefundReceive(store, ids = []) {
     : sel().reduce((s, e) => s + (expectedRefund(e) * d.conv.toAmount(e)) / (Number(e.amount) || 1), 0));
   const curs = [...new Set([currency, H, ...(editing ? [st.cur] : [])])];
 
-  openSheet(html`<h3 class="text-base font-black text-strong mb-2">택스리펀 받음</h3>
-    <form id="ref-form" class="space-y-2.5">
+  openSheet(html`<h3 class="text-headline font-semibold text-text mb-3">택스리펀 받음</h3>
+    <form id="ref-form" class="space-y-3">
       <div id="r-list" class="max-h-48 overflow-y-auto"></div>
       <div><span class="label">받은 금액 (실제 들어온 돈)</span>
-        <div class="flex gap-2"><input name="got" type="number" min="0" step="any" inputmode="decimal" class="input flex-1 !text-2xl font-black font-mono" value="${st.got}" placeholder="금액">
-          <div id="r-cur" class="flex gap-1 items-center"></div></div></div>
-      <p id="r-note" class="text-[11px]"></p>
-      <div><span class="label">누가 받았나</span><div id="r-to" class="flex flex-wrap gap-1.5"></div>
-        <p class="text-[10px] text-faint mt-1">그 사람이 환급금을 갖고 있는 것으로 정산해요. 공금 카드로 들어왔으면 카드를 가진 사람을 고르세요. 앱의 공금 잔액은 늘지 않아서 실제 카드 잔액과 그만큼 다를 수 있어요.</p></div>
-      ${!editing && rows.length > 1 ? html`<p class="text-[10px] text-muted">따로 들어왔으면 한 사람 것만 체크해서 저장하고, 다음 사람 것을 다시 입력하세요.</p>` : ''}
+        <div class="flex gap-2"><input name="got" type="number" min="0" step="any" inputmode="decimal" class="input flex-1 min-w-0 !text-title3 font-bold tabular-nums placeholder:text-body1 placeholder:font-normal" value="${st.got}" placeholder="금액">
+          <div id="r-cur" class="flex gap-2 items-center"></div></div></div>
+      <p id="r-note" class="text-label2"></p>
+      <div><span class="label">누가 받았나</span><div id="r-to" class="flex flex-wrap gap-2"></div>
+        <p class="text-label2 text-text-2 mt-2 break-keep">그 사람이 환급금을 갖고 있는 것으로 정산해요. 공금 카드로 들어왔으면 카드를 가진 사람을 고르세요. 앱의 공금 잔액은 늘지 않아서 실제 카드 잔액과 그만큼 다를 수 있어요.</p></div>
+      ${!editing && rows.length > 1 ? html`<p class="text-label2 text-text-2 break-keep">따로 들어왔으면 한 사람 것만 체크해서 저장하고, 다음 사람 것을 다시 입력하세요.</p>` : ''}
       <input type="date" name="refund_date" class="input" value="${(editing && first.refund_date) || todayIn(store.trip.timezone)}">
       <button class="btn-primary">${editing ? '수정 저장' : '받음 저장'}</button>
-      ${editing ? html`<button type="button" data-action="r-cancel" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">받음 취소 (대기로 되돌리기)</button>` : ''}
+      ${editing ? html`<button type="button" data-action="r-cancel" class="btn btn-l btn-fill !text-negative-text">받음 취소 (대기로 되돌리기)</button>` : ''}
     </form>`, (el) => {
     const form = $('#ref-form', el);
     function drawList() {
-      setHTML($('#r-list', el), html`${rows.map((e) => html`<label class="flex items-center gap-2 py-1.5 border-b border-line-3 text-[11px]">
-        ${editing ? '' : html`<input type="checkbox" data-pick="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="accent-warn-400 w-4 h-4">`}
-        <span class="flex-1 min-w-0 truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}${!editing && nameOf(e.refund_to) ? html` <span class="text-[10px] text-faint">· ${nameOf(e.refund_to)} 예정</span>` : ''}</span>
-        <span class="font-mono whitespace-nowrap text-muted">예상 ${money(expectedRefund(e), e.currency)}</span></label>`)}`);
+      setHTML($('#r-list', el), html`${rows.map((e) => html`<label class="flex items-center gap-2 min-h-11 py-2 border-b border-line-3 text-label2">
+        ${editing ? '' : html`<input type="checkbox" data-pick="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="w-5 h-5 flex-shrink-0 accent-brand">`}
+        <span class="flex-1 min-w-0 truncate text-text">${dotDate(e.spent_date)} ${e.place_name}${!editing && nameOf(e.refund_to) ? html` <span class="text-caption1 text-text-2">· ${nameOf(e.refund_to)} 예정</span>` : ''}</span>
+        <span class="tabular-nums whitespace-nowrap text-text-2">예상 ${money(expectedRefund(e), e.currency)}</span></label>`)}`);
     }
     function drawChips() {
       setHTML($('#r-cur', el), html`${curs.map((c) => html`<button type="button" data-cur="${c}" class="${chipCls(c === st.cur)}">${c}</button>`)}`);
@@ -77,11 +76,11 @@ export function openRefundReceive(store, ids = []) {
       const n = $('#r-note', el);
       const want = expectedIn(st.cur);
       const got = Number(form.elements.got.value);
-      if (!(got > 0)) { n.className = 'text-[11px] text-muted'; n.textContent = `${picked.size}건 예상 ${money(want, st.cur)}`; return; }
+      if (!(got > 0)) { n.className = 'text-label2 text-text-2'; n.textContent = `${picked.size}건 예상 ${money(want, st.cur)}`; return; }
       const base = sel().reduce((s, e) => s + refundBase(e), 0);
       const baseIn = base * (expected() > 0 ? want / expected() : 1);
       const diff = want - got;
-      n.className = `text-[11px] ${got > want * 1.1 ? 'text-warn-300 font-bold' : 'text-ok-300'}`;
+      n.className = `text-label2 break-keep ${got > want * 1.1 ? 'text-caution-text font-semibold' : 'text-positive-text'}`;
       n.textContent = `실질 환급률 ${baseIn > 0 ? ((got / baseIn) * 100).toFixed(1) : 0}% · 예상 ${money(want, st.cur)}${Math.abs(diff) >= 1
         ? diff > 0 ? ` · 수수료 등 차액 ${money(diff, st.cur)}` : ` · 예상보다 ${money(-diff, st.cur)} 많아요` : ''}${st.cur !== currency ? ' (환율 차이 포함)' : ''}${got > want * 1.1 ? ' · 금액과 통화를 확인해 주세요.' : ''}`;
     }
@@ -132,15 +131,15 @@ export function openRefundAssign(store) {
   const members = store.activeMembers();
   const pending = () => store.list('expenses').filter(refundPending)
     .sort((a, b) => `${a.spent_date}`.localeCompare(`${b.spent_date}`));
-  openSheet(html`<h3 class="text-base font-black text-strong mb-1">환급 받을 사람</h3>
-    <p class="text-[11px] text-muted mb-2">면세 절차를 한 사람처럼, 환급이 들어올 사람을 골라 주세요. 누르면 바로 저장돼요.</p>
+  openSheet(html`<h3 class="text-headline font-semibold text-text mb-1">환급 받을 사람</h3>
+    <p class="text-label2 text-text-2 mb-2 break-keep">면세 절차를 한 사람처럼, 환급이 들어올 사람을 골라 주세요. 누르면 바로 저장돼요.</p>
     <div id="ra-list" class="max-h-[55vh] overflow-y-auto"></div>
     <button type="button" data-action="ra-done" class="btn-primary mt-3">완료</button>`, (el) => {
     function draw() {
-      setHTML($('#ra-list', el), html`${pending().map((e) => html`<div class="py-2 border-t border-line-3 text-[11px] space-y-1.5">
-        <div class="flex justify-between gap-2"><span class="min-w-0 truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}</span>
-          <span class="font-mono whitespace-nowrap text-muted">예상 ${money(expectedRefund(e), e.currency)}</span></div>
-        <div class="flex flex-wrap gap-1.5">${members.map((m) => html`<button type="button" data-action="ra-pick" data-id="${e.id}" data-to="${m.id}" class="${chipCls(m.id === e.refund_to)}" ${m.id === e.refund_to ? '' : 'data-ink'} style="${m.id === e.refund_to ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}</div></div>`)}`);
+      setHTML($('#ra-list', el), html`${pending().map((e) => html`<div class="py-3 border-t border-line-3 text-label2 space-y-2">
+        <div class="flex justify-between gap-2"><span class="min-w-0 truncate text-text">${dotDate(e.spent_date)} ${e.place_name}</span>
+          <span class="tabular-nums whitespace-nowrap text-text-2">예상 ${money(expectedRefund(e), e.currency)}</span></div>
+        <div class="flex flex-wrap gap-2">${members.map((m) => html`<button type="button" data-action="ra-pick" data-id="${e.id}" data-to="${m.id}" class="${chipCls(m.id === e.refund_to)}" ${m.id === e.refund_to ? '' : 'data-ink'} style="${m.id === e.refund_to ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}</div></div>`)}`);
     }
     draw();
     return delegate(el, {
