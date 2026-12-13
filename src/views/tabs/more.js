@@ -21,9 +21,10 @@ import { dotDate } from '../../lib/format.js';
 import { ic, faIc, faName } from '../../lib/icon-html.js';
 
 const CAT_KINDS = { food: '식당', cafe: '카페', bar: '술집', spot: '명소', shop: '쇼핑', lodging: '숙소', transit: '교통', etc: '기타' };
-const CAT_COLORS = ['#f43f5e', '#10b981', '#f59e0b', '#f97316', '#06b6d4', '#eab308', '#c084fc', '#3b82f6', '#94a3b8'];
-const CAT_ICONS = ['fa-utensils', 'fa-bowl-food', 'fa-drumstick-bite', 'fa-fish', 'fa-pepper-hot', 'fa-mug-saucer',
-  'fa-wine-glass', 'fa-ice-cream', 'fa-landmark', 'fa-tree', 'fa-bag-shopping', 'fa-hotel', 'fa-train-subway', 'fa-star'];
+const CAT_COLORS = ['#f43f5e', '#ec4899', '#c084fc', '#3b82f6', '#06b6d4', '#0d9488', '#10b981', '#84cc16', '#eab308', '#f59e0b', '#f97316', '#94a3b8'];
+// 새 아이콘으로 그림이 겹치지 않는 12개 (6개씩 두 줄). 예전에 저장한 다른 이름은 같은 그림 자리에 선택돼 보임
+const CAT_ICONS = ['fa-utensils', 'fa-mug-saucer', 'fa-wine-glass', 'fa-bag-shopping', 'fa-landmark', 'fa-tree',
+  'fa-ticket', 'fa-camera', 'fa-hotel', 'fa-train-subway', 'fa-bus', 'fa-star'];
 
 // ---------- 설정 화면 공통 모양: 묶음 제목 + 한 줄 행 (아이콘 · 제목 · 설명 · 오른쪽 값) ----------
 const CHEVRON = ic('chevR', 18, 'text-text-3 flex-shrink-0');
@@ -425,9 +426,7 @@ function openTripEditor(store, run) {
 
 function openCategoryEditor(store, id) {
   const c = id ? store.get('categories', id) : { name: '', kind: 'food', color: CAT_COLORS[0], icon: CAT_ICONS[0] };
-  // 같은 그림으로 보이는 예전 아이콘 이름은 하나만 보여줌 (저장된 값은 그대로 둠)
-  const icons = CAT_ICONS.filter((x, i) => CAT_ICONS.findIndex((y) => faName(y) === faName(x)) === i)
-    .map((x) => (faName(x) === faName(c.icon) ? icon(c.icon) : x));
+  const icons = CAT_ICONS.map((x) => (faName(x) === faName(c.icon) ? icon(c.icon) : x));
   const ICON_ON = ['bg-brand', 'text-on-brand'];
   const ICON_OFF = ['bg-fill', 'text-text-2'];
   openSheet(html`
@@ -438,10 +437,10 @@ function openCategoryEditor(store, id) {
         <div><label class="label">종류</label><select name="kind" class="input">
           ${Object.entries(CAT_KINDS).map(([k, t]) => html`<option value="${k}" ${k === c.kind ? 'selected' : ''}>${t}</option>`)}</select></div>
       </div>
-      <div><label class="label">색상</label><div class="flex gap-3 flex-wrap">
+      <div><label class="label">색상</label><div class="grid grid-cols-6 gap-3 justify-items-center">
         ${CAT_COLORS.map((x, i) => html`<button type="button" data-action="pick-color" data-v="${x}" aria-label="색 ${i + 1}" class="touch-area w-8 h-8 rounded-full border-2 ${x === c.color ? 'border-text' : 'border-transparent'}" style="background:${x}"></button>`)}
       </div><input type="hidden" name="color" value="${color(c.color)}"></div>
-      <div><label class="label">아이콘</label><div class="flex gap-2 flex-wrap">
+      <div><label class="label">아이콘</label><div class="grid grid-cols-6 gap-2 justify-items-center">
         ${icons.map((x) => html`<button type="button" data-action="pick-icon" data-v="${x}" aria-label="아이콘 ${faName(x)}" class="w-11 h-11 flex items-center justify-center rounded-12 ${(x === icon(c.icon) ? ICON_ON : ICON_OFF).join(' ')}">${faIc(x, 20)}</button>`)}
       </div><input type="hidden" name="icon" value="${icon(c.icon)}"></div>
       <button class="btn btn-l btn-brand">${id ? '저장' : '추가'}</button>
