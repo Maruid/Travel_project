@@ -7,7 +7,7 @@
 //   photoNoticeHtml : 여행 화면 위 보관 기간 안내 띠 (삭제 7일 전부터)
 // =====================================================================
 import { html, setHTML, $ } from '../lib/dom.js';
-import { toast, confirmAction } from './ui.js';
+import { toast, ask } from './ui.js';
 import { ic, iconSvg } from '../lib/icon-html.js';
 import { pickerOpened, pickerClosedByApp } from '../lib/back-nav.js';
 import {
@@ -16,7 +16,7 @@ import {
 } from '../lib/images.js';
 import { todayIn } from '../lib/format.js';
 
-const md = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : '');
+const md = (d) => (d ? `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}` : '');
 const KIND_KEY = 'photo:kind';
 const FIRST_KEY = 'photo:notice-seen';
 
@@ -122,14 +122,14 @@ export function mountPhotoEditor(container, store, type, id) {
     }
   }
 
-  const onClick = (e) => {
+  const onClick = async (e) => {
     const pk = e.target.closest('[data-pk]');
     if (pk) { kind = pk.dataset.pk; try { localStorage.setItem(KIND_KEY, kind); } catch {} draw(); return; }
     const del = e.target.closest('[data-del]');
     if (del) {
       e.preventDefault(); e.stopPropagation();
       const img = store.get('trip_images', del.dataset.del);
-      if (img && confirmAction('이 사진을 지울까요?')) removeImage(store, img);
+      if (img && await ask({ title: '이 사진을 삭제할까요?', desc: '삭제하면 되돌릴 수 없어요.', ok: '삭제', danger: true })) removeImage(store, img);
       return;
     }
     const open = e.target.closest('[data-action="photo-open"]');
@@ -154,12 +154,16 @@ export function mountPhotoEditor(container, store, type, id) {
 }
 
 // 처음 한 번: 보관 기간 안내
-function firstNotice(store, next) {
+async function firstNotice(store, next) {
   let seen = false;
   try { seen = localStorage.getItem(FIRST_KEY) === '1'; } catch {}
   if (seen) { next(); return; }
   try { localStorage.setItem(FIRST_KEY, '1'); } catch {}
-  const ok = window.confirm(`사진은 여행이 끝나고 ${keepDaysOf(store.tripId)}일 뒤 자동으로 삭제돼요.\n꼭 남길 사진은 크게 본 뒤 [저장]으로 기기에 저장해 두세요.\n\n사진을 고를까요?`);
+  const ok = await ask({
+    title: '사진을 고를까요?',
+    desc: `사진은 여행이 끝나고 ${keepDaysOf(store.tripId)}일 뒤 자동으로 삭제돼요. 꼭 남길 사진은 크게 본 뒤 [저장]으로 기기에 저장해 두세요.`,
+    ok: '사진 고르기', cancel: '닫기',
+  });
   if (ok) next();
 }
 
@@ -177,16 +181,16 @@ export function openPhotoViewer(store, imgId) {
   el.dataset.surface = 'dark'; el.dataset.theme = 'dark';
   el.className = 'fixed inset-0 z-[80] bg-media flex flex-col select-none';
   el.innerHTML = `
-    <div class="flex items-center gap-2 px-3 text-on-color flex-shrink-0" style="height:calc(3rem + var(--sat)); padding-top:var(--sat)">
-      <span data-v-idx class="text-xs font-mono text-soft flex-1"></span>
-      <button data-v-save class="h-8 px-3 rounded-lg bg-fill text-xs font-bold"><i class="fa-solid fa-download mr-1"></i>저장</button>
-      <button data-v-close class="w-9 h-9 rounded-lg text-body" title="닫기"><i class="fa-solid fa-xmark text-lg"></i></button>
+    <div class="flex items-center gap-1 pl-4 pr-1 text-text flex-shrink-0" style="height:calc(var(--touch) + var(--sp-12) + var(--sat)); padding-top:var(--sat)">
+      <span data-v-idx class="text-label1 text-text-2 tabular-nums flex-1"></span>
+      <button data-v-save class="btn btn-s btn-fill">${iconSvg('download', 16)}저장</button>
+      <button data-v-close class="icon-btn !text-text" aria-label="닫기">${iconSvg('close', 24)}</button>
     </div>
     <div data-v-stage class="flex-1 relative overflow-hidden" style="touch-action:none">
-      <div data-v-msg class="absolute inset-0 flex items-center justify-center text-xs text-muted text-center px-8"></div>
+      <div data-v-msg class="absolute inset-0 flex items-center justify-center text-label1 text-text-2 text-center px-8 break-keep"></div>
       <img data-v-img alt="" class="absolute left-1/2 top-1/2 max-w-none hidden" draggable="false" style="transform-origin:0 0">
     </div>
-    <div data-v-hint class="text-center text-[10px] text-faint flex-shrink-0" style="padding-bottom:calc(0.5rem + var(--sab))">두 손가락으로 확대 · 두 번 탭 · 옆으로 넘기기</div>`;
+    <div data-v-hint class="text-center text-caption1 text-text-3 pt-2 flex-shrink-0" style="padding-bottom:calc(var(--sp-8) + var(--sab))">두 손가락으로 확대 · 두 번 탭 · 옆으로 넘기기</div>`;
   document.body.appendChild(el);
   const stage = $('[data-v-stage]', el);
   const imgEl = $('[data-v-img]', el);
@@ -353,7 +357,7 @@ export function photoNoticeHtml(store) {
   return html`
     <div class="mx-5 mt-2 py-1 pl-3 pr-1 rounded-12 bg-caution-soft text-label2 text-caution-text flex items-center gap-2">
       ${ic('clock', 16)}
-      <span class="flex-1 min-w-0">${ret.days === 0 ? '오늘' : `${ret.days}일 뒤`}(${md(ret.purge)}) 이 여행의 사진 ${live.length}장이 삭제돼요.</span>
+      <span class="flex-1 min-w-0 break-keep">${ret.days === 0 ? '오늘' : `${ret.days}일 뒤`}(${md(ret.purge)}) 이 여행의 사진 ${live.length}장이 삭제돼요.</span>
       <button data-action="photo-save-all" class="btn btn-s btn-fill">모두 저장</button>
       <button data-action="photo-notice-close" class="icon-btn" aria-label="닫기">${ic('close', 16)}</button>
     </div>`;
@@ -369,13 +373,13 @@ export async function saveAllPhotos(store) {
   const live = store.list('trip_images').filter((r) => !r.purged_at);
   if (!live.length) { toast('저장할 사진이 없어요.'); return; }
   if (levelOf(store.tripId) === 'blocked') { toast(imageErrorText(new Error('IMAGE_LIMIT')), 'error'); return; }
-  if (!confirmAction(`사진 ${live.length}장을 기기에 저장할까요?`)) return;
+  if (!await ask({ title: `사진 ${live.length}장을 기기에 저장할까요?`, ok: '저장' })) return;
   let ok = 0; let fail = null;
   toast(`저장 중… (0/${live.length})`);
   for (const img of live) {
     try { await saveBlob(await getImageBlob(store.tripId, img), fileName(img)); ok++; } catch (e) { fail = e; if (/APP_UPDATE/.test(e?.message)) break; }
   }
-  toast(fail && !ok ? imageErrorText(fail) : `${ok}장을 저장했어요.${fail ? ` (${live.length - ok}장 실패)` : ''}`, fail && !ok ? 'error' : 'info');
+  toast(fail && !ok ? imageErrorText(fail) : fail && ok ? `${ok}장을 저장했어요 · ${live.length - ok}장은 저장하지 못했어요` : `${ok}장을 저장했어요.`, fail && !ok ? 'error' : 'info');
 }
 
 // 보관 기간이 지난 여행: 기기 캐시도 비움 (어느 기기에선 보이고 어느 기기에선 안 보이는 일 없게)

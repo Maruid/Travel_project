@@ -2,6 +2,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { html, setHTML } from './dom.js';
 import { toast } from '../components/ui.js';
 import { isApp } from './native.js';
+import { ic } from './icon-html.js';
 
 // =====================================================================
 // Service Worker 등록 + 새 버전 알림
@@ -52,11 +53,11 @@ export function showUpdateBar({ text, action, run }) {
     document.body.appendChild(el);
   }
   setHTML(el, html`
-    <div class="glass-card bg-page/95 border border-brand/50 rounded-2xl px-3 py-2.5 flex items-center gap-2 shadow-2xl">
-      <i class="fa-solid fa-rotate text-brand"></i>
-      <span class="flex-1 text-xs text-body">${text}</span>
-      <button data-later class="text-[11px] text-muted px-2">나중에</button>
-      <button data-reload class="px-3 py-1.5 rounded-xl bg-brand text-on-brand text-[11px] font-black">${action}</button>
+    <div class="bg-surface border border-line-3 rounded-16 shadow-float pl-3 pr-2 py-2 flex items-center gap-2">
+      ${ic('refresh', 20, 'text-brand-text')}
+      <span class="flex-1 min-w-0 text-label1 text-text break-keep">${text}</span>
+      <button data-later class="btn btn-s !px-2 text-text-2">나중에</button>
+      <button data-reload class="btn btn-s btn-brand">${action}</button>
     </div>`);
   el.querySelector('[data-reload]').onclick = () => { el.remove(); run(); };
   el.querySelector('[data-later]').onclick = () => el.remove();
