@@ -11,6 +11,7 @@ const DONE = [
   'src/views/report-view.js', 'src/views/report-export.js', 'src/views/spend-map.js', 'src/components/fx-calc.js',
   'src/views/home.js', 'src/components/app-settings.js', 'src/lib/install.js',
   'src/views/tabs/more.js', 'src/components/account.js', 'src/components/how-to.js', 'src/views/map-settings.js',
+  'src/views/place-import.js', 'src/views/create.js', 'src/views/join.js', 'src/views/view.js', 'src/lib/native.js',
 ];
 const BAD = {
   '임의 값 [..]': /(?<![\w-])(?:text|bg|border|rounded|w|h|p|m|gap|top|left)-\[[^\]]+\](?!\s*=)/g,

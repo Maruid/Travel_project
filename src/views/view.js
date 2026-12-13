@@ -4,15 +4,16 @@
 //  - 열 때마다 최신 내용을 받아옴 (기기에 저장하지 않음)
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { rpc, errorText } from '../lib/supabase.js';
-import { spinner, openSheet } from '../components/ui.js';
+import { spinner, openSheet, emptyCard } from '../components/ui.js';
 import { tripProgress, priceRange, walkInfo } from '../lib/format.js';
-import { color, icon } from '../lib/safe.js';
+import { color } from '../lib/safe.js';
+import { ic, faIc } from '../lib/icon-html.js';
 import { openInAppHtml } from '../lib/native.js';
 
 const TABS = [
-  { key: 'schedule', label: '일정', icon: 'fa-calendar-day' },
-  { key: 'places', label: '장소', icon: 'fa-map-location-dot' },
-  { key: 'guides', label: '가이드', icon: 'fa-lightbulb' },
+  { key: 'schedule', label: '일정', icon: 'calendar' },
+  { key: 'places', label: '장소', icon: 'map' },
+  { key: 'guides', label: '가이드', icon: 'bulb' },
 ];
 
 // 일정 · 가이드 탭이 쓰는 store 와 같은 모양의 읽기 전용 데이터
@@ -45,11 +46,11 @@ export async function render(app, params) {
     data = await rpc('view_trip', { p_token: params.token });
   } catch (e) {
     const offline = !navigator.onLine;
-    setHTML(app, html`<main class="p-6 text-center mt-20 space-y-3" style="margin-top:calc(5rem + var(--sat))">
-      <i class="fa-solid ${offline ? 'fa-wifi' : 'fa-link-slash'} text-2xl text-faint"></i>
-      <p class="text-sm text-soft">${offline ? '인터넷에 연결되어 있지 않아요.' : '이 링크는 꺼졌거나 바뀌었어요.'}</p>
-      <p class="text-[11px] text-faint">${offline ? '연결된 뒤 다시 열어 주세요.' : '링크를 보낸 사람에게 새 링크를 받아 주세요.'}</p>
-      ${offline ? html`<button data-action="reload" class="btn-ghost">다시 시도</button>` : ''}</main>`);
+    setHTML(app, html`<main class="p-6 text-center flex flex-col items-center gap-3" style="margin-top:calc(5rem + var(--sat))">
+      ${ic(offline ? 'warn' : 'link', 32, 'text-text-3')}
+      <p class="text-body2 text-text">${offline ? '인터넷에 연결되어 있지 않아요.' : '이 링크는 꺼졌거나 바뀌었어요.'}</p>
+      <p class="text-label2 text-text-2">${offline ? '연결된 뒤 다시 열어 주세요.' : '링크를 보낸 사람에게 새 링크를 받아 주세요.'}</p>
+      ${offline ? html`<button data-action="reload" class="btn btn-m btn-fill">다시 시도</button>` : ''}</main>`);
     if (!offline) console.warn(errorText(e));
     return { cleanup: delegate(app, { reload: () => location.reload() }) };
   }
@@ -59,17 +60,17 @@ export async function render(app, params) {
   document.title = `${store.trip.title} · 일정`;
 
   setHTML(app, html`
-    <header class="px-3 flex items-center gap-2 glass-nav sticky top-0 z-40" style="height:calc(2.75rem + var(--sat)); padding-top:var(--sat)">
-      <h1 class="flex-1 min-w-0 truncate text-sm font-black text-strong">
-        ${`${store.trip.cover_emoji || ''} ${store.trip.title}`.trim()}${prog ? html`<span class="ml-1.5 text-[11px] font-bold font-mono text-brand">· ${prog}</span>` : ''}</h1>
-      ${openInAppHtml(`/view/${params.token}`, { compact: true }) || html`<span class="flex-shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-field text-soft border border-line-2 whitespace-nowrap"><i class="fa-solid fa-eye mr-1"></i>보기 전용</span>`}
-      <button data-action="reload" class="w-8 h-8 rounded-lg text-muted flex-shrink-0" title="새로고침"><i class="fa-solid fa-rotate-right text-sm"></i></button>
+    <header class="pl-4 pr-2 flex items-center gap-2 bg-bg border-b border-line-3 sticky top-0 z-40" style="height:calc(var(--h-topbar) + var(--sat)); padding-top:var(--sat)">
+      <h1 class="flex-1 min-w-0 truncate text-headline font-semibold text-text">
+        ${`${store.trip.cover_emoji || ''} ${store.trip.title}`.trim()}${prog ? html`<span class="ml-1.5 text-label2 font-semibold text-brand-text tabular-nums">· ${prog}</span>` : ''}</h1>
+      ${openInAppHtml(`/view/${params.token}`, { compact: true }) || html`<span class="flex-shrink-0 text-label2 text-text-3 whitespace-nowrap">보기 전용</span>`}
+      <button data-action="reload" class="icon-btn" title="새로고침" aria-label="새로고침">${ic('refresh', 22)}</button>
     </header>
-    <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(3.5rem + var(--sab))"></section>
-    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-center justify-around px-1 z-40" style="height:calc(3.5rem + var(--sab)); padding-bottom:var(--sab)">
+    <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(var(--h-tabbar) + var(--sab))"></section>
+    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
       ${TABS.map((t) => html`
-        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex flex-col items-center gap-0.5 py-1 px-4 text-muted transition">
-          <i class="fa-solid ${t.icon} text-base"></i><span class="text-[10px]">${t.label}</span>
+        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-text-3 transition">
+          ${ic(t.icon, 24)}<span class="text-caption2">${t.label}</span>
         </button>`)}
     </nav>`);
 
@@ -81,7 +82,7 @@ export async function render(app, params) {
     const tab = TABS.find((t) => t.key === key) || TABS[0];
     app.querySelectorAll('.tab-btn').forEach((b) => {
       const on = b.dataset.tab === tab.key;
-      b.classList.toggle('text-brand', on); b.classList.toggle('font-bold', on); b.classList.toggle('text-muted', !on);
+      b.classList.toggle('text-brand-text', on); b.classList.toggle('font-semibold', on); b.classList.toggle('text-text-3', !on);
     });
     if (active?.key === tab.key) return;
     active?.instance?.destroy?.();
@@ -117,11 +118,11 @@ async function mountPlaces(root, store, openPlace) {
   const places = () => store.list('places').filter((p) => state.cat === 'all' || p.category_id === state.cat)
     .sort((a, b) => (!!b.is_anchor - !!a.is_anchor) || String(a.name).localeCompare(String(b.name), 'ko'));
   setHTML(root, html`
-    <div id="v-map" class="w-full h-[38vh] min-h-[180px] flex-shrink-0 z-10 relative">
-      <div id="v-map-loading" class="absolute inset-0 flex items-center justify-center text-[11px] text-faint"><i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
+    <div id="v-map" class="w-full h-64 flex-shrink-0 z-10 relative">
+      <div id="v-map-loading" class="absolute inset-0 flex items-center justify-center text-label2 text-text-3">지도 불러오는 중…</div>
     </div>
     <div class="p-3 space-y-2">
-      <div id="v-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      <div id="v-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar py-1.5"></div>
       <div id="v-list" class="space-y-2"></div>
     </div>`);
 
@@ -152,31 +153,34 @@ async function mountPlaces(root, store, openPlace) {
     all.forEach((p) => used.set(p.category_id, (used.get(p.category_id) || 0) + 1));
     const cats = store.categories().filter((c) => used.has(c.id));
     setHTML($('#v-chips', root), html`
-      <button data-action="cat" data-cat="all" class="${state.cat === 'all' ? 'chip-active' : 'chip'}">전체 ${all.length}</button>
-      ${cats.map((c) => html`<button data-action="cat" data-cat="${c.id}" class="${state.cat === c.id ? 'chip-active' : 'chip'}">
-        <i class="fa-solid ${icon(c.icon)} text-[10px]" data-ink style="--ink:${state.cat === c.id ? 'inherit' : color(c.color)}"></i> ${c.name} ${used.get(c.id)}</button>`)}`);
+      <button data-action="cat" data-cat="all" class="${state.cat === 'all' ? 'chip-active' : 'chip'} touch-area whitespace-nowrap">전체 ${all.length}</button>
+      ${cats.map((c) => html`<button data-action="cat" data-cat="${c.id}" class="${state.cat === c.id ? 'chip-active' : 'chip'} touch-area flex items-center gap-1 whitespace-nowrap">
+        <span class="flex" data-ink style="--ink:${state.cat === c.id ? 'inherit' : color(c.color)}">${faIc(c.icon, 16)}</span>${c.name} ${used.get(c.id)}</button>`)}`);
     const rows = places();
     setHTML($('#v-list', root), rows.length ? html`${rows.map((p) => {
       const cat = store.category(p.category_id);
       const walk = anchor && !p.is_anchor ? walkInfo(anchor, p) : null;
       const sel = p.id === state.selectedId;
+      const meta = [p.is_anchor ? html`기준점` : null,
+        p.rating ? html`<span class="inline-flex items-center gap-0.5 align-middle">${ic('starFill', 16, 'text-caution')}${Number(p.rating).toFixed(1)}</span>` : null,
+        priceRange(p) ? html`${priceRange(p)}` : null, p.zone ? html`${p.zone}` : null].filter(Boolean);
       return html`
-        <div data-action="select" data-id="${p.id}" id="v-card-${p.id}" class="glass-card p-3 rounded-2xl cursor-pointer ${sel ? 'brand-glow' : ''}">
+        <div data-action="select" data-id="${p.id}" id="v-card-${p.id}" class="bg-surface border p-3 rounded-16 cursor-pointer ${sel ? 'border-brand' : 'border-line-2'}">
           <div class="flex items-start gap-2">
-            <i class="fa-solid ${icon(cat?.icon)} text-xs mt-1 w-4 text-center" data-ink style="--ink:${color(cat?.color)}"></i>
+            <span class="flex mt-0.5" data-ink style="--ink:${color(cat?.color)}">${faIc(cat?.icon, 20)}</span>
             <div class="flex-1 min-w-0">
-              <h4 class="font-bold text-[13px] text-strong truncate">${p.name}${p.is_anchor ? html` <span class="text-[9px] px-1.5 rounded bg-warn-500/20 text-warn-300 align-middle">기준점</span>` : ''}</h4>
-              <p class="text-[10px] text-muted truncate">${[p.rating ? `★${Number(p.rating).toFixed(1)}` : '', priceRange(p), p.zone].filter(Boolean).join(' · ')}</p>
-              ${p.signature ? html`<p class="text-[11px] text-brand truncate">${p.signature}</p>` : ''}
+              <h4 class="text-body2 font-semibold text-text truncate">${p.name}</h4>
+              ${meta.length ? html`<p class="text-caption1 text-text-2 truncate">${meta.map((m, i) => html`${i ? ' · ' : ''}${m}`)}</p>` : ''}
+              ${p.signature ? html`<p class="text-label2 text-brand-text truncate">${p.signature}</p>` : ''}
             </div>
-            <div class="flex flex-col items-end gap-1 flex-shrink-0">
-              ${walk?.text ? html`<span class="text-[10px] text-ok-400">${walk.text}</span>` : ''}
-              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-field text-brand border border-line-2 flex items-center justify-center text-xs"><i class="fa-solid fa-diamond-turn-right"></i></a>
+            <div class="flex flex-col items-end gap-2 flex-shrink-0">
+              ${walk?.text ? html`<span class="text-caption1 text-text-2 whitespace-nowrap">${walk.text}</span>` : ''}
+              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" title="구글 맵 길찾기" aria-label="구글 맵 길찾기" class="touch-area w-9 h-9 rounded-12 bg-fill text-brand-text flex items-center justify-center">${ic('directions', 20)}</a>
             </div>
           </div>
-          ${sel ? html`<button data-action="detail" data-id="${p.id}" class="w-full mt-2 py-2 rounded-xl bg-field text-title text-[11px] font-bold border border-line-2"><i class="fa-solid fa-circle-info mr-1"></i>상세 보기</button>` : ''}
+          ${sel ? html`<button data-action="detail" data-id="${p.id}" class="btn btn-s btn-fill w-full mt-3">${ic('info', 16)}상세 보기</button>` : ''}
         </div>`;
-    })}` : html`<p class="text-[11px] text-faint text-center py-6">장소가 없어요.</p>`);
+    })}` : emptyCard('장소가 없어요.'));
     drawMarkers(rows);
   }
 

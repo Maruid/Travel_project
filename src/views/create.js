@@ -3,6 +3,7 @@ import { ensureUser } from '../lib/auth.js';
 import { rpc, errorText } from '../lib/supabase.js';
 import { toast } from '../components/ui.js';
 import { navigate } from '../router.js';
+import { ic } from '../lib/icon-html.js';
 import { currencyOptions } from '../lib/currency.js';
 import { fetchRate } from '../lib/fx.js';
 
@@ -15,37 +16,33 @@ export async function render(app) {
   const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   setHTML(app, html`
-    <header class="px-4 py-3 glass-nav sticky top-0 z-40 flex items-center gap-2" style="padding-top:calc(0.75rem + var(--sat))">
-      <button data-action="back" class="w-8 h-8 rounded-lg text-soft"><i class="fa-solid fa-chevron-left"></i></button>
-      <h1 class="text-sm font-black text-strong">새 여행 만들기</h1>
+    <header class="px-2 flex items-center gap-1 sticky top-0 z-40 bg-bg border-b border-line-3" style="height:calc(var(--h-header) + var(--sat)); padding-top:var(--sat)">
+      <button data-action="back" class="icon-btn" aria-label="뒤로">${ic('chevL', 24)}</button>
+      <h1 class="text-headline font-semibold text-text">새 여행 만들기</h1>
     </header>
-    <form id="create-form" class="p-4 space-y-3">
-      <div class="glass-card p-4 rounded-2xl space-y-3">
-        <div><label class="label">생성 코드 *</label>
-          <input name="code" class="input font-mono uppercase" required placeholder="관리자에게 받은 코드"></div>
-        <div><label class="label">여행 이름 *</label>
-          <input name="title" class="input" required maxlength="80" placeholder="예: 2027 교토 단풍 여행"></div>
-        <div class="grid grid-cols-[1fr_auto] gap-2">
-          <div><label class="label">여행지</label><input name="destination" class="input" maxlength="80" placeholder="예: 교토"></div>
-          <div><label class="label">이모지</label><input name="emoji" class="input w-16 text-center" maxlength="4" placeholder="✈️"></div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="label">시작일</label><input type="date" name="start" class="input"></div>
-          <div><label class="label">종료일</label><input type="date" name="end" class="input"></div>
-        </div>
-        <div><label class="label">현지 시간대 (일정 시간 기준)</label>
-          <select name="tz" class="input">${TIMEZONES.map((z) => html`<option ${z === localTz ? 'selected' : ''}>${z}</option>`)}</select></div>
-        <div class="grid grid-cols-1 gap-2">
-          <div><label class="label">내 통화</label>
-            <select name="home" class="input">${currencyOptions('KRW').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select></div>
-          <div><label class="label">현지 통화</label>
-            <select name="local" class="input">${currencyOptions('JPY').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select></div>
-        </div>
-        <p class="text-[10px] text-faint -mt-1">환율은 만들 때 자동으로 채워져요. 경비 → 예산 관리에서 바꿀 수 있어요.</p>
-        <div><label class="label">내 이름 (이 여행에서 표시) *</label>
-          <input name="owner" class="input" required maxlength="20" placeholder="예: 준"></div>
+    <form id="create-form" class="p-4 space-y-4">
+      <div><label class="label">생성 코드 *</label>
+        <input name="code" class="input uppercase placeholder:normal-case" required placeholder="관리자에게 받은 코드"></div>
+      <div><label class="label">여행 이름 *</label>
+        <input name="title" class="input" required maxlength="80" placeholder="예: 2027 교토 단풍 여행"></div>
+      <div class="grid grid-cols-[1fr_auto] gap-2">
+        <div><label class="label">여행지</label><input name="destination" class="input" maxlength="80" placeholder="예: 교토"></div>
+        <div><label class="label">이모지</label><input name="emoji" class="input !w-16 text-center" maxlength="4" placeholder="✈️"></div>
       </div>
-      <button class="btn-primary" type="submit">여행 만들기</button>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="label">시작일</label><input type="date" name="start" class="input"></div>
+        <div><label class="label">종료일</label><input type="date" name="end" class="input"></div>
+      </div>
+      <div><label class="label">현지 시간대 (일정 시간 기준)</label>
+        <select name="tz" class="input">${TIMEZONES.map((z) => html`<option ${z === localTz ? 'selected' : ''}>${z}</option>`)}</select></div>
+      <div><label class="label">내 통화</label>
+        <select name="home" class="input">${currencyOptions('KRW').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select></div>
+      <div><label class="label">현지 통화</label>
+        <select name="local" class="input">${currencyOptions('JPY').map((o) => html`<option value="${o.code}" ${o.selected ? 'selected' : ''}>${o.label}</option>`)}</select>
+        <p class="text-label2 text-text-2 mt-1.5 break-keep">환율은 만들 때 자동으로 채워져요. 경비 설정에서 바꿀 수 있어요.</p></div>
+      <div><label class="label">내 이름 (이 여행에서 표시) *</label>
+        <input name="owner" class="input" required maxlength="20" placeholder="예: 준"></div>
+      <button class="btn btn-l btn-brand" type="submit">여행 만들기</button>
     </form>
   `);
 
@@ -66,7 +63,7 @@ export async function render(app) {
       // 환율 자동 채우기 (실패해도 여행 만들기는 그대로 진행, 나중에 예산 관리에서 설정)
       const r = await Promise.race([ratePromise, new Promise((ok) => setTimeout(() => ok(null), 4000))]);
       if (r?.rate) await supabase.from('trip_budgets').update({ rate: r.rate }).eq('trip_id', tripId);
-      toast('여행이 만들어졌습니다!');
+      toast('여행을 만들었어요.');
       navigate(`/trip/${tripId}/more`, { replace: true });
     } catch (err) {
       toast(errorText(err), 'error');

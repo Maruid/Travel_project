@@ -1,8 +1,10 @@
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
 import { canShare, shareContent } from '../lib/native.js';
-import { openSheet, closeSheet, toast, copyText, confirmAction } from '../components/ui.js';
+import { openSheet, closeSheet, toast, copyText, ask } from '../components/ui.js';
 import { rpc, supabase, errorText } from '../lib/supabase.js';
-import { color, icon } from '../lib/safe.js';
+import { color } from '../lib/safe.js';
+import { ic, faIc } from '../lib/icon-html.js';
+import { dotDate } from '../lib/format.js';
 import { duplicateChecker, planCategories, copyRow, normName } from '../lib/place-copy.js';
 
 // =====================================================================
@@ -17,14 +19,14 @@ const fmtDate = (s) => (s ? String(s).slice(0, 10) : '');
 export async function openPlaceImport(store) {
   if (!navigator.onLine) { toast('온라인 상태에서만 가져올 수 있어요.', 'error'); return; }
   openSheet(html`
-    <h3 class="text-sm font-black text-strong mb-1">다른 여행에서 장소 가져오기</h3>
-    <p class="text-[11px] text-muted mb-3">가져온 장소는 이 여행에 복사돼요. 원본 여행은 바뀌지 않아요.</p>
-    <p class="text-[11px] font-bold text-soft mb-1.5">내 여행</p>
-    <div id="imp-trips" class="space-y-1.5"><p class="text-[11px] text-faint">불러오는 중...</p></div>
-    <p class="text-[11px] font-bold text-soft mt-4 mb-1.5">공유 코드로 가져오기</p>
-    <div class="flex gap-1.5">
-      <input id="imp-code" class="input font-mono uppercase tracking-widest" maxlength="12" placeholder="8자리 코드" autocomplete="off">
-      <button data-action="by-code" class="btn-ghost flex-shrink-0">확인</button>
+    <h3 class="text-headline font-semibold text-text">다른 여행에서 장소 가져오기</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-3 break-keep">가져온 장소는 이 여행에 복사돼요. 원본 여행은 바뀌지 않아요.</p>
+    <p class="text-label1 font-semibold text-text-2">내 여행</p>
+    <div id="imp-trips" class="divide-y divide-line-3"><p class="py-3 text-label1 text-text-3">불러오는 중…</p></div>
+    <p class="text-label1 font-semibold text-text-2 mt-4 mb-1.5">공유 코드로 가져오기</p>
+    <div class="flex gap-2">
+      <input id="imp-code" class="input min-w-0 uppercase tracking-widest" aria-label="공유 코드" maxlength="12" placeholder="8자리 코드" autocomplete="off">
+      <button data-action="by-code" class="btn btn-l btn-fill !w-auto">확인</button>
     </div>
   `, (el) => {
     const off = delegate(el, {
@@ -49,15 +51,15 @@ export async function openPlaceImport(store) {
     rpc('my_trips').then((trips) => {
       const others = (trips || []).filter((t) => t.trip_id !== store.tripId);
       setHTML($('#imp-trips', el), others.length ? html`${others.map((t) => html`
-        <button data-action="trip" data-id="${t.trip_id}" data-title="${t.title}" class="w-full text-left p-2.5 rounded-xl bg-field/80 border border-line-2 flex items-center gap-2">
-          <span class="text-lg">${t.cover_emoji || '✈️'}</span>
+        <button data-action="trip" data-id="${t.trip_id}" data-title="${t.title}" class="w-full min-h-14 text-left py-2 flex items-center gap-3">
+          <span class="text-title3 flex-shrink-0">${t.cover_emoji || '✈️'}</span>
           <span class="min-w-0 flex-1">
-            <span class="block text-xs font-bold text-strong truncate">${t.title}</span>
-            <span class="block text-[10px] text-muted truncate">${t.destination || ''}${t.start_date ? ` · ${fmtDate(t.start_date)}` : ''}</span>
+            <span class="block text-body1 font-medium text-text truncate">${t.title}</span>
+            <span class="block text-label2 text-text-2 truncate">${[t.destination, t.start_date ? dotDate(fmtDate(t.start_date)) : ''].filter(Boolean).join(' · ')}</span>
           </span>
-          <i class="fa-solid fa-chevron-right text-[10px] text-faint"></i>
-        </button>`)}` : html`<p class="text-[11px] text-faint">다른 여행이 없어요.</p>`);
-    }).catch((e) => setHTML($('#imp-trips', el), html`<p class="text-[11px] text-danger-300">${errorText(e)}</p>`));
+          ${ic('chevR', 18, 'text-text-3 flex-shrink-0')}
+        </button>`)}` : html`<p class="py-3 text-label1 text-text-3">다른 여행이 없어요.</p>`);
+    }).catch((e) => setHTML($('#imp-trips', el), html`<p class="py-3 text-label1 text-negative-text">${errorText(e)}</p>`));
     return off;
   });
 }
@@ -97,14 +99,14 @@ function openPicker(store, { places, sourceCats, title, mode = 'import', onConfi
   let query = '';
 
   openSheet(html`
-    <div class="flex items-center justify-between mb-1">
-      <h3 class="text-sm font-black text-strong truncate">${mode === 'share' ? '공유할 장소 고르기' : title}</h3>
-      <button data-action="all" class="text-[11px] text-brand flex-shrink-0">전체 선택/해제</button>
+    <div class="flex items-center gap-2 mb-2">
+      <h3 class="flex-1 min-w-0 text-headline font-semibold text-text truncate">${mode === 'share' ? '공유할 장소 고르기' : title}</h3>
+      <button data-action="all" class="btn btn-s btn-fill">전체 선택/해제</button>
     </div>
-    <input id="pk-search" class="input mb-2" placeholder="이름·지역으로 찾기">
+    <input id="pk-search" class="input mb-3" placeholder="이름 · 지역으로 찾기" aria-label="장소 찾기">
     <div id="pk-list" class="space-y-3"></div>
-    <div class="sticky bottom-0 pt-3 pb-1 bg-gradient-to-t from-page via-page to-transparent">
-      <button data-action="confirm" id="pk-confirm" class="btn-primary w-full"></button>
+    <div class="sticky bottom-0 pt-3 pb-1 bg-surface">
+      <button data-action="confirm" id="pk-confirm" class="btn btn-l btn-brand"></button>
     </div>
   `, (el) => {
     const visible = (p) => !query || normName(`${p.name} ${p.zone || ''}`).includes(normName(query));
@@ -117,22 +119,27 @@ function openPicker(store, { places, sourceCats, title, mode = 'import', onConfi
         const on = rows.filter((p) => selected.has(p.id)).length;
         return html`
           <div>
-            <label class="flex items-center gap-2 px-1 py-1 cursor-pointer">
-              <input type="checkbox" data-action="group" data-cat="${cid}" class="accent-brand-check" ${on === rows.length ? 'checked' : ''}>
-              <span class="text-[11px] font-bold" data-ink style="--ink:${cat ? color(cat.color) : '#94a3b8'}">
-                ${cat ? html`<i class="fa-solid ${icon(cat.icon)} text-[10px] mr-0.5"></i>` : ''}${cat ? cat.name : '미분류'}</span>
-              <span class="text-[10px] text-faint">${on}/${rows.length}</span>
+            <label class="flex items-center gap-3 min-h-11 cursor-pointer">
+              <input type="checkbox" data-action="group" data-cat="${cid}" class="accent-brand-check w-5 h-5 flex-shrink-0" ${on === rows.length ? 'checked' : ''}>
+              <span class="flex items-center gap-1 text-label1 font-semibold" data-ink style="--ink:${cat ? color(cat.color) : '#94a3b8'}">
+                ${cat ? faIc(cat.icon, 16) : ''}${cat ? cat.name : '미분류'}</span>
+              <span class="text-label2 text-text-3 tabular-nums">${on}/${rows.length}</span>
             </label>
-            <div class="space-y-1">
-              ${rows.map((p) => html`
-                <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-field/60 cursor-pointer">
-                  <input type="checkbox" data-action="one" data-id="${p.id}" class="accent-brand-check flex-shrink-0" ${selected.has(p.id) ? 'checked' : ''}>
+            <div class="divide-y divide-line-3 border-t border-line-3">
+              ${rows.map((p) => {
+                const meta = [p.zone ? html`${p.zone}` : null,
+                  p.rating ? html`<span class="inline-flex items-center gap-0.5 align-middle">${ic('starFill', 16, 'text-caution')}${Number(p.rating).toFixed(1)}</span>` : null,
+                  p.lat == null ? html`위치 없음` : null].filter(Boolean);
+                return html`
+                <label class="flex items-center gap-3 min-h-12 py-1.5 cursor-pointer">
+                  <input type="checkbox" data-action="one" data-id="${p.id}" class="accent-brand-check w-5 h-5 flex-shrink-0" ${selected.has(p.id) ? 'checked' : ''}>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-xs text-strong truncate">${p.name}</span>
-                    <span class="block text-[10px] text-faint truncate">${[p.zone, p.rating ? `★${Number(p.rating).toFixed(1)}` : null, p.lat == null ? '위치 없음' : null].filter(Boolean).join(' · ')}</span>
+                    <span class="block text-body2 text-text truncate">${p.name}</span>
+                    ${meta.length ? html`<span class="block text-label2 text-text-2 truncate">${meta.map((m, i) => html`${i ? ' · ' : ''}${m}`)}</span>` : ''}
                   </span>
-                  ${isDup(p) ? html`<span class="text-[9px] px-1.5 py-0.5 rounded bg-raised text-soft flex-shrink-0">이미 있음</span>` : ''}
-                </label>`)}
+                  ${isDup(p) ? html`<span class="text-label2 text-text-3 flex-shrink-0">이미 있음</span>` : ''}
+                </label>`;
+              })}
             </div>
           </div>`;
       })}`);
@@ -204,26 +211,24 @@ function importPlaces(store, chosen, sourceCats) {
 export function openShareCodes(store) {
   if (!navigator.onLine) { toast('온라인 상태에서만 할 수 있어요.', 'error'); return; }
   openSheet(html`
-    <h3 class="text-sm font-black text-strong mb-1">장소 공유 코드</h3>
-    <p class="text-[11px] text-muted mb-3">이 여행의 장소를 골라 코드를 만들면, 코드를 받은 사람이 자기 여행으로 복사해 갈 수 있어요.
-      설명·팁·구글 정보까지 모두 넘어가요. 코드는 7일 뒤 만료돼요.</p>
-    <button data-action="new" class="btn-primary w-full mb-3"><i class="fa-solid fa-plus mr-1"></i>새 공유 코드 만들기</button>
-    <p class="text-[11px] font-bold text-soft mb-1.5">사용 중인 코드</p>
-    <div id="sc-list" class="space-y-1.5"><p class="text-[11px] text-faint">불러오는 중...</p></div>
+    <h3 class="text-headline font-semibold text-text">장소 공유 코드</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-3 break-keep">이 여행의 장소를 골라 코드를 만들면, 코드를 받은 사람이 자기 여행으로 복사해 갈 수 있어요.
+      설명 · 팁 · 구글 정보까지 모두 넘어가요. 코드는 7일 뒤 만료돼요.</p>
+    <button data-action="new" class="btn btn-l btn-brand mb-4">${ic('plus', 20)}새 공유 코드 만들기</button>
+    <p class="text-label1 font-semibold text-text-2">사용 중인 코드</p>
+    <div id="sc-list" class="divide-y divide-line-3"><p class="py-3 text-label1 text-text-3">불러오는 중…</p></div>
   `, (el) => {
     const load = () => rpc('list_place_share_codes', { p_trip: store.tripId }).then((rows) => {
       setHTML($('#sc-list', el), rows?.length ? html`${rows.map((r) => html`
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-field/80 border border-line-2">
-          <div class="min-w-0">
-            <p class="font-mono text-sm font-black text-brand tracking-widest">${r.code}</p>
-            <p class="text-[10px] text-muted">${r.place_count}곳 · ${fmtDate(r.expires_at)} 만료</p>
+        <div class="flex items-center gap-2 py-2.5">
+          <div class="flex-1 min-w-0">
+            <p class="text-body1 font-bold text-brand-text tracking-widest">${r.code}</p>
+            <p class="text-label2 text-text-2 tabular-nums">${r.place_count}곳 · ${dotDate(fmtDate(r.expires_at))} 만료</p>
           </div>
-          <div class="flex gap-1 flex-shrink-0">
-            <button data-action="copy" data-code="${r.code}" class="text-[10px] px-2 py-1 rounded bg-raised text-body">복사</button>
-            <button data-action="revoke" data-code="${r.code}" class="text-[10px] px-2 py-1 rounded bg-danger-500/15 text-danger-300">끄기</button>
-          </div>
-        </div>`)}` : html`<p class="text-[11px] text-faint">없어요.</p>`);
-    }).catch((e) => setHTML($('#sc-list', el), html`<p class="text-[11px] text-danger-300">${errorText(e)}</p>`));
+          <button data-action="copy" data-code="${r.code}" class="btn btn-s btn-fill">복사</button>
+          <button data-action="revoke" data-code="${r.code}" class="btn btn-s btn-fill !text-negative-text">끄기</button>
+        </div>`)}` : html`<p class="py-3 text-label1 text-text-3">없어요.</p>`);
+    }).catch((e) => setHTML($('#sc-list', el), html`<p class="py-3 text-label1 text-negative-text">${errorText(e)}</p>`));
 
     const off = delegate(el, {
       new: () => openPicker(store, {
@@ -237,7 +242,7 @@ export function openShareCodes(store) {
       }),
       copy: (b) => copyText(b.dataset.code, '코드'),
       revoke: async (b) => {
-        if (!confirmAction(`코드 ${b.dataset.code} 를 끌까요? 이 코드로는 더 이상 가져갈 수 없어요.`)) return;
+        if (!await ask({ title: '코드를 끌까요?', desc: `${b.dataset.code} 코드로는 더 이상 가져갈 수 없어요.`, ok: '끄기', danger: true })) return;
         try { await rpc('revoke_place_share_code', { p_code: b.dataset.code }); toast('코드를 껐어요.'); load(); }
         catch (e) { toast(errorText(e), 'error'); }
       },
@@ -248,16 +253,17 @@ export function openShareCodes(store) {
 }
 
 function showNewCode(store, r) {
-  const text = `여행 장소 공유 코드: ${r.code}\n앱의 설정 → 장소 데이터 → 다른 여행에서 장소 가져오기 에서 입력하세요. (${fmtDate(r.expires_at)}까지)`;
+  const until = dotDate(fmtDate(r.expires_at));
+  const text = `여행 장소 공유 코드: ${r.code}\n여행 앱의 설정 탭 › 장소 가져오기에서 입력해 주세요. (${until}까지)`;
   openSheet(html`
-    <h3 class="text-sm font-black text-strong mb-2 text-center">공유 코드를 만들었어요</h3>
-    <p class="font-mono text-3xl font-black text-brand tracking-[0.3em] text-center my-4">${r.code}</p>
-    <p class="text-[11px] text-muted text-center mb-4">장소 ${r.count}곳 · ${fmtDate(r.expires_at)}까지 사용 가능</p>
+    <h3 class="text-headline font-semibold text-text text-center">공유 코드를 만들었어요</h3>
+    <p class="text-title2 font-bold text-brand-text tracking-widest text-center my-4 select-all">${r.code}</p>
+    <p class="text-label1 text-text-2 text-center mb-4">장소 ${r.count}곳 · ${until}까지 쓸 수 있어요</p>
     <div class="grid ${canShare() ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
-      <button data-action="copy" class="btn-ghost py-2.5">복사</button>
-      ${canShare() ? html`<button data-action="share" class="btn-ghost py-2.5"><i class="fa-solid fa-share-nodes mr-1"></i>보내기</button>` : ''}
+      <button data-action="copy" class="btn btn-m btn-fill">${ic('copy', 18)}복사</button>
+      ${canShare() ? html`<button data-action="share" class="btn btn-m btn-brand">보내기</button>` : ''}
     </div>
-    <button data-action="back" class="w-full mt-2 py-2 text-[11px] text-muted">코드 목록으로</button>
+    <button data-action="back" class="btn btn-m btn-line w-full mt-2">코드 목록으로</button>
   `, (el) => delegate(el, {
     copy: () => copyText(text, '코드와 안내'),
     share: () => shareContent({ text }),
