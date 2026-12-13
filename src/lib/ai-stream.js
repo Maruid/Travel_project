@@ -18,7 +18,7 @@ export const AI_ERRORS = {
   FORBIDDEN: '이 여행의 멤버만 사용할 수 있어요.',
   AUTH_REQUIRED: '로그인이 필요해요.',
   AI_PARSE: 'AI 응답을 해석하지 못했어요. 다시 시도해 주세요. (횟수는 차감되지 않아요)',
-  AI_EMPTY: 'AI 가 결과를 만들지 못했어요. 조건을 바꿔 다시 시도해 주세요. (횟수는 차감되지 않아요)',
+  AI_EMPTY: 'AI가 결과를 만들지 못했어요. 조건을 바꿔 다시 시도해 주세요. (횟수는 차감되지 않아요)',
   AI_PLAN_LIMIT: '이 여행의 AI 일정 짜기 횟수를 모두 썼어요.',
   AI_GUIDE_LIMIT: '이 여행에서 이 AI 가이드 카드 횟수를 모두 썼어요.',
   GUIDE_MISSING: '이 카드에 필요한 정보가 아직 등록되지 않았어요.',
@@ -86,14 +86,14 @@ export async function streamFunction(name, body, onEvent) {
 }
 
 // 진행 표시: 단계 이름 + 경과 초. render(text) 를 0.5초마다 호출, stop() 으로 끝
-const STAGE_TEXT = { check: '확인 중', search: '구글 검색 중', extract: '결과 정리 중', plan: 'AI 가 일정 짜는 중', weather: '기상 기록 받는 중', write: 'AI 가 쓰는 중' };
+const STAGE_TEXT = { check: '확인 중', search: '구글 검색 중', extract: '결과 정리 중', plan: 'AI가 일정 짜는 중', weather: '기상 기록 받는 중', write: 'AI가 쓰는 중' };
 export function progressTicker(render) {
   const t0 = Date.now();
   let label = '시작하는 중';
   const done = [];
   const draw = () => {
     const sec = ((Date.now() - t0) / 1000).toFixed(0);
-    render(`${label}... ${sec}초`, done.slice());
+    render(`${label}… ${sec}초`, done.slice());
   };
   const timer = setInterval(draw, 500);
   draw();

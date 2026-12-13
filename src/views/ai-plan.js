@@ -1,12 +1,14 @@
 // =====================================================================
 // AI 일정 짜기 (3차, Edge Function plan-itinerary)
 //  1) 조건: 날짜 · 기존 일정(유지하고 채우기 / 지우고 새로 짜기 + 남길 것) · 하루 밀도 · 찜 반영 · 요청 글
-//  2) 미리보기: 날짜별로 기존(회색) · 새 일정(AI) · 지워질 일정(취소선), 영업시간 ⚠️
+//  2) 미리보기: 날짜별로 기존(회색) · 새 일정(AI) · 지워질 일정(취소선), 영업시간 주의
 //  3) 적용: 날짜별 또는 전체. 적용하면 일정 탭에 [되돌리기] 띠 (이 기기, 24시간)
 //  - 권한·한도: AI 추천과 같은 권한, 하루 한도 같이 씀, 여행당 3번 (관리자 무제한)
 // =====================================================================
 import { html, setHTML, delegate, $ } from '../lib/dom.js';
-import { openSheet, closeSheet, toast, confirmAction } from '../components/ui.js';
+import { openSheet, closeSheet, toast, ask } from '../components/ui.js';
+import { ic, faIc } from '../lib/icon-html.js';
+import { dotDate } from '../lib/format.js';
 import { rpc, errorText } from '../lib/supabase.js';
 import { streamFunction, progressTicker } from '../lib/ai-stream.js';
 import { startGoogleLogin } from '../components/account.js';
@@ -15,8 +17,6 @@ import { dayStays, segColor, HOTEL_COLOR } from '../lib/route-plan.js';
 import { tripLastDate } from './tabs/schedule.js';
 import { DENSITY, MAX_TEXT, tooManyLiked, buildPlanRequest, validatePlan, dayCounts, applyPlan, saveUndo, loadUndo, shortHM } from '../lib/ai-plan.js';
 
-const DAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
-const dayText = (d) => { const x = new Date(`${d}T12:00:00Z`); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}(${DAY_KO[x.getUTCDay()]})`; };
 const lastPlan = new Map();   // tripId → { plan, ctx, applied:Set, batch } (시트를 닫았다 열어도 미리보기 유지)
 
 /**
@@ -50,9 +50,9 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
   };
 
   openSheet(html`
-    <div class="flex items-center justify-between mb-2 gap-2">
-      <h3 class="text-base font-black text-strong"><i class="fa-solid fa-wand-magic-sparkles text-ai-300 mr-1"></i>AI 일정 짜기</h3>
-      <span id="ap-quota" class="text-[10px] text-muted text-right"></span>
+    <div class="flex items-center justify-between mb-3 gap-2">
+      <h3 class="text-headline font-semibold text-text flex items-center gap-1.5 flex-shrink-0">${ic('wand', 20, 'text-ai-text')}AI 일정 짜기</h3>
+      <span id="ap-quota" class="text-caption1 text-text-2 text-right"></span>
     </div>
     <div id="ap-body"></div>`, (el) => {
     const tripLeft = () => (access.trip_limit == null ? null : Math.max(0, access.trip_limit - (access.trip_used || 0)));
@@ -81,76 +81,76 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
 
     function lockedHtml() {
       return html`
-        <div class="glass-card p-3 rounded-2xl text-[11px] text-soft space-y-2">
+        <div class="rounded-16 border border-line-3 p-4 text-label1 text-text-2 space-y-3 break-keep">
           <p>AI 일정 짜기는 AI 추천과 같이, 관리자가 허용한 사람만 쓸 수 있어요.</p>
-          ${!access.google ? html`<button data-action="google" class="btn-ghost w-full py-2"><i class="fa-brands fa-google mr-1"></i>Google 로그인</button>`
-            : access.requested ? html`<p class="text-warn-200"><i class="fa-solid fa-hourglass-half mr-1"></i>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</p>`
-            : html`<button data-action="request" class="btn-primary w-full">사용 요청하기</button>`}
+          ${!access.google ? html`<button data-action="google" class="btn btn-l btn-fill">${ic('google', 16)}Google 로그인</button>`
+            : access.requested ? html`<p class="flex gap-1.5 text-caution-text">${ic('clock', 16, 'mt-0.5')}<span>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</span></p>`
+            : html`<button data-action="request" class="btn btn-l btn-brand">사용 요청하기</button>`}
         </div>`;
     }
 
     // ---------- 1) 조건 ----------
     function formHtml() {
-      const seg = (name, key, label, cur) => html`<button data-action="${name}" data-v="${key}" class="flex-1 h-8 rounded-lg text-[11px] font-bold ${cur === key ? 'bg-ai-500/30 text-ai-100 border border-ai-400/60' : 'bg-field text-muted border border-line-2'}">${label}</button>`;
+      const seg = (name, key, label, cur) => html`<button data-action="${name}" data-v="${key}" aria-pressed="${cur === key}" class="touch-area flex-1 min-w-0 h-9 rounded-8 text-label2 whitespace-nowrap ${cur === key ? 'bg-surface text-text font-semibold' : 'text-text-2'}">${label}</button>`;
+      const segBox = (buttons) => html`<div class="flex p-1 gap-1 rounded-12 bg-fill">${buttons}</div>`;
       const chosen = dates.filter((d) => state.dates.has(d));
       const existing = chosen.flatMap((d) => itemsOn(d));
       if (state.mode === 'replace' && !state.keep) state.keep = new Set(existing.filter((it) => !it.place_id).map((it) => it.id));
       const removeN = state.mode === 'replace' ? existing.filter((it) => !state.keep.has(it.id)).length : 0;
       const placeN = store.list('places').length;
       return html`
-        <div class="space-y-3 text-[11px]">
+        <div class="space-y-5 text-label1">
           <div>
-            <p class="label">채울 날짜 <span class="text-faint font-normal">· 일정 없는 날이 먼저 골라져 있어요</span></p>
-            <div class="flex flex-wrap gap-1.5">
+            <p class="label">채울 날짜 <span class="text-text-3 font-normal">· 일정 없는 날이 먼저 골라져 있어요</span></p>
+            <div class="flex flex-wrap gap-x-2 gap-y-3 pt-1">
               ${dates.map((d) => { const n = itemsOn(d).length; const on = state.dates.has(d); return html`
-                <button data-action="date" data-d="${d}" class="h-8 px-2.5 rounded-lg border font-bold ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line-2'}">
-                  ${dayText(d)}${n ? html`<span class="font-normal ${on ? 'text-ai-200/80' : 'text-faint'}"> · ${n}개</span>` : ''}</button>`; })}
+                <button data-action="date" data-d="${d}" aria-pressed="${on}" class="touch-area ${on ? 'chip-active' : 'chip'}">${dotDate(d)}${n ? html`<span class="font-normal"> · ${n}개</span>` : ''}</button>`; })}
             </div>
           </div>
           ${existing.length ? html`
             <div>
               <p class="label">고른 날의 기존 일정 ${existing.length}개</p>
-              <div class="flex gap-1.5">${seg('mode', 'keep', '유지하고 채우기', state.mode)}${seg('mode', 'replace', '지우고 새로 짜기', state.mode)}</div>
+              ${segBox([seg('mode', 'keep', '유지하고 채우기', state.mode), seg('mode', 'replace', '지우고 새로 짜기', state.mode)])}
               ${state.mode === 'replace' ? html`
-                <div class="mt-2 p-2.5 rounded-xl bg-danger-500/5 border border-danger-500/20 space-y-1">
-                  <p class="text-[10px] text-danger-200">체크한 일정만 남겨요. 장소 없는 일정(비행기·체크인 등)은 미리 체크해 뒀어요.</p>
+                <div class="mt-2 p-3 rounded-12 border border-line-3">
+                  <p class="text-label2 text-text-2 break-keep">체크한 일정만 남겨요. 장소 없는 일정(비행기·체크인 등)은 미리 체크해 뒀어요.</p>
                   ${chosen.map((d) => itemsOn(d).length ? html`
-                    <p class="text-[10px] text-faint pt-1">${dayText(d)}</p>
+                    <p class="text-caption1 text-text-3 pt-2">${dotDate(d)}</p>
                     ${itemsOn(d).map((it) => html`
-                      <label class="flex items-center gap-2 py-0.5">
-                        <input type="checkbox" data-keep="${it.id}" ${state.keep.has(it.id) ? 'checked' : ''} class="accent-brand-check">
-                        <span class="font-mono text-muted w-10">${shortHM(it.start_time) || '--:--'}</span>
-                        <span class="truncate ${state.keep.has(it.id) ? 'text-body' : 'text-faint line-through'}">${it.title}</span>
+                      <label class="flex items-center gap-2 min-h-11">
+                        <input type="checkbox" data-keep="${it.id}" ${state.keep.has(it.id) ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
+                        <span class="tabular-nums text-text-2 w-11 flex-shrink-0">${shortHM(it.start_time) || '--:--'}</span>
+                        <span class="truncate ${state.keep.has(it.id) ? 'text-text' : 'text-text-3 line-through'}">${it.title}</span>
                       </label>`)}` : '')}
-                  <p class="text-[10px] text-danger-300 pt-1">${removeN}개를 지우고 새로 짜요. 적용 뒤에도 되돌릴 수 있어요.</p>
+                  <p class="text-label2 text-negative-text pt-2 break-keep">${removeN}개를 지우고 새로 짜요. 적용 뒤에도 되돌릴 수 있어요.</p>
                 </div>` : ''}
             </div>` : ''}
           ${candidateHtml()}
           <div>
             <p class="label">하루 밀도</p>
-            <div class="flex gap-1.5">${Object.entries(DENSITY).map(([k, v]) => seg('density', k, `${v.label} ${v.min}~${v.max}곳`, state.density))}</div>
+            ${segBox(Object.entries(DENSITY).map(([k, v]) => seg('density', k, `${v.label} ${v.min}~${v.max}곳`, state.density)))}
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><p class="label">하루 시작</p><input type="time" id="ap-start" class="input" value="${state.start}"></div>
-            <div><p class="label">하루 끝</p><input type="time" id="ap-end" class="input" value="${state.end}"></div>
+            <div class="min-w-0"><p class="label">하루 시작</p><input type="time" id="ap-start" class="input" value="${state.start}"></div>
+            <div class="min-w-0"><p class="label">하루 끝</p><input type="time" id="ap-end" class="input" value="${state.end}"></div>
           </div>
           <div>
-            <p class="label">찜 반영 <span class="text-faint font-normal">· 찜한 곳 ${likes.size}곳</span></p>
-            <div class="flex gap-1.5">${seg('like', 'must', '꼭 넣기', state.likeMode)}${seg('like', 'prefer', '우선', state.likeMode)}${seg('like', 'off', '반영 안 함', state.likeMode)}</div>
+            <p class="label">찜 반영 <span class="text-text-3 font-normal">· 찜한 곳 ${likes.size}곳</span></p>
+            ${segBox([seg('like', 'must', '꼭 넣기', state.likeMode), seg('like', 'prefer', '우선', state.likeMode), seg('like', 'off', '반영 안 함', state.likeMode)])}
             ${state.likeMode === 'must' && tooManyLiked(likes.size, chosen.length, state.density) ? html`
-              <p class="mt-1 text-[10px] text-warn-200"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>찜한 곳(${likes.size})이 ${chosen.length}일 × 하루 최대 ${DENSITY[state.density].max}곳보다 많아요. 다 못 넣을 수 있어요. 날짜를 늘리거나 밀도를 올려 보세요.</p>` : ''}
+              <p class="mt-1.5 flex gap-1.5 text-label2 text-caution-text break-keep">${ic('warn', 16, 'mt-0.5')}<span>찜한 곳(${likes.size})이 ${chosen.length}일 × 하루 최대 ${DENSITY[state.density].max}곳보다 많아요. 다 못 넣을 수 있어요. 날짜를 늘리거나 밀도를 올려 보세요.</span></p>` : ''}
           </div>
-          <label class="flex items-center gap-2 text-soft"><input type="checkbox" id="ap-skip-visited" ${state.skipVisited ? 'checked' : ''} class="accent-brand-check">다녀온 곳은 빼기 <span class="text-faint">(찜한 곳은 남김)</span></label>
+          <label class="flex items-center gap-2 min-h-11 text-text"><input type="checkbox" id="ap-skip-visited" ${state.skipVisited ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0"><span>다녀온 곳은 빼기 <span class="text-text-3">(찜한 곳은 남김)</span></span></label>
           <div>
-            <p class="label">요청 <span class="text-faint font-normal">(선택)</span></p>
+            <p class="label">요청 <span class="text-text-3 font-normal">(선택)</span></p>
             <textarea id="ap-text" class="input" rows="2" maxlength="${MAX_TEXT}" placeholder="예: 화요일은 USJ, 마지막 날은 공항 가기 전 쇼핑">${state.text}</textarea>
-            <p class="text-right text-[9px] text-faint"><span id="ap-count">${state.text.length}</span>/${MAX_TEXT}</p>
+            <p class="text-right text-caption2 text-text-3"><span id="ap-count">${state.text.length}</span>/${MAX_TEXT}</p>
           </div>
-          <p class="text-[10px] text-faint">이 여행의 장소 ${placeN}곳 안에서만 골라요. 새 장소가 필요하면 먼저 AI 추천으로 장소를 추가하세요.</p>
-          <div id="ap-progress" class="hidden text-[11px] text-ai-200"></div>
-          <button data-action="run" class="btn-primary w-full" ${!chosen.length || !placeN || !canRun() || state.busy ? 'disabled' : ''}>
-            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>${chosen.length ? `${chosen.length}일 일정 짜기` : '날짜를 골라 주세요'}${access.admin ? '' : ' · 1회 사용'}</button>
-          ${!access.admin && !canRun() ? html`<p class="text-[10px] text-warn-200 text-center">${tripLeft() <= 0 ? '이 여행의 AI 일정 짜기 횟수를 모두 썼어요.' : '오늘 AI 사용 한도를 모두 썼어요.'}</p>` : ''}
+          <p class="text-caption1 text-text-3 break-keep">이 여행의 장소 ${placeN}곳 안에서만 골라요. 새 장소가 필요하면 먼저 AI 추천으로 장소를 추가하세요.</p>
+          <div id="ap-progress" class="hidden text-label2 text-text-2"></div>
+          <button data-action="run" class="btn btn-l btn-brand" ${!chosen.length || !placeN || !canRun() || state.busy ? 'disabled' : ''}>
+            ${ic('wand', 20)}${chosen.length ? `${chosen.length}일 일정 짜기` : '날짜를 골라 주세요'}${access.admin ? '' : ' · 1회 사용'}</button>
+          ${!access.admin && !canRun() ? html`<p class="text-label2 text-caution-text text-center">${tripLeft() <= 0 ? '이 여행의 AI 일정 짜기 횟수를 모두 썼어요.' : '오늘 AI 사용 한도를 모두 썼어요.'}</p>` : ''}
         </div>`;
     }
 
@@ -161,25 +161,24 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
       const allIds = groups.flatMap((g) => g.cats.map((c) => c.id));
       const all = allIds.every((id) => state.cats.has(id));
       const n = places.filter((p) => !p.is_anchor && state.cats.has(p.category_id) && (!state.skipVisited || !p.visited_at || likes.has(p.id))).length;
-      const chip = (on) => `h-7 px-2 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-faint border-line-2'}`;
       return html`
         <div>
           <div class="flex items-center justify-between">
-            <p class="label">후보 장소 <span class="text-faint font-normal">· ${n}곳</span></p>
-            <button data-action="cat-all" class="text-[10px] text-ai-200 underline underline-offset-2">${all ? '모두 끄기' : '전체'}</button>
+            <p class="label">후보 장소 <span class="text-text-3 font-normal">· ${n}곳</span></p>
+            <button data-action="cat-all" class="touch-area text-label2 font-semibold text-brand-text">${all ? '모두 끄기' : '전체'}</button>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-3 pt-1">
             ${groups.map((g) => html`
-              <div class="flex flex-wrap items-center gap-1">
-                <span class="text-[9px] text-faint w-7 flex-shrink-0">${g.label}</span>
-                ${g.cats.map((c) => html`<button data-action="cat" data-id="${c.id}" class="${chip(state.cats.has(c.id))}">${c.name}<span class="opacity-60">${c.count}</span></button>`)}
+              <div class="flex gap-2">
+                <span class="text-caption1 text-text-3 w-8 pt-1.5 flex-shrink-0">${g.label}</span>
+                <div class="flex flex-wrap gap-x-1.5 gap-y-3 min-w-0">${g.cats.map((c) => html`<button data-action="cat" data-id="${c.id}" aria-pressed="${state.cats.has(c.id)}" class="touch-area ${state.cats.has(c.id) ? 'chip-active' : 'chip'}">${c.name} <span class="font-normal">${c.count}</span></button>`)}</div>
               </div>`)}
           </div>
-          ${state.likeMode === 'must' ? html`<p class="text-[10px] text-faint mt-1">찜 꼭 넣기: 고른 카테고리 밖이라도 찜한 곳은 후보에 넣어요.</p>` : ''}
+          ${state.likeMode === 'must' ? html`<p class="text-caption1 text-text-3 mt-2 break-keep">찜 꼭 넣기: 고른 카테고리 밖이라도 찜한 곳은 후보에 넣어요.</p>` : ''}
         </div>`;
     }
 
-    // ---------- 미리보기 지도: 그날 순서대로 번호 (기존 회색 · AI 보라), 지울 일정은 안 보임 ----------
+    // ---------- 미리보기 지도: 그날 순서대로 번호 (기존 회색 · AI 순서 색), 지울 일정은 안 보임 ----------
     let previewMap = null;
     async function drawPreviewMap(day) {
       previewMap?.remove(); previewMap = null;
@@ -222,7 +221,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
         hotels.forEach((h) => {
           const size = lib.routePinSize(z, { hotel: true });
           lib.L.marker(ll(h), { icon: lib.pinIcon({ color: HOTEL_COLOR, icon: 'fa-hotel', size, shape: 'square' }), zIndexOffset: 50 })
-            .bindTooltip(lib.esc(`🏨 ${h.name}`), { direction: 'top', offset: [0, -size / 2] }).addTo(layer);
+            .bindTooltip(lib.esc(h.name), { direction: 'top', offset: [0, -size / 2] }).addTo(layer);
         });
       };
       const all = [...pts.map((x) => ll(x.p)), ...hotels.map(ll)];
@@ -241,57 +240,57 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
       const todo = plan.days.filter((d) => !applied.has(d.date) && (dayCounts(d).add || dayCounts(d).remove));
       const sum = todo.reduce((a, d) => { const c = dayCounts(d); return { add: a.add + c.add, remove: a.remove + c.remove }; }, { add: 0, remove: 0 });
       const countText = (c) => [c.remove ? `${c.remove}개 지우고` : '', `${c.add}개 추가`].filter(Boolean).join(' ');
+      const when = (t, cls = 'text-text-2') => html`<span class="tabular-nums w-11 flex-shrink-0 ${cls}">${t || '--:--'}</span>`;
+      const note = (text, cls) => html`<p class="flex gap-2 text-label2 break-keep ${cls}"><span class="w-11 flex-shrink-0"></span><span class="flex gap-1 min-w-0">${text}</span></p>`;
       return html`
         <div class="space-y-3">
-          ${plan.comment ? html`<p class="text-[11px] text-ai-100 p-2.5 rounded-xl bg-ai-500/10 border border-ai-400/30"><i class="fa-solid fa-route mr-1"></i>${plan.comment}</p>` : ''}
-          ${plan.missingLiked.length ? html`<p class="text-[11px] text-warn-200 p-2.5 rounded-xl bg-warn-500/10 border border-warn-500/30">
-            <i class="fa-solid fa-heart mr-1"></i>찜한 곳 중 빠진 곳: ${plan.missingLiked.map(placeName).join(', ')}</p>` : ''}
+          ${plan.comment ? html`<p class="flex gap-2 text-label1 text-text-2 p-3 rounded-12 bg-fill break-keep">${ic('route', 16, 'mt-0.5')}<span>${plan.comment}</span></p>` : ''}
+          ${plan.missingLiked.length ? html`<p class="flex gap-2 text-label2 text-caution-text p-3 rounded-12 bg-caution-soft break-keep">
+            ${ic('heart', 16, 'mt-0.5')}<span>찜한 곳 중 빠진 곳: ${plan.missingLiked.map(placeName).join(', ')}</span></p>` : ''}
           ${plan.days.map((d) => {
             const c = dayCounts(d);
             const done = applied.has(d.date);
             return html`
-            <section class="glass-card rounded-2xl p-3 ${done ? 'opacity-60' : ''}">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-1.5">
-                  <h4 class="text-xs font-black text-strong">${dayText(d.date)}</h4>
-                  <button data-action="day-map" data-d="${d.date}" class="text-[10px] px-1.5 py-0.5 rounded-md border ${state.mapDay === d.date ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line-2'}"><i class="fa-solid fa-map mr-0.5"></i>지도</button>
-                </div>
-                ${done ? html`<span class="text-[10px] text-ok-300"><i class="fa-solid fa-check mr-0.5"></i>적용함</span>`
-                  : c.add || c.remove ? html`<button data-action="apply-day" data-d="${d.date}" class="text-[10px] px-2 py-1 rounded-lg bg-field border border-line-2 text-ai-200 font-bold">이 날만 적용 · ${countText(c)}</button>`
-                  : html`<span class="text-[10px] text-faint">바뀌는 것 없음</span>`}
+            <section class="rounded-16 border border-line-3 p-3 ${done ? 'opacity-60' : ''}">
+              <div class="flex items-center gap-2 mb-2">
+                <h4 class="text-body2 font-semibold text-text">${dotDate(d.date)}</h4>
+                ${done ? html`<span class="flex items-center gap-1 text-label2 text-positive-text">${ic('check', 16)}적용함</span>`
+                  : c.add || c.remove ? '' : html`<span class="text-label2 text-text-3">바뀌는 것 없음</span>`}
+                <button data-action="day-map" data-d="${d.date}" aria-pressed="${state.mapDay === d.date}" class="ml-auto btn btn-s ${state.mapDay === d.date ? 'bg-brand-soft text-brand-text' : 'btn-fill'}">${ic('map', 16)}지도</button>
               </div>
-              ${state.mapDay === d.date ? html`<div id="ap-map" class="h-48 rounded-xl overflow-hidden mb-2 z-10 relative flex items-center justify-center text-[10px] text-faint">지도 불러오는 중...</div>` : ''}
+              ${state.mapDay === d.date ? html`<div id="ap-map" class="h-48 rounded-12 overflow-hidden mb-2 z-10 relative flex items-center justify-center text-label2 text-text-3">지도 불러오는 중…</div>` : ''}
               <div class="space-y-1">
                 ${d.rows.map((r) => r.kind === 'fixed' ? (() => { const it = store.get('itinerary_items', r.itemId); return it ? html`
-                  <div class="flex items-center gap-2 text-[11px] text-muted px-2 py-1">
-                    <span class="font-mono w-10 flex-shrink-0">${shortHM(it.start_time) || '--:--'}</span>
-                    <span class="truncate">${it.title}</span><span class="ml-auto text-[9px] flex-shrink-0">기존</span></div>` : ''; })() : html`
-                  <div class="px-2 py-1.5 rounded-lg bg-ai-500/10 border border-ai-400/20">
-                    <div class="flex items-center gap-2 text-[11px]">
-                      <span class="font-mono w-10 flex-shrink-0 text-ai-200">${r.time || '--:--'}</span>
-                      <i class="fa-solid ${r.icon} text-[10px] text-ai-300 w-3"></i>
-                      <span class="font-bold text-strong truncate">${r.title}</span>
-                      <span class="ml-auto text-[9px] px-1 rounded bg-ai-500/30 text-ai-100 flex-shrink-0">AI</span>
+                  <div class="flex items-center gap-2 text-label1 text-text-2 px-2 py-1">
+                    ${when(shortHM(it.start_time), 'text-text-3')}
+                    <span class="truncate">${it.title}</span><span class="ml-auto text-caption2 text-text-3 flex-shrink-0">기존</span></div>` : ''; })() : html`
+                  <div class="px-2 py-2 rounded-8 bg-fill">
+                    <div class="flex items-center gap-2 text-label1">
+                      ${when(r.time)}
+                      ${faIc(r.icon, 16, 'text-text-2')}
+                      <span class="font-semibold text-text truncate">${r.title}</span>
+                      <span class="ml-auto text-caption2 font-semibold px-1.5 rounded-4 bg-ai-soft text-ai-text flex-shrink-0">AI</span>
                     </div>
-                    ${r.placeId && r.title !== placeName(r.placeId) ? html`<p class="text-[10px] text-muted pl-12 truncate">${placeName(r.placeId)}</p>` : ''}
-                    ${r.note ? html`<p class="text-[10px] text-soft pl-12">${r.note}</p>` : ''}
-                    ${r.issue ? html`<p class="text-[10px] text-danger-300 pl-12"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>${r.issue}</p>` : ''}
-                    ${r.order ? html`<p class="text-[10px] text-warn-300 pl-12"><i class="fa-solid fa-clock mr-0.5"></i>${r.order}</p>` : ''}
+                    ${r.placeId && r.title !== placeName(r.placeId) ? note(html`<span class="truncate">${placeName(r.placeId)}</span>`, 'text-text-3') : ''}
+                    ${r.note ? note(r.note, 'text-text-2') : ''}
+                    ${r.issue ? note(html`${ic('warn', 16)}<span>${r.issue}</span>`, 'text-negative-text') : ''}
+                    ${r.order ? note(html`${ic('clock', 16)}<span>${r.order}</span>`, 'text-caution-text') : ''}
                   </div>`)}
                 ${d.removed.map((id) => { const it = store.get('itinerary_items', id); return it ? html`
-                  <div class="flex items-center gap-2 text-[11px] text-danger-300/70 px-2 py-1 line-through">
-                    <span class="font-mono w-10 flex-shrink-0">${shortHM(it.start_time) || '--:--'}</span>
-                    <span class="truncate">${it.title}</span><span class="ml-auto text-[9px] no-underline flex-shrink-0">지움</span></div>` : ''; })}
-                ${d.warnings.map((w) => html`<p class="text-[10px] text-warn-300 px-2">${w}</p>`)}
+                  <div class="flex items-center gap-2 text-label1 text-negative-text px-2 py-1">
+                    <span class="tabular-nums w-11 flex-shrink-0 line-through">${shortHM(it.start_time) || '--:--'}</span>
+                    <span class="truncate line-through">${it.title}</span><span class="ml-auto text-caption2 flex-shrink-0">지움</span></div>` : ''; })}
+                ${d.warnings.map((w) => html`<p class="text-label2 text-caution-text px-2 break-keep">${w}</p>`)}
               </div>
+              ${!done && (c.add || c.remove) ? html`<button data-action="apply-day" data-d="${d.date}" class="btn btn-m btn-line w-full mt-3">이 날만 적용 · ${countText(c)}</button>` : ''}
             </section>`;
           })}
-          ${todo.length ? html`<button data-action="apply-all" class="btn-primary w-full">전체 적용 · ${countText(sum)}</button>` : html`<p class="text-center text-[11px] text-ok-300">모두 적용했어요.</p>`}
+          ${todo.length ? html`<button data-action="apply-all" class="btn btn-l btn-brand">전체 적용 · ${countText(sum)}</button>` : html`<p class="text-center text-label1 text-positive-text">모두 적용했어요.</p>`}
           <div class="grid grid-cols-2 gap-2">
-            <button data-action="back" class="btn-ghost"><i class="fa-solid fa-sliders mr-1"></i>조건 바꿔 다시</button>
-            <button data-action="discard" class="btn-ghost">미리보기 닫기</button>
+            <button data-action="back" class="btn btn-l btn-fill">${ic('filter', 16)}조건 바꿔 다시</button>
+            <button data-action="discard" class="btn btn-l btn-fill">미리보기 버리기</button>
           </div>
-          <p class="text-[10px] text-faint text-center">${lp.meta || ''}</p>
+          <p class="text-caption1 text-text-3 text-center">${lp.meta || ''}</p>
         </div>`;
     }
 
@@ -315,7 +314,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
       const prog = $('#ap-progress', el);
       prog.classList.remove('hidden');
       const ticker = progressTicker((text, done) => {
-        setHTML(prog, html`<i class="fa-solid fa-spinner fa-spin mr-1"></i>${text}${done.length ? html` <span class="text-faint">(${done.join(' · ')})</span>` : ''}`);
+        setHTML(prog, html`<span class="flex items-start gap-1.5">${ic('refresh', 16, 'animate-spin mt-0.5')}<span>${text}${done.length ? html` <span class="text-text-3">(${done.join(' · ')})</span>` : ''}</span></span>`);
       });
       try {
         const r = await streamFunction('plan-itinerary', { tripId: store.tripId, request: body }, ticker.onEvent);
@@ -323,7 +322,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
         const plan = validatePlan(r, ctx, {
           getPlace: (id) => store.get('places', id), getItem: (id) => store.get('itinerary_items', id), categoryOf: (id) => store.category(id),
         });
-        if (!plan.added) { toast('AI 가 넣을 만한 일정을 찾지 못했어요. 조건을 바꿔 보세요.', 'error'); return; }
+        if (!plan.added) { toast('AI가 넣을 만한 일정을 찾지 못했어요. 조건을 바꿔 보세요.', 'error'); return; }
         const sec = r.timings?.total ? `${(r.timings.total / 1000).toFixed(1)}초` : '';
         lastPlan.set(store.tripId, {
           plan, applied: new Set(), batch: crypto.randomUUID(),
@@ -383,9 +382,9 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
       'apply-day': (b) => apply([b.dataset.d]),
       'apply-all': () => apply(lastPlan.get(store.tripId)?.plan.days.map((d) => d.date) || []),
       back: () => { state.view = 'form'; render(); },
-      discard: () => {
+      discard: async () => {
         const lp = lastPlan.get(store.tripId);
-        if (lp && !lp.applied.size && !confirmAction('이 미리보기를 버릴까요? 다시 보려면 1회를 더 써야 해요.')) return;
+        if (lp && !lp.applied.size && !await ask({ title: '이 미리보기를 버릴까요?', desc: '다시 보려면 1회를 더 써야 해요.', ok: '버리기', danger: true })) return;
         lastPlan.delete(store.tripId);
         state.view = 'form';
         render();

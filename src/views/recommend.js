@@ -3,7 +3,8 @@ import { openSheet, toast, emptyCard } from '../components/ui.js';
 import { rpc, errorText } from '../lib/supabase.js';
 import { streamFunction, progressTicker } from '../lib/ai-stream.js';
 import { duplicateChecker } from '../lib/place-copy.js';
-import { priceRange, priceInHome } from '../lib/format.js';
+import { priceRange, priceInHome, dotDate } from '../lib/format.js';
+import { ic } from '../lib/icon-html.js';
 import { startGoogleLogin } from '../components/account.js';
 import { fetchPlaceDetails, googleColumns } from '../lib/google-place.js';
 import { fitMapsUrl } from '../lib/patch.js';
@@ -16,8 +17,8 @@ import { isCurrencyCode } from '../lib/currency.js';
 //  - 권한이 없으면 [사용 요청] (Google 로그인 필요)
 //  - 같은 여행·키워드·범위·개수는 24시간 저장된 결과 재사용, 여행 멤버끼리 "최근 추천" 공유
 //  - [추가] (하나 또는 여러 곳 선택) → 편집기 없이 구글 지도에서 확인해서 바로 저장
-//      이름이 일치하면 저장 / 다른 가게로 보이면 ⚠️ 확인 / 못 찾으면 위치 없이 추가 또는 직접 편집
-//  - 카테고리는 AI 가 이 여행의 카테고리 목록에서 고름 (없으면 종류 기준 기본 카테고리)
+//      이름이 일치하면 저장 / 다른 가게로 보이면 확인 / 못 찾으면 위치 없이 추가 또는 직접 편집
+//  - 카테고리는 AI가 이 여행의 카테고리 목록에서 고름 (없으면 종류 기준 기본 카테고리)
 // =====================================================================
 
 const KEYWORD_MAX = 100;
@@ -33,7 +34,7 @@ async function getAccess(force = false) {
   return accessCache;
 }
 
-const fmtDate = (s) => (s ? String(s).slice(0, 10) : '');
+const fmtDate = (s) => (s ? dotDate(String(s).slice(0, 10)) : '');
 const ago = (s) => {
   const m = Math.round((Date.now() - new Date(s).getTime()) / 60000);
   if (m < 1) return '방금';
@@ -69,9 +70,9 @@ export async function openRecommend(store, { anchor = null } = {}) {
   };
 
   openSheet(html`
-    <div class="flex items-center justify-between mb-1">
-      <h3 class="text-base font-black text-strong"><i class="fa-solid fa-wand-magic-sparkles text-ai-300 mr-1"></i>AI 장소 추천</h3>
-      <span id="rc-quota" class="text-[10px] text-muted"></span>
+    <div class="flex items-center justify-between mb-3 gap-2">
+      <h3 class="text-headline font-semibold text-text flex items-center gap-1.5 flex-shrink-0">${ic('wand', 20, 'text-ai-text')}AI 장소 추천</h3>
+      <span id="rc-quota" class="text-caption1 text-text-2 text-right"></span>
     </div>
     <div id="rc-body"></div>
   `, (el) => {
@@ -86,47 +87,41 @@ export async function openRecommend(store, { anchor = null } = {}) {
       $('#rc-quota', el).textContent = quotaText();
       setHTML($('#rc-body', el), html`
         ${access.allowed ? formHtml() : lockedHtml()}
-        <div id="rc-progress" class="hidden mt-2 text-[11px] text-ai-200"></div>
+        <div id="rc-progress" class="hidden mt-3 text-label2 text-text-2"></div>
         <div id="rc-result" class="mt-3">${state.result ? resultHtml(state.result) : ''}</div>
         <div id="rc-recent" class="mt-4">${recentHtml()}</div>`);
     }
 
     function lockedHtml() {
-      if (!access.google) {
-        return html`
-          <div class="glass-card p-3 rounded-2xl text-[11px] text-soft space-y-2">
-            <p>AI 추천은 관리자가 허용한 사람만 쓸 수 있어요. <b>Google 로그인</b> 후 사용을 요청할 수 있어요.</p>
-            <button data-action="google" class="btn-ghost w-full py-2"><i class="fa-brands fa-google mr-1"></i>Google 로그인</button>
-          </div>`;
-      }
       return html`
-        <div class="glass-card p-3 rounded-2xl text-[11px] text-soft space-y-2">
-          <p>AI 추천은 관리자가 허용한 사람만 쓸 수 있어요.</p>
-          ${access.requested
-            ? html`<p class="text-warn-200"><i class="fa-solid fa-hourglass-half mr-1"></i>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</p>`
-            : html`<button data-action="request" class="btn-primary w-full">사용 요청하기</button>`}
+        <div class="rounded-16 border border-line-3 p-4 text-label1 text-text-2 space-y-3 break-keep">
+          <p>AI 추천은 관리자가 허용한 사람만 쓸 수 있어요.${!access.google ? html` <b>Google 로그인</b> 후 사용을 요청할 수 있어요.` : ''}</p>
+          ${!access.google ? html`<button data-action="google" class="btn btn-l btn-fill">${ic('google', 16)}Google 로그인</button>`
+            : access.requested ? html`<p class="flex gap-1.5 text-caution-text">${ic('clock', 16, 'mt-0.5')}<span>사용을 요청했어요. 관리자가 승인하면 바로 쓸 수 있어요.</span></p>`
+            : html`<button data-action="request" class="btn btn-l btn-brand">사용 요청하기</button>`}
         </div>`;
     }
 
     function formHtml() {
+      const radio = (v, label) => html`<label class="flex items-center gap-1.5 min-h-11 min-w-0"><input type="radio" name="rc-scope" value="${v}" ${state.scope === v ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0"><span class="break-keep">${label}</span></label>`;
       return html`
         <div class="space-y-2">
-          <div class="flex gap-1.5">
-            <input id="rc-keyword" class="input" maxlength="${KEYWORD_MAX}" placeholder="예: 현지인 야키니쿠 · 사진 찍기 좋은 명소" value="${state.keyword}">
-            <button data-action="run" class="btn-primary !w-auto px-4 flex-shrink-0" ${state.busy ? 'disabled' : ''}>추천</button>
+          <div class="flex gap-2">
+            <input id="rc-keyword" class="input min-w-0" maxlength="${KEYWORD_MAX}" placeholder="예: 현지인 야키니쿠 · 사진 찍기 좋은 명소" value="${state.keyword}">
+            <button data-action="run" class="btn btn-brand !h-auto" ${state.busy ? 'disabled' : ''}>추천</button>
           </div>
-          <div class="flex flex-wrap gap-1">
-            ${EXAMPLES.map((x) => html`<button data-action="example" data-text="${x}" class="text-[10px] px-2 py-0.5 rounded-full bg-field text-soft border border-line-2">${x}</button>`)}
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar py-1.5">
+            ${EXAMPLES.map((x) => html`<button data-action="example" data-text="${x}" class="btn btn-s btn-line !rounded-full">${x}</button>`)}
           </div>
-          <div class="flex items-center gap-3 text-[11px] text-soft">
-            ${anchor ? html`<label class="flex items-center gap-1"><input type="radio" name="rc-scope" value="anchor" ${state.scope === 'anchor' ? 'checked' : ''} class="accent-brand-check">${anchor.name || '기준점'} 근처</label>` : ''}
-            <label class="flex items-center gap-1"><input type="radio" name="rc-scope" value="all" ${state.scope === 'all' ? 'checked' : ''} class="accent-brand-check">${store.trip.destination || '여행지'} 전체</label>
+          <div class="flex flex-wrap items-center gap-x-4 text-label1 text-text">
+            ${anchor ? radio('anchor', `${anchor.name || '기준점'} 근처`) : ''}
+            ${radio('all', `${store.trip.destination || '여행지'} 전체`)}
             <span class="flex-1"></span>
-            <span class="text-[10px] text-faint">10곳 추천</span>
+            <span class="text-caption1 text-text-3 whitespace-nowrap">10곳 추천</span>
           </div>
-          ${anchor ? html`<label id="rc-area-box" class="${state.scope === 'anchor' ? 'flex' : 'hidden'} items-center gap-2 text-[11px] text-soft">
+          ${anchor ? html`<label id="rc-area-box" class="${state.scope === 'anchor' ? 'flex' : 'hidden'} items-center gap-2 text-label1 text-text-2">
             <span class="flex-shrink-0">검색 지역</span>
-            <input id="rc-area" class="input !py-1.5" maxlength="40" placeholder="동네 · 역 이름 (예: 난바)" value="${state.area}"></label>` : ''}
+            <input id="rc-area" class="input min-w-0" maxlength="40" placeholder="동네 · 역 이름 (예: 난바)" value="${state.area}"></label>` : ''}
         </div>`;
     }
 
@@ -144,39 +139,36 @@ export async function openRecommend(store, { anchor = null } = {}) {
 
     function itemActions(it, i) {
       const st = it._st;
-      const edit = html`<button data-action="edit" data-i="${i}" title="직접 편집해서 추가" class="px-2.5 py-1.5 rounded-xl bg-field text-body text-[11px] border border-line-2"><i class="fa-solid fa-pen"></i></button>`;
-      const maps = html`<a href="${mapsSearch(it, store.trip.destination)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-field text-body text-[11px] font-bold border border-line-2"><i class="fa-solid fa-map-location-dot"></i></a>`;
-      if (st?.state === 'checking') return html`<p class="text-[11px] text-ai-200 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>구글 지도에서 확인 중...</p>`;
-      if (st?.state === 'added') return html`<p class="text-[11px] text-ok-300 mt-2"><i class="fa-solid fa-circle-check mr-1"></i>추가됨${st.name && normPlaceName(st.name) !== normPlaceName(it.name) ? ` · ${st.name}` : ''}${st.noLocation ? ' · 위치 없음' : ''}</p>`;
-      if (st?.state === 'skipped') return html`<p class="text-[11px] text-faint mt-2">건너뜀 · <button data-action="add" data-i="${i}" class="underline">다시 확인</button></p>`;
+      const edit = html`<button data-action="edit" data-i="${i}" aria-label="직접 편집해서 추가" title="직접 편집해서 추가" class="btn btn-fill !w-11 !px-0 !h-11">${ic('edit', 20)}</button>`;
+      const maps = html`<a href="${mapsSearch(it, store.trip.destination)}" target="_blank" rel="noopener" aria-label="구글 지도에서 보기" class="btn btn-fill !w-11 !px-0 !h-11">${ic('map', 20)}</a>`;
+      const sub = (action, label, cls = 'btn-fill') => html`<button data-action="${action}" data-i="${i}" class="btn btn-s ${cls}">${label}</button>`;
+      if (st?.state === 'checking') return html`<p class="flex items-center gap-1.5 text-label2 text-text-2 mt-2">${ic('refresh', 16, 'animate-spin')}구글 지도에서 확인 중…</p>`;
+      if (st?.state === 'added') return html`<p class="flex items-center gap-1.5 text-label2 text-positive-text mt-2">${ic('circleCheck', 16)}추가됨${st.name && normPlaceName(st.name) !== normPlaceName(it.name) ? ` · ${st.name}` : ''}${st.noLocation ? ' · 위치 없음' : ''}</p>`;
+      if (st?.state === 'skipped') return html`<p class="text-label2 text-text-3 mt-2">건너뜀 · <button data-action="add" data-i="${i}" class="touch-area underline">다시 확인</button></p>`;
       if (st?.state === 'mismatch') {
         const g = st.g;
         return html`
-          <div class="mt-2 p-2 rounded-xl bg-warn-500/10 border border-warn-500/30 text-[11px] text-warn-100 space-y-1.5">
-            <p><b>⚠️ 다른 곳일 수 있어요.</b> 구글에서 찾은 곳: <b>${g.name}</b>${g.zone ? ` · ${g.zone}` : ''}</p>
-            <div class="flex flex-wrap gap-1.5">
-              <button data-action="add-as" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-warn-500/20 border border-warn-400/40 font-bold">이걸로 추가</button>
-              <button data-action="skip" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-field text-soft">건너뛰기</button>
-              <button data-action="edit" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-field text-soft">직접 편집</button>
-              ${g.mapsUrl ? html`<a href="${g.mapsUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-field text-soft">구글에서 보기</a>` : ''}
+          <div class="mt-2 p-3 rounded-12 bg-caution-soft text-label2 text-text space-y-3 break-keep">
+            <p class="flex gap-1.5">${ic('warn', 16, 'mt-0.5 text-caution-text')}<span><b>다른 곳일 수 있어요.</b> 구글에서 찾은 곳: <b>${g.name}</b>${g.zone ? ` · ${g.zone}` : ''}</span></p>
+            <div class="flex flex-wrap gap-x-2 gap-y-3">
+              ${sub('add-as', '이걸로 추가', 'btn-brand')}${sub('skip', '건너뛰기')}${sub('edit', '직접 편집')}
+              ${g.mapsUrl ? html`<a href="${g.mapsUrl}" target="_blank" rel="noopener" class="btn btn-s btn-fill">구글에서 보기</a>` : ''}
             </div>
           </div>`;
       }
       if (st?.state === 'notfound' || st?.state === 'error') {
         return html`
-          <div class="mt-2 p-2 rounded-xl bg-field/80 text-[11px] text-soft space-y-1.5">
+          <div class="mt-2 p-3 rounded-12 bg-fill text-label2 text-text-2 space-y-3 break-keep">
             <p>${st.state === 'notfound' ? '구글 지도에서 찾지 못했어요.' : st.msg}</p>
-            <div class="flex flex-wrap gap-1.5">
-              ${st.state === 'error' ? html`<button data-action="add" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-raised">다시 시도</button>` : ''}
-              <button data-action="add-noloc" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-raised">위치 없이 추가</button>
-              <button data-action="edit" data-i="${i}" class="px-2.5 py-1 rounded-lg bg-raised">직접 편집</button>
+            <div class="flex flex-wrap gap-x-2 gap-y-3">
+              ${st.state === 'error' ? sub('add', '다시 시도', 'btn-line') : ''}${sub('add-noloc', '위치 없이 추가', 'btn-line')}${sub('edit', '직접 편집', 'btn-line')}
             </div>
           </div>`;
       }
-      if (isDupItem(it)) return html`<div class="flex gap-1.5 mt-2"><span class="flex-1 py-1.5 rounded-xl bg-field text-muted text-[11px] text-center">이미 있음</span>${maps}</div>`;
+      if (isDupItem(it)) return html`<div class="flex items-center gap-2 mt-2"><span class="flex-1 text-label2 text-text-3">이미 있음</span>${maps}</div>`;
       return html`
-        <div class="flex gap-1.5 mt-2">
-          <button data-action="add" data-i="${i}" class="flex-1 py-1.5 rounded-xl bg-brand text-on-brand text-[11px] font-black"><i class="fa-solid fa-plus mr-1"></i>추가</button>
+        <div class="flex gap-2 mt-2">
+          <button data-action="add" data-i="${i}" class="btn btn-brand flex-1 !h-11">${ic('plus', 16)}추가</button>
           ${edit}${maps}
         </div>`;
     }
@@ -185,14 +177,14 @@ export async function openRecommend(store, { anchor = null } = {}) {
       const cands = (r.items || []).map((it, i) => ({ it, i })).filter(({ it }) => selectable(it));
       const nSel = cands.filter(({ i }) => state.selected.has(i)).length;
       return html`
-        <div class="flex items-center justify-between mb-1.5">
-          <p class="text-[11px] text-soft"><b class="text-strong">"${r.keyword}"</b> · ${r.scope === 'anchor' && (r.area || r.anchor) ? `${r.area || r.anchor} 근처` : '여행지 전체'}</p>
-          ${r.cached ? html`<span class="text-[10px] text-faint">저장된 결과 · ${ago(r.created_at)}</span>` : ''}
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-label1 text-text-2 min-w-0"><b class="font-semibold text-text">"${r.keyword}"</b> · ${r.scope === 'anchor' && (r.area || r.anchor) ? `${r.area || r.anchor} 근처` : '여행지 전체'}</p>
+          ${r.cached ? html`<span class="text-caption1 text-text-3 whitespace-nowrap">저장된 결과 · ${ago(r.created_at)}</span>` : ''}
         </div>
         ${cands.length > 1 ? html`
-          <div class="flex items-center justify-between mb-1.5 text-[11px]">
-            <button data-action="sel-all" class="text-brand">${nSel === cands.length ? '선택 해제' : '전체 선택'}</button>
-            <button data-action="add-selected" class="px-3 py-1 rounded-lg ${nSel ? 'bg-brand text-on-brand font-black' : 'bg-field text-faint'}" ${nSel && !state.adding ? '' : 'disabled'}>
+          <div class="flex items-center justify-between mb-3">
+            <button data-action="sel-all" class="touch-area text-label1 font-semibold text-brand-text">${nSel === cands.length ? '선택 해제' : '전체 선택'}</button>
+            <button data-action="add-selected" class="btn btn-s ${nSel ? 'btn-brand' : 'btn-fill'}" ${nSel && !state.adding ? '' : 'disabled'}>
               ${state.adding ? state.adding : `선택한 ${nSel}곳 추가`}</button>
           </div>` : ''}
         ${r.items?.length ? html`<div class="space-y-2">${r.items.map((it, i) => {
@@ -201,22 +193,22 @@ export async function openRecommend(store, { anchor = null } = {}) {
           const home = priceInHome(priced, store.budget);
           const cat = it.category_id ? store.category(it.category_id) : null;
           return html`
-            <div class="glass-card p-3 rounded-2xl">
-              <div class="flex items-start gap-2">
-                ${selectable(it) ? html`<input type="checkbox" data-sel="${i}" class="accent-brand-check mt-1 flex-shrink-0" ${state.selected.has(i) ? 'checked' : ''}>` : ''}
+            <div class="rounded-16 border border-line-3 p-3">
+              <div class="flex items-start gap-1">
+                ${selectable(it) ? html`<label class="w-11 h-11 -ml-3 -mt-2.5 flex items-center justify-center flex-shrink-0"><input type="checkbox" data-sel="${i}" aria-label="${it.name} 선택" class="accent-brand-check w-5 h-5 flex-shrink-0" ${state.selected.has(i) ? 'checked' : ''}></label>` : ''}
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs font-bold text-strong truncate">${it.name}${it.local_name && it.local_name !== it.name ? html` <span class="font-normal text-muted">${it.local_name}</span>` : ''}</p>
-                  <p class="text-[10px] text-muted truncate">${[cat ? cat.name : it.kind_text, it.zone].filter(Boolean).join(' · ')}${price ? html` · <span class="text-ok-400 font-mono font-bold">${price}</span>` : ''}${home ? ` (${home})` : ''}</p>
+                  <p class="text-body2 font-semibold text-text truncate">${it.name}${it.local_name && it.local_name !== it.name ? html` <span class="text-label2 font-normal text-text-3">${it.local_name}</span>` : ''}</p>
+                  <p class="text-label2 text-text-2 break-keep">${[cat ? cat.name : it.kind_text, it.zone].filter(Boolean).join(' · ')}${price ? html` · <span class="font-semibold text-text tabular-nums">${price}</span>` : ''}${home ? ` (${home})` : ''}</p>
                 </div>
-                ${it.warn ? html`<span class="flex-shrink-0 inline-flex items-center h-[18px] px-1.5 rounded border text-[9px] font-bold bg-danger-500/20 text-danger-300 border-danger-500/40">⚠️ ${it.warn}</span>` : ''}
+                ${it.warn ? html`<span class="flex-shrink-0 inline-flex items-center gap-1 h-5 px-2 rounded-full bg-negative-soft text-negative-text text-caption1 font-semibold">${ic('warn', 16)}${it.warn}</span>` : ''}
               </div>
-              ${it.reason ? html`<p class="text-[11px] text-soft mt-1">${it.reason}</p>` : ''}
+              ${it.reason ? html`<p class="text-label1 text-text-2 mt-1 break-keep">${it.reason}</p>` : ''}
               ${itemActions(it, i)}
             </div>`;
-        })}</div>` : emptyCard(r.no_search ? 'AI 가 검색을 하지 못했어요. 검색 지역을 동네 · 역 이름(예: 난바)으로 바꿔 다시 시도해 주세요.' : '조건에 맞는 장소를 찾지 못했어요. 키워드를 바꿔 보세요.')}
-        <div class="mt-2 p-2.5 rounded-xl bg-ai-500/10 border border-ai-400/30 text-[10px] text-ai-100 space-y-1.5" id="rc-evidence"></div>
-        ${r.cached && access.allowed ? html`<button data-action="rerun" class="w-full mt-2 py-2 text-[11px] text-muted"><i class="fa-solid fa-rotate mr-1"></i>새로 추천받기 (횟수 사용)</button>` : ''}
-        <p class="text-[10px] text-faint mt-1">[추가]를 누르면 구글 지도에서 실제 장소를 확인해 바로 저장해요. 이름이 다르면 ⚠️로 알려드려요.</p>`;
+        })}</div>` : emptyCard(r.no_search ? 'AI가 검색을 하지 못했어요. 검색 지역을 동네 · 역 이름(예: 난바)으로 바꿔 다시 시도해 주세요.' : '조건에 맞는 장소를 찾지 못했어요. 키워드를 바꿔 보세요.')}
+        <div class="mt-3 p-3 rounded-12 bg-fill text-label2 space-y-1.5" id="rc-evidence"></div>
+        ${r.cached && access.allowed ? html`<button data-action="rerun" class="btn btn-l btn-line mt-3">${ic('refresh', 16)}새로 추천받기 (횟수 사용)</button>` : ''}
+        <p class="text-caption1 text-text-3 mt-2 break-keep">[추가]를 누르면 구글 지도에서 실제 장소를 확인해 바로 저장해요. 이름이 다르면 알려드려요.</p>`;
     }
 
     // 결과 부분만 다시 그림 (입력 중인 키워드는 건드리지 않음)
@@ -314,12 +306,12 @@ export async function openRecommend(store, { anchor = null } = {}) {
       const list = state.recent.filter((x) => x.key !== state.result?.key);
       if (!list.length) return '';
       return html`
-        <p class="text-[11px] font-bold text-soft mb-1.5">최근 추천 (함께 보기)</p>
-        <div class="space-y-1">${list.map((x) => html`
-          <button data-action="open-recent" data-key="${x.key}" class="w-full text-left px-2.5 py-2 rounded-xl bg-field/70 border border-line-3 flex items-center justify-between gap-2">
-            <span class="min-w-0"><span class="block text-[11px] text-strong truncate">${x.keyword}</span>
-              <span class="block text-[10px] text-faint truncate">${x.scope || ''} · ${x.count}곳 · ${x.created_by_name || '멤버'} · ${ago(x.created_at)}</span></span>
-            <i class="fa-solid fa-chevron-right text-[10px] text-faint"></i>
+        <p class="text-label1 font-semibold text-text-2 mb-1">최근 추천 (함께 보기)</p>
+        <div class="divide-y divide-line-3">${list.map((x) => html`
+          <button data-action="open-recent" data-key="${x.key}" class="w-full text-left py-2 min-h-11 flex items-center justify-between gap-2">
+            <span class="min-w-0"><span class="block text-body2 text-text truncate">${x.keyword}</span>
+              <span class="block text-caption1 text-text-3 truncate">${x.scope || ''} · ${x.count}곳 · ${x.created_by_name || '멤버'} · ${ago(x.created_at)}</span></span>
+            ${ic('chevR', 16, 'text-text-3')}
           </button>`)}</div>`;
     }
 
@@ -354,7 +346,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
       const prog = $('#rc-progress', el);
       prog.classList.remove('hidden');
       const ticker = progressTicker((text, done) => {
-        setHTML(prog, html`<i class="fa-solid fa-spinner fa-spin mr-1"></i>${text}${done.length ? html` <span class="text-faint">(${done.join(' · ')})</span>` : ''}`);
+        setHTML(prog, html`<span class="flex items-start gap-1.5">${ic('refresh', 16, 'animate-spin mt-0.5')}<span>${text}${done.length ? html` <span class="text-text-3">(${done.join(' · ')})</span>` : ''}</span></span>`);
       });
       try {
         const b = store.budget || {};
@@ -369,7 +361,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
           dates: store.trip.start_date ? `${store.trip.start_date}${store.trip.end_date ? ` ~ ${store.trip.end_date}` : ''}` : null,
           existing: store.list('places').map((p) => p.name).slice(0, 150),
           currency: b.local_currency || null,
-          // AI 가 이 중에서 카테고리를 고름 (커스텀 먼저)
+          // AI가 이 중에서 카테고리를 고름 (커스텀 먼저)
           categories: store.categories().map((c) => ({ id: c.id, name: c.name, kind: c.kind })).slice(0, 40),
           force,
         }, ticker.onEvent);
@@ -377,8 +369,8 @@ export async function openRecommend(store, { anchor = null } = {}) {
         if (!r.cached) state.recent = null;   // 새 결과가 생겼으니 최근 목록 다시 받기
         showResult(r);
         loadRecent();
-        if (r.no_search) toast('이번에는 AI 가 검색을 하지 못했어요 (횟수는 안 줄어요). 검색 지역을 동네 · 역 이름으로 바꿔 다시 눌러 주세요.', 'error');
-        else toast(r.cached ? '24시간 안에 같은 추천이 있어서 저장된 결과를 보여드려요.' : `${r.items?.length || 0}곳을 추천받았어요.`);
+        if (r.no_search) toast('AI가 검색하지 못했어요 · 횟수는 안 줄어요', 'error');
+        else toast(r.cached ? '24시간 안에 받은 추천을 다시 보여드려요.' : `${r.items?.length || 0}곳을 추천받았어요.`);
       } catch (e) {
         toast(e.message, 'error');
         if (e.code === 'AI_NOT_ALLOWED' || e.code === 'GOOGLE_REQUIRED') { access = await getAccess(true); render(); }

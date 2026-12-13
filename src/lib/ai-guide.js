@@ -101,5 +101,5 @@ export function guideTargetIds(card, data) {
 export function guideBody(result, today, ids = []) {
   const src = (result.sources || []).slice(0, 6)
     .map((s) => `[${String(s.title || '출처').replace(/[[\]]/g, '')}](${s.uri})`).join(' · ');
-  return `${numberedToLinks(String(result.body || '').trim(), ids)}\n\n---\n*AI 가 ${today} 에 만든 안내예요. 바뀔 수 있으니 중요한 건 다시 확인하세요.*${src ? `\n\n출처: ${src}` : ''}`.slice(0, 19000);
+  return `${numberedToLinks(String(result.body || '').trim(), ids)}\n\n---\n*AI가 ${today} 에 만든 안내예요. 바뀔 수 있으니 중요한 건 다시 확인하세요.*${src ? `\n\n출처: ${src}` : ''}`.slice(0, 19000);
 }

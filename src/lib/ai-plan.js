@@ -173,13 +173,13 @@ export function validatePlan(raw, ctx, { getPlace, getItem, categoryOf = () => n
         added++;
       }
     }
-    // AI 가 빠뜨린 고정 일정은 시간 순서에 맞춰 다시 넣음
+    // AI가 빠뜨린 고정 일정은 시간 순서에 맞춰 다시 넣음
     fixedIds.forEach((id, i) => {
       if (seenFixed.has(i + 1)) return;
       const t = shortHM(getItem(id)?.start_time);
       const at = t ? rows.findIndex((r) => rowTime(r, getItem) && rowTime(r, getItem) > t) : -1;
       rows.splice(at < 0 ? rows.length : at, 0, { kind: 'fixed', itemId: id });
-      warnings.push('AI 가 빠뜨린 남길 일정을 다시 넣었어요.');
+      warnings.push('AI가 빠뜨린 남길 일정을 다시 넣었어요.');
     });
     // 시간 순서가 뒤집힌 곳 표시
     let last = null;
