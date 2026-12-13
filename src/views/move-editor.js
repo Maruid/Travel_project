@@ -17,7 +17,7 @@ import { walletsOf, hasV20, hasV21 } from '../lib/ledger-data.js';
 
 const unitText = (c) => unitOf(c) ?? c;
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line-2'}`;
 
 // prefill: 새로 만들 때 채울 값 (공금 부족 안내에서 열 때)
 export function openMoveEditor(store, kind, id = null, prefill = {}) {

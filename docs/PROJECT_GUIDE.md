@@ -148,7 +148,7 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
    `places.js`도 지도 라이브러리를 `loadMapLib()`로 나중에 불러옵니다(리스트 먼저, 지도는 준비되면 붙임). 지도 관련 코드는 `map`이 null일 수 있다고 가정합니다. 편집기와 위치 검토는 시작할 때 `await loadMapLib()`을 합니다.
    지도 CSS(leaflet, maplibre)는 `components/map.js`에서 import합니다.
    아이콘은 Font Awesome **solid만** 씁니다. 브랜드 아이콘은 Google·YouTube 2개뿐이고 `styles.css`의 SVG 마스크로 그립니다. 새 브랜드 아이콘이 필요하면 같은 방식으로 추가합니다(regular·brands 글꼴은 받지 않음).
-   글꼴: Noto Sans KR 400·700·900, Outfit(숫자) 400·800만 받습니다.
+   글꼴: Pretendard 가변 글꼴 하나(`src/fonts/PretendardVariable.woff2`).
    `more.js`, `place-import.js`는 `places.js`를 정적 import하면 안 됩니다. 필요하면 `await import('./places.js')`를 씁니다.
    공용 설정은 `lib/prefs.js` 같은 작은 모듈로 뺍니다.
 6. 바텀시트는 `openSheet(content, onMount)`로 엽니다. `onMount`가 cleanup 함수를 반환하면 닫힐 때 호출됩니다. 다른 시트를 열면 이전 시트의 cleanup이 먼저 실행됩니다.
@@ -160,8 +160,8 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
    - 흰색은 구분: `strong`은 테마에 따라 바뀔 수 있는 제목색, `on-color`는 진한 채움·사진 위에서 계속 흰색. 검정은 `scrim`(가리는 막), `media`(사진 보기 바탕)
    - 새 색이 필요하면 `theme.css`에 역할 이름으로 추가합니다.
    - 따로 관리: 멤버·카테고리·가이드 카드처럼 데이터를 구분하는 색, 아이콘 구분색(고르기 창·사용 방법), 지도 위 핀·동선, 지도 이미지(`report-map.js`), 그림자 검정, `index.html` theme-color·앱 아이콘·manifest.
-   - **화면 테마** (2026-11-30): 네온(기본, `@theme` 값) · 어둡게 · 밝게 · 파스텔 · 여행 노트 + 폰 설정 따르기(밝은 모드=밝게, 어두운 모드=어둡게). `lib/app-theme.js` 가 `<html>`에 `data-theme` · `data-scheme`(light/dark)을 넣고 상단 `theme-color` 갱신, `app:theme` 이벤트를 보냄(지도 · 안드로이드 상태 표시줄 아이콘 색이 따라감). 기기별 저장 `PREF_APP_THEME`, 처음 값 네온.
-     - 테마 값은 `:root[data-theme="…"]`, 밝은 테마 공통 상태색은 `:root[data-scheme="light"]`. 새 색 변수나 새 상태색 단계를 쓰면 밝은 테마 값도 추가합니다(`tests/app-theme.test.js`가 상태색 단계와 대비를 검사).
+   - **화면 테마** (2026-12-13 리뉴얼): 밝게 · 어둡게 · 폰 설정 따르기(기본). `lib/app-theme.js` 가 `<html>`에 `data-theme` · `data-scheme` 을 넣음. 색 값은 `src/styles/tokens.css` · `brand.css`(`docs/design` 사본), 여행 전용 색은 `theme.css`.
+     - **디자인 전환 중**: 일정 탭과 함께 쓰는 부품만 새 디자인(`docs/design/DESIGN_RULES.md`). 나머지 화면은 `theme.css` 의 예전 역할 이름 → 토큰 연결과 `styles/legacy.css` 로 동작. 화면을 바꿀 때마다 `tests/design-rules.test.js` 목록에 더하고, 다 바꾸면 둘과 Font Awesome 을 지움. 아이콘은 `lib/icon-html.js` 의 `ic()` · `faIc()`(그림은 `tools/montage-icons.cjs` → `lib/icons.js`).
      - **데이터 구분색을 글자색으로 쓸 때는** `style="color:…"` 대신 `data-ink style="--ink:…"` (밝은 테마에서 진하게 섞어 읽히게 함, `styles.css`). 채움색 위 글자는 `on-color`.
      - 항상 어두운 곳(사진 크게 보기, 사진 위 표시)은 `data-surface="dark"`.
 

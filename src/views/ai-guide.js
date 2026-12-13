@@ -77,7 +77,7 @@ export async function openAiGuide(store) {
               </div>
               <div class="flex flex-col items-end gap-1 flex-shrink-0">
                 <button data-action="make" data-card="${c.key}" ${blocked || busy ? 'disabled' : ''}
-                  class="px-3 h-8 rounded-xl text-[11px] font-bold border ${blocked || busy ? 'bg-field text-faint border-line/10' : 'bg-ai-500/25 text-ai-100 border-ai-400/50'}">
+                  class="px-3 h-8 rounded-xl text-[11px] font-bold border ${blocked || busy ? 'bg-field text-faint border-line-2' : 'bg-ai-500/25 text-ai-100 border-ai-400/50'}">
                   ${running ? html`<i class="fa-solid fa-spinner fa-spin"></i>` : has ? '다시 만들기' : '만들기'}</button>
                 ${has ? html`<span class="text-[9px] text-ok-300/80 whitespace-nowrap"><i class="fa-solid fa-check mr-0.5"></i>${madeOn(has)} 만듦</span>` : ''}
                 ${left != null ? html`<span class="text-[9px] text-faint whitespace-nowrap">${left}/${access.card_limit}번 남음</span>` : ''}

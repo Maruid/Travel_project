@@ -37,7 +37,7 @@ export function openMapSettings(store, { onChange } = {}) {
   openSheet(html`
     <h3 class="text-base font-black text-strong mb-1"><i class="fa-solid fa-map text-brand mr-1"></i>지도 설정</h3>
     <p class="text-[11px] text-muted mb-3">${places.length ? '등록한 장소로 미리 보여줘요.' : '위치가 있는 장소를 등록하면 그 주변으로 미리 보여줘요.'} 바꾸면 이 기기에 바로 저장돼요.</p>
-    <div class="relative h-[34vh] min-h-48 rounded-2xl overflow-hidden border border-line/10">
+    <div class="relative h-[34vh] min-h-48 rounded-2xl overflow-hidden border border-line-2">
       <div id="ms-map" class="absolute inset-0"></div>
       <p id="ms-status" role="status" class="absolute left-2 right-2 bottom-2 z-[1000] hidden rounded-lg bg-page/90 px-2 py-1 text-center text-[11px] text-soft"></p>
     </div>

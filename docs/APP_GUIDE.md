@@ -100,17 +100,9 @@ io.github.maruid.travel://login
 - 로컬에서 앱 빌드(선택): Android Studio + JDK 21 → `npm run cap:sync` → `android/` 열기
 
 ## 7. 글꼴 (웹 · 앱 공통 내장)
-- `src/fonts/noto-sans-kr.woff2`(가변 100~900, 약 1.1MB) · `src/fonts/outfit.woff2`(약 33KB), `styles.css` 의 `@font-face`. Google Fonts 는 쓰지 않음.
-- Noto Sans KR 담은 글자: 한글 11,172자 + 자모 + 영문·숫자·기호(원 숫자 ①② 등). 일본어·한자 등 그 밖의 글자는 기기 기본 글꼴.
-- 다시 만들기 (fonttools):
-  ```
-  pip install fonttools brotli
-  # google/fonts 저장소의 ofl/notosanskr/NotoSansKR[wght].ttf, ofl/outfit/Outfit[wght].ttf
-  pyftsubset "NotoSansKR[wght].ttf" --text-file=kr-chars.txt --flavor=woff2 --layout-features='*' --output-file=noto-sans-kr.woff2
-  pyftsubset "Outfit[wght].ttf" --text-file=latin-chars.txt --flavor=woff2 --layout-features='*' --output-file=outfit.woff2
-  ```
-  - `kr-chars.txt`: U+AC00–D7A3, U+3131–318E, U+0020–007E, U+00A0–00FF, U+2000–206F, U+2100–214F, U+2190–22FF, U+2460–26FF, U+2713–2714, U+3000–303F, U+FF01–FF5E, ₩ € ￦
-  - 라이선스: `src/fonts/OFL-*.txt` (SIL Open Font License)
+
+- Pretendard 1.3.9 가변 글꼴 하나를 저장소에 넣어 씀: `src/fonts/PretendardVariable.woff2` (SIL OFL, `LICENSE-Pretendard.txt`).
+- 받는 법: `npm pack pretendard@1.3.9` → `dist/web/variable/woff2/PretendardVariable.woff2`.
 
 ## 8. 휴대폰에서 확인할 것 (처음 APK)
 1. 앱 열기 → 처음 실행 안내, 상태바·제스처 바에 화면이 가려지지 않는지

@@ -29,7 +29,7 @@ export function mount(root, store) {
     const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
     const canDrag = open.length > 1;
     const toggleBtn = (action, on, icon, label) => html`
-      <button data-action="${action}" class="px-2 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap flex items-center gap-1 ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-muted border-line/10'}">
+      <button data-action="${action}" class="px-2 py-1 rounded-lg border text-[10px] font-bold whitespace-nowrap flex items-center gap-1 ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-muted border-line-2'}">
         <i class="fa-solid ${icon} text-[9px]"></i>${label}</button>`;
 
     setHTML(root, html`
@@ -52,7 +52,7 @@ export function mount(root, store) {
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
             ${toggleBtn('hide-done', hideDone, 'fa-eye-slash', '완료 숨기기')}
             ${multi && me ? toggleBtn('mine', mineOnly, 'fa-user', '내 담당만') : ''}
-            <button data-action="template" class="px-2 py-1 rounded-lg border bg-field text-muted border-line/10 text-[10px] font-bold whitespace-nowrap">🧳 준비물 목록</button>
+            <button data-action="template" class="px-2 py-1 rounded-lg border bg-field text-muted border-line-2 text-[10px] font-bold whitespace-nowrap">🧳 준비물 목록</button>
           </div>
           <button data-action="add" class="px-2.5 py-1 rounded-lg bg-brand text-on-brand font-bold text-xs flex-shrink-0 whitespace-nowrap">+ 추가</button>
         </div>

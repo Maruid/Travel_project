@@ -41,7 +41,7 @@ export function flowHtml(store, d, { open }) {
   const lentTotal = [...f.lent.values()].reduce((s, v) => s + v, 0);
   const items = addedItems(d);
   const shortTotal = [...f.short.values()].reduce((s, v) => s + v, 0);   // 1원 미만은 계산 오차
-  const line = (no, label, value, { sub = '', strong = false, sign = '' } = {}) => html`<div class="flex justify-between gap-2 py-1.5 border-t border-line/5">
+  const line = (no, label, value, { sub = '', strong = false, sign = '' } = {}) => html`<div class="flex justify-between gap-2 py-1.5 border-t border-line-3">
     <div class="min-w-0"><span class="${strong ? 'text-strong font-bold' : 'text-body'}"><span class="text-faint mr-1">${no}</span>${label}</span>
       ${sub ? html`<span class="block text-[10px] text-faint">${sub}</span>` : ''}</div>
     <b class="font-mono whitespace-nowrap ${strong ? 'text-strong text-sm' : 'text-title'}">${sign}${money(value, H)}</b></div>`;
@@ -58,7 +58,7 @@ export function flowHtml(store, d, { open }) {
       <button data-action="st-fund" class="h-8 px-3 rounded-lg bg-brand/15 border border-brand/50 text-[11px] font-bold text-brand whitespace-nowrap active:scale-95"><i class="fa-solid fa-piggy-bank mr-1"></i>모은 여행비 ${fund ? '수정' : '입력'}<i class="fa-solid fa-chevron-right ml-1.5 text-[9px]"></i></button></div>
     ${fund ? line(no(), fund.totalKnown ? '처음 모은 돈' : '모은 여행비 (확인된 돈)', fund.total, {
       sub: `${fund.shares.map(([id, v]) => `${nm(id)} ${money(v, H)}`).join(' · ')}${fund.totalKnown ? '' : ' · 쓴 돈 + 남은 돈, 똑같이 모은 것으로 계산'}` }) : ''}
-    <details data-keep="added" ${open ? 'open' : ''} class="border-t border-line/5">
+    <details data-keep="added" ${open ? 'open' : ''} class="border-t border-line-3">
       <summary class="flex justify-between gap-2 py-1.5 cursor-pointer">
         <span class="min-w-0 text-body"><span class="text-faint mr-1">${no()}</span>${fund ? '추가로 낸 돈' : '각자 낸 함께 쓸 돈'} <i class="fa-solid fa-chevron-down text-[9px]"></i>
           <span class="block text-[10px] text-faint">${d.members.map((m) => `${m.display_name} ${money(f.added.get(m.id) || 0, H)}`).join(' · ')}</span></span>
@@ -76,7 +76,7 @@ export function flowHtml(store, d, { open }) {
     ${fund && Math.abs(fund.gap) >= 1 ? line(no(), fund.gap > 0 ? '기록에 없는 돈' : '기록보다 더 남은 돈', Math.abs(fund.gap), {
       sub: `남은 여행비가 기록(${money(fund.computed, H)})보다 ${fund.gap > 0 ? '적어요. 빠진 지출 · 수수료를 확인해 주세요' : '많아요'}. 지금은 똑같이 나눠요` }) : ''}
     ${fund && Math.abs(fund.fx) >= 1 ? line(no(), '환전 환율 차이', Math.abs(fund.fx), { sub: '설정 환율 하나로 계산해서 생긴 차이예요. 똑같이 나눠요' }) : ''}
-    <p class="text-[10px] text-faint pt-1.5 border-t border-line/5">${fund ? '①＋② ＝ 남은 공금 ＋ 쓴 돈' : '② ＝ 남은 공금 ＋ 쓴 돈'}${fund && (Math.abs(fund.gap) >= 1 || Math.abs(fund.fx) >= 1) ? ' (± 차이)' : ''}${f.refund.total >= 1
+    <p class="text-[10px] text-faint pt-1.5 border-t border-line-3">${fund ? '①＋② ＝ 남은 공금 ＋ 쓴 돈' : '② ＝ 남은 공금 ＋ 쓴 돈'}${fund && (Math.abs(fund.gap) >= 1 || Math.abs(fund.fx) >= 1) ? ' (± 차이)' : ''}${f.refund.total >= 1
       ? ` · 받은 환급 ${money(f.refund.total, H)} → 함께 쓴 돈은 실제 ${money(f.shared - f.refund.shared, H)}` : ''}${lentTotal >= 1 ? ` · 서로 대신 낸 개인 물건 ${money(lentTotal, H)}은 따로 정산해요` : ''}</p>
     ${shortTotal >= 1 ? html`<p class="text-warn-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>②에는 공금이 모자라서 낸 것으로 계산한 ${money(shortTotal, H)}이 들어 있어요. 실제로 낸 지갑과 다르면 고쳐 주세요.</p>` : ''}
     ${fund && fund.totalKnown && !fund.leftKnown && fund.computed < -1 ? html`<p class="text-warn-200 mt-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>모은 돈보다 ${money(-fund.computed, H)} 더 썼다고 적혀 있어요. 초과분은 실제로 낸 지갑 · 사람으로 바꿔 주세요.</p>` : ''}

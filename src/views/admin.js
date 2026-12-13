@@ -91,7 +91,7 @@ function aiSection(users, summary) {
         <div class="flex flex-wrap items-center gap-1">
           <button data-action="ai-grant" data-user="${u.user_id}" data-days="7" class="text-[10px] px-2 py-1 rounded bg-field text-body">7일</button>
           <button data-action="ai-grant" data-user="${u.user_id}" data-days="30" class="text-[10px] px-2 py-1 rounded bg-field text-body">30일</button>
-          <input type="date" id="ai-date-${u.user_id}" class="text-[10px] px-1.5 py-1 rounded bg-field text-body border border-line/10">
+          <input type="date" id="ai-date-${u.user_id}" class="text-[10px] px-1.5 py-1 rounded bg-field text-body border border-line-2">
           <button data-action="ai-grant" data-user="${u.user_id}" data-days="date" class="text-[10px] px-2 py-1 rounded bg-field text-body">날짜까지</button>
           <button data-action="ai-grant" data-user="${u.user_id}" data-days="perm" class="text-[10px] px-2 py-1 rounded bg-field text-body">영구</button>
           ${u.active ? html`<button data-action="ai-off" data-user="${u.user_id}" class="text-[10px] px-2 py-1 rounded bg-danger-500/15 text-danger-300">끄기</button>` : ''}
@@ -99,7 +99,7 @@ function aiSection(users, summary) {
         </div>
         ${u.daily_limit != null ? html`
           <div class="flex items-center gap-1 text-[10px] text-muted">하루 한도
-            <input type="number" min="0" max="1000" id="ai-limit-${u.user_id}" value="${u.daily_limit}" class="w-16 px-1.5 py-0.5 rounded bg-field text-title border border-line/10">회
+            <input type="number" min="0" max="1000" id="ai-limit-${u.user_id}" value="${u.daily_limit}" class="w-16 px-1.5 py-0.5 rounded bg-field text-title border border-line-2">회
             <button data-action="ai-limit" data-user="${u.user_id}" class="px-2 py-0.5 rounded bg-field text-body">저장</button>
           </div>` : ''}`}
     </div>`;

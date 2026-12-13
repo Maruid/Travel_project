@@ -34,7 +34,7 @@ export function mount(root, store, { readOnly = false } = {}) {
       <div class="p-4 space-y-3 ${readOnly ? '' : 'pb-20'}">
         ${readOnly
           ? html`<h2 class="text-xs font-bold text-strong"><i class="fa-solid fa-lightbulb text-brand mr-1"></i>가이드 카드</h2>`
-          : addBarHtml({ icon: 'fa-lightbulb', title: '가이드 카드', aiAction: 'ai-guide', aiLabel: 'AI 가이드', addLabel: '카드 추가' })}
+          : addBarHtml({ title: '가이드 카드', aiAction: 'ai-guide', aiLabel: 'AI 가이드', addLabel: '카드 추가' })}
         ${guides.length ? guides.map((g) => html`
           <article class="glass-card p-4 rounded-2xl border-l-4" style="border-left-color:${color(g.color)}">
             <div class="flex items-center justify-between mb-1.5 gap-2">
@@ -118,7 +118,7 @@ function openGuideEditor(store, id, tpl = null) {
       <div>
         <div class="flex items-center justify-between mb-1">
           <label class="label !mb-0">내용</label>
-          <div class="flex rounded-lg bg-field border border-line/10 p-0.5 text-[10px] font-bold">
+          <div class="flex rounded-lg bg-field border border-line-2 p-0.5 text-[10px] font-bold">
             <button type="button" data-action="mode" data-mode="edit" class="px-2.5 py-0.5 rounded-md bg-brand text-on-brand">편집</button>
             <button type="button" data-action="mode" data-mode="preview" class="px-2.5 py-0.5 rounded-md text-muted">미리보기</button>
           </div>
@@ -126,7 +126,7 @@ function openGuideEditor(store, id, tpl = null) {
         <div id="md-edit">
           <div class="flex gap-1 mb-1.5 overflow-x-auto no-scrollbar">
             ${FORMAT_BUTTONS.map((b) => html`
-              <button type="button" data-fmt="${b.kind}" title="${b.title}" class="flex-shrink-0 h-8 px-2.5 rounded-lg bg-field border border-line/10 text-[11px] text-body font-bold flex items-center gap-1">
+              <button type="button" data-fmt="${b.kind}" title="${b.title}" class="flex-shrink-0 h-8 px-2.5 rounded-lg bg-field border border-line-2 text-[11px] text-body font-bold flex items-center gap-1">
                 <i class="fa-solid ${b.icon} text-[10px]"></i>${b.label}</button>`)}
           </div>
           <textarea name="body_md" class="input font-mono" rows="9" maxlength="20000">${g.body_md}</textarea>

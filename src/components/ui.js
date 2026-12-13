@@ -1,14 +1,14 @@
 import { setHTML, html } from '../lib/dom.js';
-import { sheetOpened, sheetClosedByApp, sheetClosedByRoute, sheetIsOpen } from '../lib/back-nav.js';
+import { ic } from '../lib/icon-html.js';
+import { pickerOpened, pickerClosedByApp, sheetOpened, sheetClosedByApp, sheetClosedByRoute, sheetIsOpen } from '../lib/back-nav.js';
 
 // ---------- 토스트 ----------
 let toastTimer;
 // action: { label, onClick } → 알림 오른쪽 버튼 (되돌리기 · 지출 기록 등). 누르면 알림을 닫고 실행
 export function toast(msg, kind = 'info', { action = null } = {}) {
   const el = document.getElementById('toast');
-  const icon = kind === 'error' ? 'fa-circle-exclamation text-danger-400' : 'fa-circle-check text-brand';
-  setHTML(el, html`<span class="flex items-start gap-2"><i class="fa-solid ${icon} mt-0.5 flex-shrink-0"></i><span class="min-w-0 break-keep">${msg}</span>${action ? html`
-    <button data-toast-action class="self-center flex-shrink-0 ml-1 px-2 py-1 rounded-lg bg-brand/15 border border-brand/40 text-brand font-bold whitespace-nowrap">${action.label}</button>` : ''}</span>`);
+  setHTML(el, html`<span class="flex items-start gap-2">${kind === 'error' ? ic('alert', 20, 'text-negative') : ic('circleCheck', 20, 'text-brand-text')}<span class="min-w-0 break-keep">${msg}</span>${action ? html`
+    <button data-toast-action class="touch-area self-center flex-shrink-0 ml-1 text-brand-text font-semibold whitespace-nowrap">${action.label}</button>` : ''}</span>`);
   el.onclick = action ? (e) => {
     if (!e.target.closest('[data-toast-action]')) return;
     el.classList.add('hidden');
@@ -31,7 +31,7 @@ export function openSheet(content, onMount) {
   closeSheetSync();
   setHTML(document.getElementById('sheet-content'), html`
     ${content}
-    <button data-sheet-close class="w-full mt-4 py-2.5 rounded-xl bg-field text-soft font-bold text-xs hover:bg-raised transition">닫기</button>
+    <button data-sheet-close class="btn btn-l btn-fill mt-4">닫기</button>
   `);
   backdrop.classList.remove('hidden');
   requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
@@ -69,7 +69,7 @@ window.addEventListener('app:route', () => {
 });
 
 // ---------- 지우기 + 되돌리기 ----------
-export function removeWithUndo(store, table, id, msg = '삭제했습니다.', also = []) {
+export function removeWithUndo(store, table, id, msg = '삭제했어요.', also = []) {
   const rows = [[table, id], ...also];
   rows.forEach(([t, i]) => store.remove(t, i));
   toast(msg, 'info', { action: { label: '되돌리기', onClick: () => rows.forEach(([t, i]) => store.update(t, i, { deleted_at: null })) } });
@@ -80,14 +80,49 @@ export function confirmAction(message) {
   return window.confirm(message);
 }
 
+// 확인 창 (규칙 4장): 열려 있는 시트 위에 한 겹. 바깥 터치 · 뒤로가기 = 안 함. → Promise<boolean>
+export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger = false }) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'fixed inset-0 z-[80] flex items-end justify-center bg-scrim';
+    setHTML(el, html`
+      <div role="alertdialog" aria-modal="true" class="w-full max-w-md bg-surface rounded-t-24 p-5 shadow-float" style="padding-bottom:calc(var(--sp-20) + var(--sab))">
+        <h3 class="text-headline font-semibold text-text break-keep">${title}</h3>
+        ${desc ? html`<p class="text-body2 text-text-2 mt-1 break-keep">${desc}</p>` : ''}
+        <div class="grid grid-cols-2 gap-2 mt-5">
+          <button data-no class="btn btn-l btn-fill">${cancel}</button>
+          <button data-yes class="btn btn-l ${danger ? 'btn-fill !text-negative-text' : 'btn-brand'}">${ok}</button>
+        </div>
+      </div>`);
+    let done = false;
+    const finish = (value, byApp = true) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('app:route', onRoute);
+      el.remove();
+      if (byApp) pickerClosedByApp();
+      resolve(value);
+    };
+    const onRoute = () => finish(false, false);
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target.closest('[data-yes]')) finish(true);
+      else if (e.target === el || e.target.closest('[data-no]')) finish(false);
+    });
+    window.addEventListener('app:route', onRoute);
+    document.body.appendChild(el);
+    pickerOpened(() => finish(false, false));
+  });
+}
+
 // ---------- 공통 조각 ----------
-export const spinner = (text = '불러오는 중...') => html`
-  <div class="p-10 text-center text-muted text-xs flex flex-col items-center gap-3">
-    <i class="fa-solid fa-spinner fa-spin text-brand text-xl"></i><span>${text}</span>
+export const spinner = (text = '불러오는 중…') => html`
+  <div class="p-10 text-center text-text-2 text-label1 flex flex-col items-center gap-3">
+    ${ic('refresh', 24, 'animate-spin text-brand-text')}<span>${text}</span>
   </div>`;
 
 export const emptyCard = (text) => html`
-  <div class="glass-card p-6 text-center text-faint text-xs rounded-2xl">${text}</div>`;
+  <div class="p-6 text-center text-text-2 text-label1 rounded-16 border border-line-3 break-keep">${text}</div>`;
 
 export async function copyText(text, label = '텍스트') {
   try {

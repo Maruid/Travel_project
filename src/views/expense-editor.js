@@ -24,7 +24,7 @@ import { openRefundReceive } from './refund-receive.js';
 const METHODS = { card: '카드', cash: '현금', other: '기타' };
 const WALLET_ICON = { card: 'fa-credit-card', cash: 'fa-money-bill-wave' };
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap flex items-center gap-1 ${on
-  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line-2'}`;
 const chips = (name, list, cur) => html`<div class="flex flex-wrap gap-1.5">${list.map(([v, label, ic]) => html`
   <button type="button" data-chip="${name}" data-v="${v}" class="${chipCls(v === cur)}">${ic ? html`<i class="fa-solid ${ic} text-[10px]"></i>` : ''}${label}</button>`)}</div>`;
 
@@ -118,7 +118,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
           <button type="button" data-action="loc-clear" class="btn-ghost !py-1 text-muted" title="위치 지우기"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="x-link-box" class="hidden flex gap-1.5 mt-1.5"><input id="x-link" class="input" placeholder="구글 맵 링크 붙여넣기"><button type="button" data-action="loc-link-go" class="btn-ghost flex-shrink-0">확인</button></div>
-        <div id="x-map" class="hidden relative z-0 isolate h-64 mt-1.5 rounded-xl overflow-hidden border border-line/10"></div>
+        <div id="x-map" class="hidden relative z-0 isolate h-64 mt-1.5 rounded-xl overflow-hidden border border-line-2"></div>
         <p id="x-map-note" class="hidden text-[10px] text-faint mt-1"></p>
       </div>` : ''}
       <details ${e.note ? 'open' : ''}><summary class="label cursor-pointer">메모 <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
@@ -144,7 +144,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       cat: () => setHTML($('#x-cat', el), chips('category', cats.map((c) => [c, c, CAT_ICON[c]]), st.category)),
       src: () => {
         $('#x-src-box', el).classList.toggle('hidden', !srcShown());
-        setHTML($('#x-src', el), html`${st.multi ? html`<div class="p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
+        setHTML($('#x-src', el), html`${st.multi ? html`<div class="p-2.5 rounded-xl bg-page/60 border border-line-2 space-y-1.5">
             ${sources().map(([v, label]) => html`<div class="flex items-center gap-2">
               <span class="w-24 text-[11px] truncate text-body">${label}</span>
               <input data-pay="${v}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${st.pays[v] ?? ''}">
@@ -169,7 +169,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
             ${members.map((m) => html`<button type="button" data-share="${m.id}" class="${chipCls(!st.parts && !all && st.split.has(m.id))}" ${!st.parts && !all && st.split.has(m.id) ? '' : 'data-ink'} style="${!st.parts && !all && st.split.has(m.id) ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}
             ${v20 ? html`<button type="button" data-share="parts" class="${chipCls(st.parts)}"><i class="fa-solid fa-scissors text-[10px]"></i>나눠 적기</button>` : ''}
           </div>
-          ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
+          ${st.parts ? html`<div class="mt-2 p-2.5 rounded-xl bg-page/60 border border-line-2 space-y-1.5">
             <p class="text-[10px] text-muted">개인 몫만 적으면 남는 금액은 함께 쓴 돈이에요.</p>
             ${members.map((m) => html`<div data-calc-box><div class="flex items-center gap-2">
               <span class="w-20 flex-shrink-0 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name} 개인</span>
@@ -244,7 +244,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       if (pad?.key === key && pad.node.isConnected) return;
       closePad();
       const node = document.createElement('div');
-      node.className = 'mt-1.5 p-2 rounded-2xl bg-page/60 border border-line/10 touch-none scroll-mb-20';
+      node.className = 'mt-1.5 p-2 rounded-2xl bg-page/60 border border-line-2 touch-none scroll-mb-20';
       input.closest('[data-calc-box]').append(node);
       pad = { key, node };
       drawPad();
@@ -285,7 +285,7 @@ export function openExpenseEditor(store, id, { prepaid = false, prefill = {}, fr
       const got = refundReceived(e);
       setHTML(box, html`<label class="flex items-center gap-2 text-[11px] text-warn-200">
           <input type="checkbox" data-refund="on" ${r.on ? 'checked' : ''} class="accent-warn-400">택스리펀 대상</label>
-        ${r.on ? html`<div class="mt-1.5 p-2.5 rounded-xl bg-page/60 border border-line/10 space-y-1.5">
+        ${r.on ? html`<div class="mt-1.5 p-2.5 rounded-xl bg-page/60 border border-line-2 space-y-1.5">
           <div class="grid grid-cols-2 gap-2">
             <select data-refund="country" class="input !py-1.5"><option value="">나라 직접 입력</option>
               ${REFUND_COUNTRIES.map((x) => html`<option value="${x.code}" ${x.code === r.country ? 'selected' : ''}>${x.name}</option>`)}</select>

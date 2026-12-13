@@ -240,7 +240,7 @@ export function mount(root, store) {
           : html`<p class="text-[11px] text-faint">아직 직접 만든 카테고리가 없어요.</p>`}
         </div>` : html`<p class="text-[11px] text-faint">${store.isOwner ? '직접 만들기가 꺼져 있어요.' : 'owner 가 직접 만들기를 꺼두었어요.'}</p>`}
       ${store.isOwner ? html`
-        <label class="flex items-start gap-2 mt-3 pt-3 border-t border-line/5 cursor-pointer">
+        <label class="flex items-start gap-2 mt-3 pt-3 border-t border-line-3 cursor-pointer">
           <input type="checkbox" data-action="allow-cats" ${allow ? 'checked' : ''} class="accent-brand-check mt-0.5 w-4 h-4">
           <span class="text-[11px] text-soft">카테고리 직접 만들기 허용
             <span class="block text-[10px] text-faint">끄면 모든 멤버가 기본 카테고리만 써요.</span></span>

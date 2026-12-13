@@ -15,7 +15,7 @@ export function openReportExport(store, { includePrepaid }) {
   let dead = false; let token = 0;
   const drop = () => { st.result?.images.forEach((i) => URL.revokeObjectURL(i.url)); st.result = null; };
   const stamp = () => todayIn(store.trip.timezone).replaceAll('-', '');
-  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full flex items-center gap-2.5 p-3 rounded-2xl bg-field/80 border border-line/10 text-left disabled:opacity-50">
+  const btn = (action, icon, title, desc) => html`<button data-action="${action}" ${st.busy ? 'disabled' : ''} class="w-full flex items-center gap-2.5 p-3 rounded-2xl bg-field/80 border border-line-2 text-left disabled:opacity-50">
     <i class="fa-solid ${icon} text-brand w-5 text-center"></i>
     <span class="min-w-0"><span class="block text-xs font-bold text-strong">${title}</span><span class="block text-[10px] text-muted">${desc}</span></span></button>`;
   const check = (key, label) => html`<label class="flex items-center gap-1.5 text-[11px] text-body"><input type="checkbox" data-opt="${key}" ${st[key] ? 'checked' : ''} ${st.busy ? 'disabled' : ''} class="accent-brand-check">${label}</label>`;
@@ -26,7 +26,7 @@ export function openReportExport(store, { includePrepaid }) {
   const mapOptions = () => {
     const info = st.info;
     const total = info ? info.dayCount + (st.withOverview ? 1 : 0) : 0;
-    return html`<div class="mt-2 p-3 rounded-2xl bg-field/50 border border-line/10 space-y-2">
+    return html`<div class="mt-2 p-3 rounded-2xl bg-field/50 border border-line-2 space-y-2">
       <p class="text-[11px] font-bold text-soft">구성</p>${seg('withOverview', [[false, '날짜별만'], [true, '전체 요약 + 날짜별']])}
       <p class="text-[11px] font-bold text-soft">저장 방식</p>${seg('split', [[false, '긴 이미지 1장'], [true, '여러 장']])}
       ${info && st.split && total ? html`<p class="text-[10px] text-muted">${st.withOverview ? `전체 요약 1장 + 날짜별 ${info.dayCount}장 = ` : '날짜별 '}모두 ${total}장</p>` : ''}
@@ -68,7 +68,7 @@ export function openReportExport(store, { includePrepaid }) {
       ${st.result ? html`<div class="mt-2">
         ${st.result.notice ? html`<p class="mb-1.5 text-[11px] text-warn-200">${st.result.notice}</p>` : ''}
         <button data-action="rx-save" class="btn-primary">이미지 저장${st.result.images.length > 1 ? ` (${st.result.images.length}장)` : ''}</button>
-        ${st.result.images.map((i, n) => html`<img src="${i.url}" alt="만든 이미지 미리 보기 ${n + 1}" class="w-full mt-2 rounded-xl border border-line/10">`)}
+        ${st.result.images.map((i, n) => html`<img src="${i.url}" alt="만든 이미지 미리 보기 ${n + 1}" class="w-full mt-2 rounded-xl border border-line-2">`)}
       </div>` : ''}`);
 
     async function make(kind) {

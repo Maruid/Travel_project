@@ -1,75 +1,57 @@
-/* 앱 UI 색은 모두 여기에서 관리 (docs/PROJECT_GUIDE.md).
-   - 화면에서는 역할 이름만 씀: text-muted, bg-field, border-line/10, text-brand …  (slate-400 같은 팔레트 이름 · 직접 색값 금지, tests/theme-colors.test.js)
-   - 아래 @theme 값이 기본(네온). 다른 테마는 같은 이름의 값만 덮어씀: :root[data-theme="이름"] { … }
-     밝은 테마 공통(상태색 글자·바탕)은 :root[data-scheme="light"]. 테마 목록·적용은 lib/app-theme.js
-     항상 어두운 곳(사진 크게 보기 · 사진 위 표시, data-surface="dark")은 아래에서 어두운 값을 다시 지정
-   - 여기에서 관리하지 않는 색: 멤버 · 카테고리 · 가이드 카드처럼 데이터를 구분하는 색, 지도 위 핀 · 동선(components/map.js 등),
-     지도 이미지의 지도 위 표시(lib/report-map.js), 그림자의 검정, index.html theme-color 와 앱 아이콘 · manifest */
+/* 여행 앱 색. 공통 색은 styles/tokens.css · brand.css (docs/design/DESIGN_RULES.md).
+   - 새로 바꾼 화면은 토큰 이름을 직접 씀: bg-surface, text-text-2, border-line, bg-brand …
+   - 아래 '예전 역할 이름'은 아직 안 바꾼 화면용으로 토큰에 연결만 해 둠 (규칙 8장 옮기기 표). 화면을 다 바꾸면 지운다
+   - 여행 전용: 교통 · 지갑(info), AI · 가이드(ai), 지도 · 결산 보고서, 경비 항목 색
+   - 데이터를 구분하는 색(멤버 · 카테고리 · 가이드 카드, 지도 핀 · 동선)은 여기서 관리하지 않음 */
+:root {
+  --info: #0098B2;  --info-text: #00677A;  --info-soft: rgba(0, 152, 178, .08);
+  --ai: #7C3AED;    --ai-text: #6D28D9;    --ai-soft: rgba(124, 58, 237, .08);
+}
+[data-theme="dark"] {
+  --info: #3DC2DE;  --info-text: #6FD3E8;  --info-soft: rgba(61, 194, 222, .12);
+  --ai: #B39DFF;    --ai-text: #C4B2FF;    --ai-soft: rgba(179, 157, 255, .12);
+}
+
+@theme inline static {
+  --color-info: var(--info);  --color-info-text: var(--info-text);  --color-info-soft: var(--info-soft);
+  --color-ai: var(--ai);      --color-ai-text: var(--ai-text);      --color-ai-soft: var(--ai-soft);
+  --color-scrim: var(--scrim);  /* 시트 · 창 뒤를 가리는 막 */
+  --color-media: #000;          /* 사진 크게 보기 바탕 */
+  --color-on-color: #fff;       /* 진한 색 채움 · 사진 · 지도 점 위 흰색 */
+
+  /* ---------- 예전 역할 이름 → 토큰 (전환용) ---------- */
+  --color-page: var(--bg-2);  --color-bar: var(--bg);  --color-card: var(--surface);
+  --color-field: var(--fill); --color-raised: var(--fill); --color-raised-2: var(--line); --color-dim: var(--text-3);
+  --color-strong: var(--text); --color-title: var(--text); --color-body: var(--text-2); --color-soft: var(--text-2);
+  --color-muted: var(--text-3); --color-faint: var(--text-3); --color-ghost: var(--text-disabled);
+  --color-tint: var(--fill); --color-edge: var(--line);
+  --color-brand-2: var(--brand); --color-brand-check: var(--brand);
+  --color-warn-100: var(--caution-text);
+  --color-warn-200: var(--caution-text);
+  --color-warn-300: var(--caution-text);
+  --color-warn-400: var(--caution-text);
+  --color-warn-500: var(--caution-text);
+  --color-danger-200: var(--negative-text);
+  --color-danger-300: var(--negative-text);
+  --color-danger-400: var(--negative-text);
+  --color-danger-500: var(--negative-text);
+  --color-ok-200: var(--positive-text);
+  --color-ok-300: var(--positive-text);
+  --color-ok-400: var(--positive-text);
+  --color-ok-500: var(--positive-text);
+  --color-info-200: var(--info-text);
+  --color-info-300: var(--info-text);
+  --color-info-400: var(--info-text);
+  --color-info-500: var(--info-text);
+  --color-ai-100: var(--ai-text);
+  --color-ai-200: var(--ai-text);
+  --color-ai-300: var(--ai-text);
+  --color-ai-400: var(--ai-text);
+  --color-ai-500: var(--ai-text);
+}
+
 @theme static {
-  /* 바탕 */
-  --color-page: #060911;  /* 화면 바탕 */
-  --color-bar: #0a0f1d;  /* 상·하단 막대 */
-  --color-card: #15203b;  /* 카드 (glass-card) */
-  --color-field: oklch(27.9% 0.041 260.031);  /* 입력칸 · 보조 버튼 */
-  --color-raised: oklch(37.2% 0.044 257.287);  /* 눌림 · 올라온 칸 */
-  --color-raised-2: oklch(44.6% 0.043 257.281);
-  --color-dim: oklch(55.4% 0.046 257.417);  /* 흐린 채움 */
-  --color-scrim: #000;  /* 뒤를 가리는 막 (불투명도를 붙여 씀) */
-  --color-media: #000;  /* 사진 크게 보기 바탕 */
-
-  /* 글자 (진한 것부터) */
-  --color-strong: #fff;  /* 제목 · 강조 · 선택 테두리 */
-  --color-title: oklch(96.8% 0.007 247.896);
-  --color-body: oklch(92.9% 0.013 255.508);  /* 본문 */
-  --color-soft: oklch(86.9% 0.022 252.894);
-  --color-muted: oklch(70.4% 0.04 256.788);  /* 보조 설명 */
-  --color-faint: oklch(55.4% 0.046 257.417);
-  --color-ghost: oklch(44.6% 0.043 257.281);
-
-  /* 선 · 덧칠 */
-  --color-line: #fff;  /* 구분선 (border-line/10) */
-  --color-tint: #fff;  /* 얇게 덧칠 (bg-tint/5) */
-  --color-edge: oklch(55.4% 0.046 257.417);  /* 체크칸 테두리 */
-
-  /* 강조색 */
-  --color-brand: #00f2fe;  /* 주요 버튼 · 선택 */
-  --color-brand-2: #4facfe;  /* 진행 막대 끝색 */
-  --color-brand-check: oklch(78.9% 0.154 211.53);  /* 체크박스 */
-  --color-on-brand: #060911;  /* 밝은 채움 위 어두운 글자 */
-  --color-on-color: #fff;  /* 진한 색 채움 · 사진 · 지도 점 위 흰색 */
-
-  /* 주의 (노랑) */
-  --color-warn-100: oklch(96.2% 0.059 95.617);
-  --color-warn-200: oklch(92.4% 0.12 95.746);
-  --color-warn-300: oklch(87.9% 0.169 91.605);
-  --color-warn-400: oklch(82.8% 0.189 84.429);
-  --color-warn-500: oklch(76.9% 0.188 70.08);
-
-  /* 위험 · 삭제 (분홍빨강) */
-  --color-danger-200: oklch(89.2% 0.058 10.001);
-  --color-danger-300: oklch(81% 0.117 11.638);
-  --color-danger-400: oklch(71.2% 0.194 13.428);
-  --color-danger-500: oklch(64.5% 0.246 16.439);
-
-  /* 완료 · 좋음 (초록) */
-  --color-ok-200: oklch(90.5% 0.093 164.15);
-  --color-ok-300: oklch(84.5% 0.143 164.978);
-  --color-ok-400: oklch(76.5% 0.177 163.223);
-  --color-ok-500: oklch(69.6% 0.17 162.48);
-
-  /* 교통 · 지갑 안내 (하늘) */
-  --color-info-200: oklch(90.1% 0.058 230.902);
-  --color-info-300: oklch(82.8% 0.111 230.318);
-  --color-info-400: oklch(74.6% 0.16 232.661);
-  --color-info-500: oklch(68.5% 0.169 237.323);
-
-  /* AI · 가이드 · 출처 (보라) */
-  --color-ai-100: oklch(94.6% 0.033 307.174);
-  --color-ai-200: oklch(90.2% 0.063 306.703);
-  --color-ai-300: oklch(82.7% 0.119 306.383);
-  --color-ai-400: oklch(71.4% 0.203 305.504);
-  --color-ai-500: oklch(62.7% 0.265 303.9);
-
+  /* ---------- 아직 안 바꾼 화면의 구분 색 (경비 · 할 일 · 관리자) ---------- */
   /* 사전 결제 · 숙박비 (남보라) */
   --color-prepaid-100: oklch(94.3% 0.029 294.588);
   --color-prepaid-200: oklch(89.4% 0.057 293.283);
@@ -88,21 +70,20 @@
   /* 관리자 화면의 사진 표시 (주황) */
   --color-thumb-300: oklch(83.7% 0.128 66.29);
 
-  /* 코드·문서에서 직접 쓰던 색 (값은 예전 그대로) */
-  --color-member-fallback: #e2e8f0;  /* 색이 없는 멤버 이름 */
-  --color-member-chip-fallback: #cbd5e1;  /* 색이 없는 멤버 선택 칩 글자 */
-  --color-option-bg: #1e293b;  /* PC 선택 목록 바탕 */
-  --color-option-text: #f1f5f9;
-  --color-md-text: #cbd5e1;  /* 가이드 본문 */
-  --color-md-sub: #94a3b8;  /* 표 머리 · 기울임 */
-  --color-md-place: #67e8f9;  /* 가이드의 장소 링크 */
-  --color-md-label: #7dd3fc;
-  --color-md-button: #1e293b;  /* 복사 버튼 바탕 */
-  --color-md-card: #060911;  /* 복사 카드 바탕 */
-  --color-map-bg: #090d16;  /* 지도를 불러오기 전 바탕 */
+  --color-member-fallback: var(--text);
+  --color-member-chip-fallback: var(--text-2);
+  --color-option-bg: var(--surface);
+  --color-option-text: var(--text);
+  --color-md-text: var(--text-2);
+  --color-md-sub: var(--text-2);
+  --color-md-place: var(--brand-text);
+  --color-md-label: var(--brand-text);
+  --color-md-button: var(--fill);
+  --color-md-card: var(--bg-2);
+  --color-map-bg: #eceff3;        /* 지도를 불러오기 전 바탕 */
   --color-map-bg-light: #eceff3;  /* 밝은 지도 테마의 바탕 */
-  --color-card-shadow: rgb(0 0 0 / 0.4);  /* 카드 그림자 */
-  --color-panel-shadow: rgb(0 0 0 / 0.45);  /* 지도 위로 올라오는 목록 패널 그림자 */
+  --color-card-shadow: rgb(0 0 0 / 0.08);
+  --color-panel-shadow: rgb(0 0 0 / 0.14);  /* 지도 위로 올라오는 목록 패널 그림자 */
   --color-map-chip: #060911;  /* 지도 위 출처 · 이름표 바탕 */
   --color-map-chip-text: #cbd5e1;
   --color-map-chip-sub: #94a3b8;
@@ -129,71 +110,8 @@
   --color-report-cat-etc: #6b7280;
 }
 
-/* =====================================================================
-   테마: html[data-theme] 이름으로 같은 역할 색을 덮어씀. 네온(위의 기본값)은 덮어쓰지 않음.
-   data-scheme="light" 는 밝은 바탕 테마 공통(lib/app-theme.js). 글자 대비는 tests/app-theme.test.js 가 확인
-   ===================================================================== */
-
-/* 어둡게: 색기를 뺀 회색 바탕, 차분한 파랑 */
-:root[data-theme="dark"] {
-  --color-page: #121212;
-  --color-bar: #181818;
-  --color-card: #202022;
-  --color-field: #2b2b2e;
-  --color-raised: #38383c;
-  --color-raised-2: #46464b;
-  --color-dim: #6b6b73;
-  --color-strong: #ffffff;
-  --color-title: #f4f4f5;
-  --color-body: #ececee;
-  --color-soft: #d4d4d8;
-  --color-muted: #a6a6ad;
-  --color-faint: #85858e;
-  --color-ghost: #5f5f67;
-  --color-line: #ffffff;
-  --color-tint: #ffffff;
-  --color-edge: #75757e;
-  --color-brand: #8ab4f8;
-  --color-brand-2: #a8c7fa;
-  --color-brand-check: #8ab4f8;
-  --color-on-brand: #0d1b2e;
-  --color-member-fallback: #ececee;
-  --color-member-chip-fallback: #d4d4d8;
-  --color-option-bg: #202022;
-  --color-option-text: #ececee;
-  --color-md-text: #d4d4d8;
-  --color-md-sub: #a6a6ad;
-  --color-md-place: #8ab4f8;
-  --color-md-label: #8ab4f8;
-  --color-md-button: #2b2b2e;
-  --color-md-card: #121212;
-  --color-map-bg: #17181a;
-}
-
-/* 밝은 바탕 공통: 상태색은 글자로 읽히게 진한 값 (번호가 작을수록 진함) */
-:root[data-scheme="light"] {
-  --color-warn-100: #78350f;
-  --color-warn-200: #78350f;
-  --color-warn-300: #854009;
-  --color-warn-400: #92400e;
-  --color-warn-500: #a34b07;
-  --color-danger-200: #881337;
-  --color-danger-300: #9f1239;
-  --color-danger-400: #b0103a;
-  --color-danger-500: #be123c;
-  --color-ok-200: #064e3b;
-  --color-ok-300: #065a41;
-  --color-ok-400: #046c4e;
-  --color-ok-500: #047857;
-  --color-info-200: #0c4a6e;
-  --color-info-300: #075985;
-  --color-info-400: #075f91;
-  --color-info-500: #0369a1;
-  --color-ai-100: #4c1478;
-  --color-ai-200: #581c87;
-  --color-ai-300: #6b21a8;
-  --color-ai-400: #7322bd;
-  --color-ai-500: #7e22ce;
+/* 밝은 바탕에서 읽히는 진한 값 */
+:root[data-theme="light"] {
   --color-prepaid-100: #3f1880;
   --color-prepaid-200: #4c1d95;
   --color-prepaid-300: #5b21b6;
@@ -204,130 +122,5 @@
   --color-own-300: #9d174d;
   --color-own-400: #ae1857;
   --color-thumb-300: #9a3412;
-  --color-card-shadow: rgb(15 23 42 / 0.09);
-  --color-panel-shadow: rgb(15 23 42 / 0.12);
 }
-
-/* 밝게: 흰 바탕, 진한 글씨 */
-:root[data-theme="light"] {
-  --color-page: #f3f5f8;
-  --color-bar: #ffffff;
-  --color-card: #ffffff;
-  --color-field: #e9edf3;
-  --color-raised: #dce2eb;
-  --color-raised-2: #cbd3df;
-  --color-dim: #94a3b8;
-  --color-strong: #0b1220;
-  --color-title: #111827;
-  --color-body: #1f2937;
-  --color-soft: #374151;
-  --color-muted: #4b5563;
-  --color-faint: #667085;
-  --color-ghost: #98a2b3;
-  --color-line: #0f172a;
-  --color-tint: #0f172a;
-  --color-edge: #7b8798;
-  --color-brand: #0057c2;
-  --color-brand-2: #2f80ed;
-  --color-brand-check: #0057c2;
-  --color-on-brand: #ffffff;
-  --color-member-fallback: #1f2937;
-  --color-member-chip-fallback: #374151;
-  --color-option-bg: #ffffff;
-  --color-option-text: #1f2937;
-  --color-md-text: #374151;
-  --color-md-sub: #4b5563;
-  --color-md-place: #0057c2;
-  --color-md-label: #0057c2;
-  --color-md-button: #e9edf3;
-  --color-md-card: #f3f5f8;
-  --color-map-bg: #eceff3;
-}
-
-/* 파스텔: 연보라 바탕 */
-:root[data-theme="pastel"] {
-  --color-page: #f6f2fb;
-  --color-bar: #fdfbff;
-  --color-card: #ffffff;
-  --color-field: #eee7f8;
-  --color-raised: #e2d8f2;
-  --color-raised-2: #d4c6ea;
-  --color-dim: #a999c4;
-  --color-strong: #251a3a;
-  --color-title: #2e2243;
-  --color-body: #35294a;
-  --color-soft: #493c60;
-  --color-muted: #5f5176;
-  --color-faint: #746690;
-  --color-ghost: #a498bb;
-  --color-line: #4a3575;
-  --color-tint: #4a3575;
-  --color-edge: #8a7aa8;
-  --color-brand: #6443ad;
-  --color-brand-2: #9b7fe0;
-  --color-brand-check: #6443ad;
-  --color-on-brand: #ffffff;
-  --color-member-fallback: #35294a;
-  --color-member-chip-fallback: #493c60;
-  --color-option-bg: #ffffff;
-  --color-option-text: #35294a;
-  --color-md-text: #493c60;
-  --color-md-sub: #5f5176;
-  --color-md-place: #6443ad;
-  --color-md-label: #6443ad;
-  --color-md-button: #eee7f8;
-  --color-md-card: #f6f2fb;
-  --color-map-bg: #ece8f5;
-}
-
-/* 여행 노트: 크림색 종이, 갈색 글씨 */
-:root[data-theme="note"] {
-  --color-page: #f4ecdd;
-  --color-bar: #faf5ea;
-  --color-card: #fffaf0;
-  --color-field: #ede2cc;
-  --color-raised: #e2d4b8;
-  --color-raised-2: #d5c4a2;
-  --color-dim: #ab9776;
-  --color-strong: #2a1f15;
-  --color-title: #33261a;
-  --color-body: #3d2f22;
-  --color-soft: #4f3f30;
-  --color-muted: #66533f;
-  --color-faint: #7d6a55;
-  --color-ghost: #a89477;
-  --color-line: #5c4326;
-  --color-tint: #5c4326;
-  --color-edge: #937c5c;
-  --color-brand: #8f3d1e;
-  --color-brand-2: #c0653a;
-  --color-brand-check: #8f3d1e;
-  --color-on-brand: #fffaf0;
-  --color-member-fallback: #3d2f22;
-  --color-member-chip-fallback: #4f3f30;
-  --color-option-bg: #fffaf0;
-  --color-option-text: #3d2f22;
-  --color-md-text: #4f3f30;
-  --color-md-sub: #66533f;
-  --color-md-place: #8f3d1e;
-  --color-md-label: #8f3d1e;
-  --color-md-button: #ede2cc;
-  --color-md-card: #f4ecdd;
-  --color-map-bg: #e9dfc9;
-}
-
-/* 밝은 테마에서도 어두운 곳 (사진 크게 보기 · 사진 위 이름표) */
-:root[data-scheme="light"] [data-surface="dark"] {
-  --color-strong: #ffffff;
-  --color-title: #f1f5f9;
-  --color-body: #e2e8f0;
-  --color-soft: #cbd5e1;
-  --color-muted: #94a3b8;
-  --color-faint: #7c8aa0;
-  --color-line: #ffffff;
-  --color-tint: #ffffff;
-  --color-brand: #00f2fe;
-  --color-warn-200: #fde68a;
-  --color-warn-300: #fcd34d;
-  --color-danger-300: #fda4af;
-}
+:root[data-theme="dark"] { --color-map-bg: #17181a; }

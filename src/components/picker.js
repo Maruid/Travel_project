@@ -7,7 +7,8 @@
 //  - 창이 열릴 때 키보드는 띄우지 않음 (검색칸을 누르면 그때)
 //  - query: 처음 검색어 (검색칸에 채워 두고 바로 거름) · placeholder: 검색칸 안내 문구
 import { html, setHTML, $ } from '../lib/dom.js';
-import { color, icon } from '../lib/safe.js';
+import { color } from '../lib/safe.js';
+import { ic, faIc } from '../lib/icon-html.js';
 import { matchScore, normQuery } from '../lib/place-filter.js';
 import { pickerOpened, pickerClosedByApp } from '../lib/back-nav.js';
 
@@ -42,35 +43,36 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   let timer = null;
 
   const el = document.createElement('div');
-  el.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-scrim/60 transition-opacity duration-200 opacity-0';
-  el.innerHTML = `<div data-panel class="w-full max-w-md bg-page border-t border-line/20 rounded-t-[28px] p-4 pb-[calc(1rem+var(--sab))] max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
+  el.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-scrim transition-opacity duration-200 opacity-0';
+  el.innerHTML = `<div data-panel class="w-full max-w-md bg-surface rounded-t-24 p-5 max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
   document.body.appendChild(el);
   const panel = el.querySelector('[data-panel]');
+  panel.style.paddingBottom = 'calc(var(--sp-16) + var(--sab))';
 
   setHTML(panel, html`
     <div class="flex items-center justify-between mb-2 flex-shrink-0">
-      <h3 class="text-sm font-black text-strong">${title}</h3>
-      <button data-close class="w-8 h-8 rounded-lg text-muted" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+      <h3 class="text-headline font-semibold text-text">${title}</h3>
+      <button data-close class="icon-btn -mr-3" aria-label="닫기">${ic('close', 20)}</button>
     </div>
     ${searchable ? html`
-      <div class="relative mb-2 flex-shrink-0">
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-faint"></i>
-        <input data-q type="search" class="input pl-8" placeholder="${placeholder}" value="${q}" autocomplete="off" enterkeyhint="search">
+      <div class="relative mb-3 flex-shrink-0">
+        ${ic('search', 20, 'absolute left-3 top-3.5 text-text-3')}
+        <input data-q type="search" class="input !pl-10" placeholder="${placeholder}" value="${q}" autocomplete="off" enterkeyhint="search">
       </div>
-      ${usedCats.length > 1 ? html`<div data-cats class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 flex-shrink-0"></div>` : ''}` : ''}
-    <div data-list class="overflow-y-auto no-scrollbar space-y-1 min-h-[30vh]"></div>`);
+      ${usedCats.length > 1 ? html`<div data-cats class="flex gap-1.5 overflow-x-auto no-scrollbar py-1.5 flex-shrink-0"></div>` : ''}` : ''}
+    <div data-list class="overflow-y-auto no-scrollbar min-h-[30vh]"></div>`);
 
   const row = (it) => {
     const on = it.id === selected;
     return html`
-      <button data-pick="${it.id}" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 border ${on ? 'bg-brand/10 border-brand/50' : 'bg-field/60 border-line/5 active:bg-raised'}">
-        <i class="fa-solid ${icon(it.icon)} text-xs w-4 text-center flex-shrink-0" data-ink style="--ink:${color(it.color, '#94a3b8')}"></i>
+      <button data-pick="${it.id}" aria-pressed="${on ? 'true' : 'false'}" class="w-full min-h-12 text-left px-2 py-2 flex items-center gap-3 border-b border-line-3 ${on ? 'bg-brand-soft rounded-12' : ''}">
+        <span class="flex" data-ink style="--ink:${color(it.color, '#94a3b8')}">${faIc(it.icon, 20)}</span>
         <span class="flex-1 min-w-0">
-          <span class="block text-xs font-bold text-strong truncate">${it.title}</span>
-          ${it.sub ? html`<span class="block text-[10px] text-muted truncate">${it.sub}</span>` : ''}
+          <span class="block text-body2 font-medium text-text truncate">${it.title}</span>
+          ${it.sub ? html`<span class="block text-label2 text-text-2 truncate">${it.sub}</span>` : ''}
         </span>
-        ${(it.badges || []).map((b) => html`<span class="flex-shrink-0 text-[9px] px-1.5 py-0.5 rounded ${b.cls || 'bg-raised text-soft'}">${b.text}</span>`)}
-        ${on ? html`<i class="fa-solid fa-check text-brand text-xs flex-shrink-0"></i>` : ''}
+        ${(it.badges || []).map((b) => html`<span class="flex-shrink-0 text-caption1 px-2 py-0.5 rounded-full ${b.cls || 'bg-fill text-text-2'}">${b.text}</span>`)}
+        ${on ? ic('check', 20, 'text-brand-text') : ''}
       </button>`;
   };
 
@@ -83,10 +85,10 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   function drawCats() {
     const box = panel.querySelector('[data-cats]');
     if (!box) return;
-    const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-brand text-on-brand border-brand' : 'bg-field text-soft border-line/10'}`;
+    const chip = (on) => `${on ? 'chip-active' : 'chip'} touch-area flex items-center gap-1 whitespace-nowrap`;
     setHTML(box, html`
       <button data-cat="" class="${chip(!cat)}">전체</button>
-      ${usedCats.map((c) => html`<button data-cat="${c.id}" class="${chip(cat === c.id)}"><i class="fa-solid ${icon(c.icon)} text-[9px]" data-ink style="--ink:${cat === c.id ? 'inherit' : color(c.color)}"></i>${c.name}</button>`)}`);
+      ${usedCats.map((c) => html`<button data-cat="${c.id}" class="${chip(cat === c.id)}"><span class="flex" data-ink style="--ink:${cat === c.id ? 'inherit' : color(c.color)}">${faIc(c.icon, 16)}</span>${c.name}</button>`)}`);
   }
 
   function drawList() {
@@ -98,11 +100,11 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
       const hits = secs.flatMap((s) => s.items)
         .map((it) => ({ it, s: it.place ? matchScore(it.place, q) : 1 }))
         .sort((a, b) => b.s - a.s).map((x) => x.it);
-      body = hits.length ? html`${hits.map(row)}` : html`<p class="text-center text-[11px] text-faint py-6">${emptyText}</p>`;
+      body = hits.length ? html`${hits.map(row)}` : html`<p class="text-center text-label1 text-text-2 py-6">${emptyText}</p>`;
     } else {
       body = secs.length ? html`${secs.map((s) => html`
-        ${s.label ? html`<p class="text-[10px] font-bold text-faint pt-2 pb-0.5 px-1">${s.label}</p>` : ''}
-        ${s.items.map(row)}`)}` : html`<p class="text-center text-[11px] text-faint py-6">${emptyText}</p>`;
+        ${s.label ? html`<p class="text-label2 font-semibold text-text-2 pt-3 pb-1 px-2">${s.label}</p>` : ''}
+        ${s.items.map(row)}`)}` : html`<p class="text-center text-label1 text-text-2 py-6">${emptyText}</p>`;
     }
     setHTML(panel.querySelector('[data-list]'), html`${filtering ? '' : top.map(row)}${body}`);
   }

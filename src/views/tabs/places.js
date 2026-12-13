@@ -83,8 +83,8 @@ const BADGE_COLLAPSED_MAX = 3;   // 접힌 카드에서 보이는 뱃지 수 (�
 const HOURS_CLS = {
   open: 'bg-ok-500/15 text-ok-300 border-ok-500/40',
   closing: 'bg-warn-500/20 text-warn-200 border-warn-500/50',
-  before: 'bg-raised/60 text-soft border-line/10',
-  closed_now: 'bg-raised/60 text-muted border-line/10',
+  before: 'bg-raised/60 text-soft border-line-2',
+  closed_now: 'bg-raised/60 text-muted border-line-2',
   closed_today: 'bg-danger-500/20 text-danger-300 border-danger-500/40',
 };
 
@@ -131,7 +131,7 @@ export function mount(root, store) {
         <i class="fa-solid fa-map mr-1.5"></i>지도 불러오는 중...</div>
       <div id="map" class="w-full h-full z-10"></div>
       <!-- 기준점: 작은 버튼 하나 → 고르기 창 -->
-      <button data-action="anchor-pick" class="absolute top-2 left-2 z-20 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-page/85 border border-line/20 flex items-center gap-1 text-[11px] text-title font-bold" aria-label="거리 기준점">
+      <button data-action="anchor-pick" class="absolute top-2 left-2 z-20 max-w-[60%] h-8 pl-2.5 pr-2 rounded-full glass-card bg-page/85 border border-line flex items-center gap-1 text-[11px] text-title font-bold" aria-label="거리 기준점">
         <i class="fa-solid fa-location-dot text-brand text-[10px]"></i>
         <span id="anchor-label" class="truncate">기준점</span>
         <i class="fa-solid fa-caret-down text-muted text-[10px]"></i>
@@ -145,18 +145,18 @@ export function mount(root, store) {
         <button data-action="gps" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-brand border border-brand/40" title="내 위치">
           <i class="fa-solid fa-location-crosshairs text-sm"></i>
         </button>
-        <button data-action="reset-view" id="btn-reset-view" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-body border border-line/20"></button>
+        <button data-action="reset-view" id="btn-reset-view" class="w-9 h-9 rounded-full glass-card bg-page/85 flex items-center justify-center text-body border border-line"></button>
       </div>
     </div>
     <!-- 목록 판: 지도 위로 손가락을 따라 올라옴 (transform 만 바뀌어서 지도를 다시 그리지 않음) -->
-    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
+    <div id="list-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line-2 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
     <!-- 손잡이: 끌면 지도 기본 높이를 바꾸고, 누르면 판 올리기 ↔ 내리기. 왼쪽은 목록 보기 방식 -->
     <div id="map-handle" class="relative h-6 flex-shrink-0 flex items-center justify-center rounded-t-2xl touch-none select-none cursor-row-resize">
       <span class="w-10 h-1 rounded-full bg-dim"></span>
       <button data-action="list-mode" class="list-mode-btn absolute left-2 h-5 px-2 rounded-md text-[10px] font-bold"></button>
       <button data-action="toggle-map" class="absolute right-2 h-5 px-2 rounded-md text-[10px] text-muted font-bold"><i class="fa-solid fa-chevron-up mr-0.5"></i>접기</button>
     </div>
-    <div id="map-bar" class="hidden relative w-full h-9 flex-shrink-0 border-b border-line/10">
+    <div id="map-bar" class="hidden relative w-full h-9 flex-shrink-0 border-b border-line-2">
       <button data-action="toggle-map" class="w-full h-full px-[4.75rem] flex items-center justify-center gap-2 text-[11px] text-soft font-bold">
         <i class="fa-solid fa-map text-brand flex-shrink-0"></i><span id="map-bar-text" class="min-w-0 truncate">지도 펼치기</span><i class="fa-solid fa-chevron-down flex-shrink-0"></i>
       </button>
@@ -319,7 +319,7 @@ export function mount(root, store) {
     const bar = $('#filter-chips', root);
     bar.classList.toggle('hidden', !n);
     if (!n) { setHTML(bar, html``); return; }
-    const chip = 'flex-shrink-0 h-6 pl-2 pr-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 bg-field border border-line/15 text-body';
+    const chip = 'flex-shrink-0 h-6 pl-2 pr-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 bg-field border border-line-2 text-body';
     setHTML(bar, html`
       ${f.cats.map((id) => { const c = store.category(id); return c ? html`
         <button data-action="filter-off" data-cat="${id}" class="${chip}"><i class="fa-solid ${icon(c.icon)} text-[9px]" data-ink style="--ink:${color(c.color)}"></i>${c.name}<i class="fa-solid fa-xmark text-[9px] text-muted ml-0.5"></i></button>` : ''; })}
@@ -354,7 +354,7 @@ export function mount(root, store) {
         const { groups, uncategorized } = groupCategories(store.categories(), places);
         const hasVisited = places.some((p) => p.visited_at);
         const on = 'bg-brand text-on-brand border-brand font-bold';
-        const off = 'bg-field/80 text-body border-line/10';
+        const off = 'bg-field/80 text-body border-line-2';
         setHTML($('#fs-head', body), html`
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-sm font-black text-strong">필터 <span class="text-brand">${shown}</span><span class="text-muted font-bold text-xs"> / ${places.length}곳</span></h3>
@@ -390,7 +390,7 @@ export function mount(root, store) {
         if (!q.trim()) { setHTML(box, html``); box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
         setHTML(box, hits.length ? html`${hits.map((p) => { const c = store.category(p.category_id); const hidden = !passesFilter(p, state.filter, { likedIds: likedSet() }); return html`
-          <button data-fs="jump" data-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-xl bg-field/70 border border-line/10 flex items-center gap-2">
+          <button data-fs="jump" data-id="${p.id}" class="w-full text-left px-2.5 py-2 rounded-xl bg-field/70 border border-line-2 flex items-center gap-2">
             <i class="fa-solid ${icon(c?.icon)} text-[11px] w-4 text-center" data-ink style="--ink:${color(c?.color)}"></i>
             <span class="flex-1 min-w-0">
               <span class="block text-xs font-bold text-strong truncate">${p.name}</span>
@@ -509,7 +509,7 @@ export function mount(root, store) {
               ${meta.map((m, i) => html`${i ? html`<span class="text-ghost">·</span>` : ''}${m}`)}</div>` : ''}
             ${badges.length ? html`<div class="flex items-center gap-1 ${selected ? 'flex-wrap' : 'overflow-hidden'}">
               ${selected ? badges : badges.slice(0, BADGE_COLLAPSED_MAX)}
-              ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} bg-field text-soft border-line/10">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
+              ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} bg-field text-soft border-line-2">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
             </div>` : ''}
             ${p.signature || p.description ? html`<p class="text-[11px] ${clamp ? 'line-clamp-2' : ''}">
               ${p.signature ? html`<span class="font-medium text-brand">${p.signature}</span>` : ''}
@@ -520,18 +520,18 @@ export function mount(root, store) {
               : p.lat == null ? html`<span class="text-[10px] text-faint">위치 없음</span>` : html`<span></span>`}
             <div class="flex items-center gap-1">
               ${likeButton(likes.get(p.id) || [], meId, p.id)}
-              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" title="구글 맵 길찾기" class="w-8 h-8 rounded-lg bg-field text-brand border border-line/10 flex items-center justify-center text-xs">
+              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" title="구글 맵 길찾기" class="w-8 h-8 rounded-lg bg-field text-brand border border-line-2 flex items-center justify-center text-xs">
                 <i class="fa-solid fa-diamond-turn-right"></i></a>
             </div>
           </div>
         </div>
         ${selected ? html`
           <!-- 길찾기는 오른쪽 아이콘과 같아서 빼고 얇은 한 줄로 -->
-          <div class="grid ${state.collapsed && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mt-2 pt-2 border-t border-line/10">
+          <div class="grid ${state.collapsed && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mt-2 pt-2 border-t border-line-2">
             ${state.collapsed && p.lat != null ? html`
-              <button data-action="show-on-map" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line/10">
+              <button data-action="show-on-map" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line-2">
                 <i class="fa-solid fa-map-location-dot mr-1 text-brand"></i>지도에서 보기</button>` : ''}
-            <button data-action="detail" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line/10">
+            <button data-action="detail" data-id="${p.id}" class="py-1.5 rounded-lg bg-field text-title text-[11px] font-bold border border-line-2">
               <i class="fa-solid fa-circle-info mr-1"></i>상세 보기</button>
           </div>` : ''}
       </div>`;
@@ -997,7 +997,7 @@ function likeButton(memberIds, meId, placeId) {
   const mine = meId && memberIds.includes(meId);
   const n = memberIds.length;
   return html`<button data-action="like" data-id="${placeId}" title="찜" aria-pressed="${mine ? 'true' : 'false'}"
-    class="h-8 min-w-8 px-1.5 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-bold ${mine ? 'bg-danger-500/20 text-danger-300 border-danger-500/50' : 'bg-field border-line/10 ' + (n ? 'text-danger-300/80' : 'text-faint')}">
+    class="h-8 min-w-8 px-1.5 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-bold ${mine ? 'bg-danger-500/20 text-danger-300 border-danger-500/50' : 'bg-field border-line-2 ' + (n ? 'text-danger-300/80' : 'text-faint')}">
     <i class="fa-solid fa-heart text-[11px]"></i>${n ? html`<span>${n}</span>` : ''}</button>`;
 }
 
@@ -1034,7 +1034,7 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
   ].filter(Boolean);
   const act = (attrs, iconCls, label, on = false, extra = '') => html`
     <span class="flex flex-col items-center gap-1 min-w-0">
-      <span class="w-11 h-11 rounded-full flex items-center justify-center border ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-body border-line/10'}">${raw(iconCls)}</span>
+      <span class="w-11 h-11 rounded-full flex items-center justify-center border ${on ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-body border-line-2'}">${raw(iconCls)}</span>
       <span class="text-[10px] ${on ? 'text-brand font-bold' : 'text-muted'} whitespace-nowrap">${label}${extra}</span>
     </span>`;
   const hours = p.opening_hours?.weekday || [];
@@ -1244,7 +1244,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <button data-action="search" class="btn-ghost flex-shrink-0">검색</button>
       </div>
       <div id="search-results" class="space-y-1"></div>
-      <div class="relative h-44 rounded-xl overflow-hidden border border-line/10">
+      <div class="relative h-44 rounded-xl overflow-hidden border border-line-2">
         <div id="picker-map" class="w-full h-full"></div>
         <div id="picker-hint" class="absolute inset-x-0 bottom-0 z-[500] text-center text-[10px] bg-page/80 py-1 text-soft">지도를 눌러 위치를 지정하세요</div>
       </div>
@@ -1255,7 +1255,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
           <button data-action="clear-pos" class="btn-ghost !py-1 text-muted whitespace-nowrap">위치 지우기</button>
         </div>
       </div>
-      <div class="flex items-center justify-between gap-2 pt-1 border-t border-line/5">
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-line-3">
         <span id="google-status" class="text-[10px] text-muted min-w-0">구글 지도 정보: 링크를 넣으면 자동으로 가져와요</span>
         <button data-action="google" class="btn-ghost !py-1 flex-shrink-0"><i class="fa-brands fa-google mr-1"></i>가져오기</button>
       </div>
@@ -1280,7 +1280,7 @@ export async function openPlaceEditor(store, id, { near, prefill = null, link = 
         <div><label class="label">지역</label><input name="zone" class="input" maxlength="50" value="${p.zone || ''}" placeholder="예: 난바"></div>
       </div>
       <div><label class="label">대표 메뉴 / 볼거리</label><input name="signature" class="input" maxlength="200" value="${p.signature || ''}"></div>
-      <details class="rounded-xl border border-line/10 p-2" ${['description', 'visit_tip', 'warn_badge', 'price_min', 'price_max', 'source', 'youtube_url']
+      <details class="rounded-xl border border-line-2 p-2" ${['description', 'visit_tip', 'warn_badge', 'price_min', 'price_max', 'source', 'youtube_url']
         .some((k) => p[k] != null && p[k] !== '') ? 'open' : ''}>
         <summary class="label !mb-0 cursor-pointer">더 적기 · 상세 안내, 팁, 가격, 출처</summary>
         <div class="space-y-2.5 pt-2">
@@ -1713,7 +1713,7 @@ function geoReviewCard(p) {
       </div>`;
   }
   return html`
-    <div class="flex items-center justify-between gap-2 px-3 py-2 mb-3 rounded-xl bg-field/70 border border-line/10 text-[10px] text-muted">
+    <div class="flex items-center justify-between gap-2 px-3 py-2 mb-3 rounded-xl bg-field/70 border border-line-2 text-[10px] text-muted">
       <span><i class="fa-brands fa-google mr-1"></i>구글 좌표로 바뀜 (${distanceText(g.distance)})</span>
       <span class="flex gap-2 flex-shrink-0">
         <button data-action="geo-open" class="text-brand font-bold">비교 · 되돌리기</button>
@@ -1735,7 +1735,7 @@ export async function openGeoReview(store, type = 'review', { startId = null, on
       <h3 class="text-sm font-black text-strong">${isReview ? '위치 확인' : '자동으로 바뀐 위치'}</h3>
       <span id="gr-count" class="text-[11px] text-muted font-mono"></span>
     </div>
-    <div id="gr-map" class="w-full h-56 rounded-2xl overflow-hidden border border-line/10"></div>
+    <div id="gr-map" class="w-full h-56 rounded-2xl overflow-hidden border border-line-2"></div>
     <div class="flex items-center gap-3 text-[10px] text-muted mt-1.5 px-1">
       <span><span class="inline-block w-2 h-2 rounded-full bg-danger-400 mr-1"></span>${isReview ? '지금 저장된 핀' : '바뀌기 전'}</span>
       <span><span class="inline-block w-2 h-2 rounded-full bg-info-400 mr-1"></span>${isReview ? '구글 위치' : '지금 (구글)'}</span>

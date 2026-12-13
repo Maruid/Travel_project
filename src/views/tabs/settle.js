@@ -29,7 +29,7 @@ const chipCls = (on) => `flex-1 py-1.5 rounded-lg text-[11px] font-bold whitespa
 // 남은 공금을 들고 있는 사람: 그대로 갖고, 그중 남의 몫은 보낼 · 받을 돈에 이미 들어 있음
 function heldNote(x, H) {
   const others = -(x.parts.pool + x.parts.poolOwn);
-  return html`<p class="p-2 rounded-lg bg-page/60 border border-line/10 text-soft"><i class="fa-solid fa-wallet mr-1 text-muted"></i>보관 중인 공금 <b class="font-mono">${money(x.held, H)}</b>은 그대로 갖고 있으면 돼요.${others >= 1 && others <= x.held + 1
+  return html`<p class="p-2 rounded-lg bg-page/60 border border-line-2 text-soft"><i class="fa-solid fa-wallet mr-1 text-muted"></i>보관 중인 공금 <b class="font-mono">${money(x.held, H)}</b>은 그대로 갖고 있으면 돼요.${others >= 1 && others <= x.held + 1
     ? ` 그중 ${money(others, H)}은 상대 몫이라 위 금액에 이미 반영했어요.` : ' 위 금액에 이미 반영했어요.'} 따로 나눠 보내지 마세요.</p>`;
 }
 
@@ -53,7 +53,7 @@ export function mount(root, store) {
   setHTML(root, html`<div class="p-3 space-y-2.5">
     <div class="flex items-center gap-2">
       <button data-action="st-back" class="w-8 h-8 rounded-lg bg-field text-soft flex-shrink-0" title="경비로"><i class="fa-solid fa-arrow-left text-xs"></i></button>
-      <div id="st-tabs" class="flex-1 flex p-0.5 rounded-xl bg-field/70 border border-line/5"></div>
+      <div id="st-tabs" class="flex-1 flex p-0.5 rounded-xl bg-field/70 border border-line-3"></div>
     </div>
     <div id="st-body" class="space-y-2.5"></div>
     <div id="st-map-box" class="hidden glass-card rounded-2xl overflow-hidden"></div>
@@ -105,7 +105,7 @@ export function mount(root, store) {
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-bold text-body">이렇게 보내면 끝나요</span>
           <button data-action="st-copy" class="text-[11px] text-brand">복사</button></div>
-        ${d.transfers.length ? d.transfers.map((t) => html`<div class="flex items-center gap-1.5 text-xs p-2.5 rounded-xl bg-page/60 border border-line/5 mb-1">
+        ${d.transfers.length ? d.transfers.map((t) => html`<div class="flex items-center gap-1.5 text-xs p-2.5 rounded-xl bg-page/60 border border-line-3 mb-1">
             <b class="truncate" data-ink style="--ink:${cl(t.from)}">${nm(t.from)}</b><i class="fa-solid fa-arrow-right text-[9px] text-faint"></i><b class="truncate" data-ink style="--ink:${cl(t.to)}">${nm(t.to)}</b>
             <span class="ml-auto text-right"><b class="font-mono text-base text-strong">${money(t.amount, H)}</b>
               ${H !== L && Number(b.rate) > 0 ? html`<span class="block text-[9px] text-faint">설정 환율로 약 ${money(roundFor(L)(t.amount / Number(b.rate)), L)}</span>` : ''}</span></div>`)
@@ -142,7 +142,7 @@ export function mount(root, store) {
         <summary class="text-xs font-bold text-body cursor-pointer">이미 정산한 항목 표시 <span class="font-normal text-muted">끝남 ${d.expenses.filter(isSettled).length}건</span></summary>
         <p class="text-[10px] text-faint my-1">따로 이미 정산한 결제는 골라서 빼요. 위 송금 기록에 넣은 돈은 여기서 또 표시하지 마세요(두 번 빠져요).</p>
         <label class="flex items-center gap-1.5 text-[11px] text-soft mb-1"><input type="checkbox" data-action="st-show-all" ${showAll ? 'checked' : ''} class="accent-brand-check">개인 돈 현지 지출도 보기</label>
-        ${candidates.length ? candidates.map((e) => html`<div class="flex items-center gap-2 py-1.5 border-t border-line/5 text-[11px]">
+        ${candidates.length ? candidates.map((e) => html`<div class="flex items-center gap-2 py-1.5 border-t border-line-3 text-[11px]">
           ${e.settled_at ? html`<button data-action="st-unsettle" data-id="${e.id}" class="text-ok-300 whitespace-nowrap"><i class="fa-solid fa-circle-check mr-1"></i>끝남 · 풀기</button>`
             : html`<input type="checkbox" data-action="st-pick" data-id="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="accent-ok-400 w-4 h-4">`}
           <button data-action="st-expense" data-id="${e.id}" class="flex-1 min-w-0 text-left truncate ${e.settled_at ? 'text-faint' : 'text-body'}">${e.prepaid ? '[사전] ' : ''}${e.place_name} · ${nm(e.paid_by)}</button>
@@ -199,7 +199,7 @@ export function mount(root, store) {
       .sort((a, b) => `${b.spent_date} ${b.spent_time || ''}`.localeCompare(`${a.spent_date} ${a.spent_time || ''}`));
     openSheet(html`<h3 class="text-base font-black text-strong mb-1">${store.get('trip_wallets', walletId)?.name || '지갑'} 지출</h3>
       <p class="text-[11px] text-muted mb-2">실제로 다른 지갑에서 낸 지출을 눌러 "어디서 냈나"를 바꿔 주세요. 한 결제를 나눠 냈으면 [+ 여러 지갑으로 나눠 냈어요]를 쓰세요.</p>
-      ${rows.length ? rows.map((e) => html`<button data-action="pick" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line/5 text-xs text-left">
+      ${rows.length ? rows.map((e) => html`<button data-action="pick" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line-3 text-xs text-left">
         <span class="truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}</span><b class="font-mono whitespace-nowrap">${money(e.amount, e.currency)}</b></button>`)
         : html`<p class="text-[11px] text-faint">이 지갑으로 적은 지출이 없어요. 인출 · 옮기기 기록을 확인해 주세요.</p>`}`,
     (el) => delegate(el, { pick: (btn) => openExpenseEditor(store, btn.dataset.id) }));

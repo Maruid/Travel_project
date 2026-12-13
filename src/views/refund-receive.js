@@ -11,7 +11,7 @@ import { settleData } from '../lib/ledger-data.js';
 import { isRefundTarget, refundReceived, refundPending, expectedRefund, refundBase, allocateRefund } from '../lib/refund.js';
 
 const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line-2'}`;
 
 export function openRefundReceive(store, ids = []) {
   const targets = store.list('expenses').filter(isRefundTarget);
@@ -64,7 +64,7 @@ export function openRefundReceive(store, ids = []) {
     </form>`, (el) => {
     const form = $('#ref-form', el);
     function drawList() {
-      setHTML($('#r-list', el), html`${rows.map((e) => html`<label class="flex items-center gap-2 py-1.5 border-b border-line/5 text-[11px]">
+      setHTML($('#r-list', el), html`${rows.map((e) => html`<label class="flex items-center gap-2 py-1.5 border-b border-line-3 text-[11px]">
         ${editing ? '' : html`<input type="checkbox" data-pick="${e.id}" ${picked.has(e.id) ? 'checked' : ''} class="accent-warn-400 w-4 h-4">`}
         <span class="flex-1 min-w-0 truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}${!editing && nameOf(e.refund_to) ? html` <span class="text-[10px] text-faint">· ${nameOf(e.refund_to)} 예정</span>` : ''}</span>
         <span class="font-mono whitespace-nowrap text-muted">예상 ${money(expectedRefund(e), e.currency)}</span></label>`)}`);
@@ -137,7 +137,7 @@ export function openRefundAssign(store) {
     <div id="ra-list" class="max-h-[55vh] overflow-y-auto"></div>
     <button type="button" data-action="ra-done" class="btn-primary mt-3">완료</button>`, (el) => {
     function draw() {
-      setHTML($('#ra-list', el), html`${pending().map((e) => html`<div class="py-2 border-t border-line/5 text-[11px] space-y-1.5">
+      setHTML($('#ra-list', el), html`${pending().map((e) => html`<div class="py-2 border-t border-line-3 text-[11px] space-y-1.5">
         <div class="flex justify-between gap-2"><span class="min-w-0 truncate text-body">${dayLabel(e.spent_date)} ${e.place_name}</span>
           <span class="font-mono whitespace-nowrap text-muted">예상 ${money(expectedRefund(e), e.currency)}</span></div>
         <div class="flex flex-wrap gap-1.5">${members.map((m) => html`<button type="button" data-action="ra-pick" data-id="${e.id}" data-to="${m.id}" class="${chipCls(m.id === e.refund_to)}" ${m.id === e.refund_to ? '' : 'data-ink'} style="${m.id === e.refund_to ? '' : `--ink:${color(m.color, 'var(--color-member-chip-fallback)')}`}">${m.display_name}</button>`)}</div></div>`)}`);

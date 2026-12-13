@@ -24,7 +24,7 @@ export function openFundEditor(store) {
   const shares = b.fund_shares || null;
   let unequal = !!shares && Object.keys(shares).length > 0;
   const val = (v) => (v === null || v === undefined ? '' : Number(v));
-  const row = (type, id, label, amount, on) => html`<label class="flex items-center gap-2 py-1.5 border-t border-line/5 text-[11px]">
+  const row = (type, id, label, amount, on) => html`<label class="flex items-center gap-2 py-1.5 border-t border-line-3 text-[11px]">
     <input type="checkbox" data-${type}="${id}" ${on ? 'checked' : ''} class="accent-info-400 w-4 h-4">
     <span class="flex-1 min-w-0 truncate text-body">${label}</span><b class="font-mono whitespace-nowrap">${amount}</b></label>`;
 

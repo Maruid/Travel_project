@@ -8,6 +8,7 @@ import { MAP_STYLE } from '../config.js';
 import { mapSettings, styleUrlFor, fallbackUrl, themeStyle, resolveTone } from '../lib/map-theme.js';
 import { currentScheme } from '../lib/app-theme.js';
 import { esc } from '../lib/dom.js';
+import { iconSvg, faName } from '../lib/icon-html.js';
 import { registerMapCache, mapTransformRequest, toCacheUrl, useAppMapCache, cachedFetch } from '../lib/map-cache.js';
 import { pickLabels } from '../lib/map-cluster.js';
 
@@ -85,13 +86,13 @@ export function pinIcon({ color = '#38bdf8', icon = 'fa-location-dot', size = 28
   const safeColor = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#38bdf8';
   const safeIcon = /^fa-[a-z0-9-]+$/.test(icon) ? icon : 'fa-location-dot';
   const box = Math.max(size, HIT);
-  const iconPx = size >= 30 ? 12 : size >= 24 ? 11 : 9;
+  const iconPx = size >= 30 ? 18 : size >= 24 ? 16 : 12;
   const glow = faded || dot ? 'none' : `0 0 6px ${safeColor}66`;
   const radius = shape === 'square' ? '28%' : '9999px';
   const border = ring && /^#[0-9a-f]{3,8}$/i.test(ring) ? `2.5px solid ${ring}` : `${dot && size < 12 ? 1 : 1.5}px solid rgba(255,255,255,.75)`;
   const inner = label
-    ? `<span style="font:800 ${size >= 26 ? 13 : size >= 22 ? 12 : 10}px/1 Outfit,sans-serif">${esc(String(label))}</span>`
-    : dot ? '' : `<i class="fa-solid ${safeIcon}" style="font-size:${iconPx}px"></i>`;
+    ? `<span style="font:800 ${size >= 26 ? 13 : size >= 22 ? 12 : 10}px/1 'Pretendard Variable',sans-serif">${esc(String(label))}</span>`
+    : dot ? '' : `<span class="flex" style="width:${iconPx}px;height:${iconPx}px">${iconSvg(faName(safeIcon), 16, '!w-full !h-full')}</span>`;
   return L.divIcon({
     className: '',
     iconSize: [box, box],
@@ -138,9 +139,9 @@ export function spendIcon({ color = '#38bdf8', icon = 'fa-receipt', size = 46, l
   return L.divIcon({
     className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
     html: `<div style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${safeColor};border:${ring};box-shadow:0 2px 6px rgba(0,0,0,.5)${selected ? `,0 0 0 5px ${safeColor}66` : ''};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#0b1020">
-      <i class="fa-solid ${safeIcon}" style="font-size:${size >= 52 ? 13 : 11}px"></i>
-      <span style="font:900 ${font}px/1 Outfit,'Noto Sans KR',sans-serif;white-space:nowrap">${esc(String(label))}</span>
-      ${count > 1 ? `<span style="position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 6px;border-radius:9999px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.4);font:700 10px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap">${Number(count)}곳</span>` : ''}
+      ${iconSvg(faName(safeIcon), 16)}
+      <span style="font:900 ${font}px/1 'Pretendard Variable',sans-serif;white-space:nowrap">${esc(String(label))}</span>
+      ${count > 1 ? `<span style="position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);padding:1px 6px;border-radius:9999px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.4);font:700 10px/1.3 'Pretendard Variable',sans-serif;white-space:nowrap">${Number(count)}곳</span>` : ''}
     </div>`,
   });
 }
@@ -166,8 +167,8 @@ export function addLandmarks(map, items) {
         icon: L.divIcon({
           className: 'landmark-mark', iconSize: [0, 0], iconAnchor: [0, 0],
           html: `<div style="position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:${s.x.anchor ? '28%' : '9999px'};background:${clr};border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;color:#0b1020;pointer-events:none">
-            <i class="fa-solid ${s.x.anchor ? 'fa-hotel' : 'fa-landmark'}" style="font-size:11px"></i></div>
-            ${named.has(i) ? `<span style="position:absolute;left:0;top:13px;transform:translateX(-50%);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(6,9,17,.9);border:1px solid ${clr};color:#fff;font:700 11px/1.4 'Noto Sans KR',sans-serif;pointer-events:none">${esc(String(s.x.name || ''))}</span>` : ''}`,
+            ${iconSvg(s.x.anchor ? 'hotel' : 'landmark', 16)}</div>
+            ${named.has(i) ? `<span style="position:absolute;left:0;top:13px;transform:translateX(-50%);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:6px;background:rgba(6,9,17,.9);border:1px solid ${clr};color:#fff;font:700 11px/1.4 'Pretendard Variable',sans-serif;pointer-events:none">${esc(String(s.x.name || ''))}</span>` : ''}`,
         }),
       }).addTo(layer);
     });

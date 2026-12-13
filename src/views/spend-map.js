@@ -12,7 +12,7 @@ import { clusterPins, sizeOf, topCategory, shortAmount } from '../lib/map-cluste
 
 const MAX_ZOOM = 19;
 const chip = (on) => `flex-shrink-0 h-7 px-2.5 rounded-full border text-[11px] whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line/10'}`;
+  ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line-2'}`;
 
 // box: #st-map-box. ctx: { store, onExpense(id) }
 export function createSpendMap(box, { store, onExpense }) {
@@ -41,7 +41,7 @@ export function createSpendMap(box, { store, onExpense }) {
     const sorted = [...list].sort((a, b) => value(b) - value(a));
     openSheet(html`<h3 class="text-base font-black text-strong mb-1">${title}</h3>
       <p class="text-[11px] text-muted mb-2">${sorted.length}건 · <b class="font-mono text-strong">${money(sorted.reduce((s, e) => s + value(e), 0), H)}</b></p>
-      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line/5 text-xs text-left">
+      ${sorted.map((e) => html`<button data-action="m-exp" data-id="${e.id}" class="w-full flex justify-between gap-2 py-2.5 border-t border-line-3 text-xs text-left">
         <span class="truncate text-body"><i class="fa-solid ${CAT_ICON[e.category] || 'fa-receipt'} w-4" data-ink style="--ink:${color(CAT_COLOR[e.category], '#94a3b8')}"></i> ${dayName(dayKey(e))} · ${e.place_name}</span>
         <b class="font-mono whitespace-nowrap">${money(value(e), H)}</b></button>`)}`,
     (el) => delegate(el, { 'm-exp': (btn) => onExpense(btn.dataset.id) }));

@@ -8,6 +8,7 @@
 // =====================================================================
 import { html, setHTML, $ } from '../lib/dom.js';
 import { toast, confirmAction } from './ui.js';
+import { ic, iconSvg } from '../lib/icon-html.js';
 import { pickerOpened, pickerClosedByApp } from '../lib/back-nav.js';
 import {
   imagesOf, retention, keepDaysOf, getImageUrl, getImageBlob, uploadImages, removeImage, refreshStatus,
@@ -36,12 +37,12 @@ export function photoThumbsHtml(store, type, id, { size = 'w-11 h-11' } = {}) {
 
 function thumbHtml(img, size, action, extra = '') {
   return html`
-    <button type="button" data-action="${action}" data-img="${img.id}" class="relative ${size} rounded-lg overflow-hidden bg-field border border-line/10 flex-shrink-0 flex items-center justify-center">
+    <button type="button" data-action="${action}" data-img="${img.id}" class="relative ${size} rounded-lg overflow-hidden bg-field border border-line-2 flex-shrink-0 flex items-center justify-center">
       ${img.purged_at
-        ? html`<i class="fa-solid fa-trash-can text-[10px] text-faint" title="보관 기간이 지나 삭제됨"></i>`
-        : html`<i data-ph class="fa-solid fa-image text-[11px] text-ghost"></i>
+        ? html`<span class="flex text-text-3" title="보관 기간이 지나 삭제됨">${ic('trash', 16)}</span>`
+        : html`<span data-ph class="flex text-text-3">${ic('image', 16)}</span>
                <img data-thumb="${img.id}" alt="" class="hidden absolute inset-0 w-full h-full object-cover">`}
-      ${img.kind === 'doc' && !img.purged_at ? html`<span data-surface="dark" class="absolute bottom-0 left-0 right-0 text-[7px] font-bold text-center bg-scrim/60 text-warn-200">문서</span>` : ''}
+      ${img.kind === 'doc' && !img.purged_at ? html`<span data-surface="dark" data-theme="dark" class="absolute bottom-0 left-0 right-0 text-caption2 font-semibold text-center bg-scrim text-on-color">문서</span>` : ''}
       ${extra}
     </button>`;
 }
@@ -62,7 +63,7 @@ export function hydratePhotos(root, store) {
       el.parentElement?.querySelector('[data-ph]')?.classList.add('hidden');
     } catch (e) {
       const ph = el.parentElement?.querySelector('[data-ph]');
-      if (ph) ph.className = `fa-solid ${/OFFLINE/.test(e?.message) ? 'fa-cloud' : /LIMIT/.test(e?.message) ? 'fa-lock' : 'fa-image'} text-[10px] text-faint`;
+      if (ph) ph.innerHTML = iconSvg(/OFFLINE/.test(e?.message) ? 'globe' : /LIMIT/.test(e?.message) ? 'lock' : 'image', 16);
     }
   });
 }
@@ -83,22 +84,22 @@ export function mountPhotoEditor(container, store, type, id) {
     const full = live.length >= PER_TARGET;
     setHTML(container, html`
       <div class="flex items-center justify-between mb-1">
-        <label class="label !mb-0">사진 <span class="text-faint font-normal">${live.length}/${PER_TARGET}</span></label>
+        <label class="label !mb-0">사진 <span class="text-text-2 font-normal">${live.length}/${PER_TARGET}</span></label>
         ${expired ? '' : html`
-          <div class="flex rounded-lg bg-field border border-line/10 p-0.5 text-[10px] font-bold">
+          <div class="flex rounded-full bg-fill p-0.5 text-label2 font-semibold">
             ${[['photo', '사진'], ['doc', '문서 · 바우처']].map(([k, t]) => html`
-              <button type="button" data-pk="${k}" class="px-2 py-0.5 rounded-md whitespace-nowrap ${kind === k ? 'bg-brand text-on-brand' : 'text-muted'}">${t}</button>`)}
+              <button type="button" data-pk="${k}" class="touch-area px-3 py-1 rounded-full whitespace-nowrap ${kind === k ? 'bg-brand-soft text-brand-text' : 'text-text-2'}">${t}</button>`)}
           </div>`}
       </div>
       <div class="flex gap-1.5 flex-wrap">
         ${rows.map((img) => thumbHtml(img, 'w-16 h-16', 'photo-open',
-          html`<span data-del="${img.id}" data-surface="dark" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-scrim/70 text-body text-[9px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></span>`))}
+          html`<span data-del="${img.id}" data-surface="dark" data-theme="dark" class="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-scrim text-on-color flex items-center justify-center">${ic('close', 16)}</span>`))}
         ${expired || full ? '' : html`
-          <button type="button" data-add class="w-16 h-16 rounded-lg border border-dashed border-info-400/50 text-info-200 text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 ${busy ? 'opacity-60' : ''}" ${busy ? 'disabled' : ''}>
-            <i class="fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-camera'} text-sm"></i>${busy ? busy : '추가'}</button>`}
+          <button type="button" data-add class="w-16 h-16 rounded-12 border border-line text-text-2 text-caption1 font-semibold flex flex-col items-center justify-center gap-0.5 ${busy ? 'opacity-60' : ''}" ${busy ? 'disabled' : ''}>
+            ${ic(busy ? 'refresh' : 'camera', 20, busy ? 'animate-spin' : '')}${busy ? busy : '추가'}</button>`}
       </div>
       <input type="file" accept="image/*" multiple data-file class="hidden">
-      <p class="text-[10px] text-faint mt-1 leading-relaxed">
+      <p class="text-label2 text-text-2 mt-1.5">
         ${expired ? '보관 기간이 지나 사진을 붙일 수 없어요.'
           : html`${kind === 'doc' ? '문서는 작은 글씨도 읽히게 크게 저장해요. ' : ''}사진은 여행이 끝나고 ${keepDaysOf(store.tripId)}일 뒤${ret.purge ? html` (${md(ret.purge)})` : ''} 자동 삭제돼요. 꼭 남길 사진은 크게 본 뒤 [저장]하세요.`}
       </p>`);
@@ -173,12 +174,12 @@ export function openPhotoViewer(store, imgId) {
   closeViewer(true);
 
   const el = document.createElement('div');
-  el.dataset.surface = 'dark';
+  el.dataset.surface = 'dark'; el.dataset.theme = 'dark';
   el.className = 'fixed inset-0 z-[80] bg-media flex flex-col select-none';
   el.innerHTML = `
     <div class="flex items-center gap-2 px-3 text-on-color flex-shrink-0" style="height:calc(3rem + var(--sat)); padding-top:var(--sat)">
       <span data-v-idx class="text-xs font-mono text-soft flex-1"></span>
-      <button data-v-save class="h-8 px-3 rounded-lg bg-tint/10 text-xs font-bold"><i class="fa-solid fa-download mr-1"></i>저장</button>
+      <button data-v-save class="h-8 px-3 rounded-lg bg-fill text-xs font-bold"><i class="fa-solid fa-download mr-1"></i>저장</button>
       <button data-v-close class="w-9 h-9 rounded-lg text-body" title="닫기"><i class="fa-solid fa-xmark text-lg"></i></button>
     </div>
     <div data-v-stage class="flex-1 relative overflow-hidden" style="touch-action:none">
@@ -350,11 +351,11 @@ export function photoNoticeHtml(store) {
   try { if (sessionStorage.getItem(DISMISS_KEY(store.tripId, ret.purge))) return ''; } catch {}
   const bytes = live.reduce((s, r) => s + (r.bytes || 0), 0);
   return html`
-    <div class="mx-3 mt-2 p-2.5 rounded-2xl bg-warn-500/10 border border-warn-400/40 text-[11px] text-warn-100 flex items-center gap-2">
-      <i class="fa-solid fa-clock-rotate-left text-warn-300"></i>
+    <div class="mx-5 mt-2 py-1 pl-3 pr-1 rounded-12 bg-caution-soft text-label2 text-caution-text flex items-center gap-2">
+      ${ic('clock', 16)}
       <span class="flex-1 min-w-0">${ret.days === 0 ? '오늘' : `${ret.days}일 뒤`}(${md(ret.purge)}) 이 여행의 사진 ${live.length}장이 삭제돼요.</span>
-      <button data-action="photo-save-all" class="flex-shrink-0 px-2 py-1 rounded-lg bg-warn-400 text-on-brand font-bold">모두 저장</button>
-      <button data-action="photo-notice-close" class="flex-shrink-0 w-6 h-6 text-warn-200/70" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+      <button data-action="photo-save-all" class="btn btn-s btn-fill">모두 저장</button>
+      <button data-action="photo-notice-close" class="icon-btn" aria-label="닫기">${ic('close', 16)}</button>
     </div>`;
 }
 

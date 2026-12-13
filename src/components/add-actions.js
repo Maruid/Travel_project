@@ -6,15 +6,16 @@
 // =====================================================================
 import { html, setHTML, delegate } from '../lib/dom.js';
 import { openSheet } from './ui.js';
+import { ic } from '../lib/icon-html.js';
 import { fabVisible } from '../lib/fab.js';
 
-export function addBarHtml({ icon, title, aiAction, aiLabel, addLabel }) {
+export function addBarHtml({ title, aiAction, aiLabel, addLabel }) {
   return html`
     <div data-add-bar class="flex items-center justify-between gap-2">
-      <h2 class="min-w-0 truncate text-xs font-bold text-strong"><i class="fa-solid ${icon} text-brand mr-1"></i>${title}</h2>
-      <div class="flex gap-1.5 flex-shrink-0">
-        <button data-action="${aiAction}" class="px-3 py-1.5 rounded-xl bg-ai-500/20 border border-ai-400/50 text-ai-100 font-bold text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i> ${aiLabel}</button>
-        <button data-action="add" class="px-3 py-1.5 rounded-xl bg-brand text-on-brand font-black text-xs"><i class="fa-solid fa-plus"></i> ${addLabel}</button>
+      <h2 class="min-w-0 truncate text-heading font-semibold text-text">${title}</h2>
+      <div class="flex gap-2 flex-shrink-0">
+        <button data-action="${aiAction}" class="btn btn-fill">${ic('wand', 16, 'text-ai-text')}${aiLabel}</button>
+        <button data-action="add" class="btn btn-brand">${ic('plus', 16)}${addLabel}</button>
       </div>
     </div>`;
 }
@@ -23,7 +24,7 @@ export function addBarHtml({ icon, title, aiAction, aiLabel, addLabel }) {
 export function mountAddFab(root, { addLabel, aiLabel, onAdd, onAi }) {
   const box = document.createElement('div');
   box.className = 'add-fab-box';
-  setHTML(box, html`<button type="button" class="add-fab is-hidden" aria-label="${addLabel}" title="${addLabel}"><i class="fa-solid fa-plus"></i></button>`);
+  setHTML(box, html`<button type="button" class="add-fab is-hidden" aria-label="${addLabel}" title="${addLabel}">${ic('plus', 24)}</button>`);
   document.body.appendChild(box);
   const btn = box.firstElementChild;
 
@@ -36,10 +37,10 @@ export function mountAddFab(root, { addLabel, aiLabel, onAdd, onAi }) {
   window.addEventListener('scroll', refresh, { passive: true });
 
   btn.addEventListener('click', () => openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">${addLabel}</h3>
+    <h3 class="text-headline font-semibold text-text mb-4">${addLabel}</h3>
     <div class="grid grid-cols-2 gap-2">
-      <button data-action="fab-add" class="glass-card p-4 rounded-2xl text-xs font-bold text-strong flex flex-col items-center gap-1.5"><i class="fa-solid fa-plus text-brand text-base"></i>직접 추가</button>
-      <button data-action="fab-ai" class="p-4 rounded-2xl bg-ai-500/20 border border-ai-400/50 text-ai-100 text-xs font-bold flex flex-col items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-base"></i>${aiLabel}</button>
+      <button data-action="fab-add" class="p-4 rounded-16 bg-fill text-label1 font-semibold text-text flex flex-col items-center gap-2">${ic('plus', 24)}직접 추가</button>
+      <button data-action="fab-ai" class="p-4 rounded-16 bg-ai-soft text-label1 font-semibold text-ai-text flex flex-col items-center gap-2">${ic('wand', 24)}${aiLabel}</button>
     </div>`, (el) => delegate(el, { 'fab-add': () => onAdd(), 'fab-ai': () => onAi() })));
 
   return {

@@ -91,7 +91,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
 
     // ---------- 1) 조건 ----------
     function formHtml() {
-      const seg = (name, key, label, cur) => html`<button data-action="${name}" data-v="${key}" class="flex-1 h-8 rounded-lg text-[11px] font-bold ${cur === key ? 'bg-ai-500/30 text-ai-100 border border-ai-400/60' : 'bg-field text-muted border border-line/10'}">${label}</button>`;
+      const seg = (name, key, label, cur) => html`<button data-action="${name}" data-v="${key}" class="flex-1 h-8 rounded-lg text-[11px] font-bold ${cur === key ? 'bg-ai-500/30 text-ai-100 border border-ai-400/60' : 'bg-field text-muted border border-line-2'}">${label}</button>`;
       const chosen = dates.filter((d) => state.dates.has(d));
       const existing = chosen.flatMap((d) => itemsOn(d));
       if (state.mode === 'replace' && !state.keep) state.keep = new Set(existing.filter((it) => !it.place_id).map((it) => it.id));
@@ -103,7 +103,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
             <p class="label">채울 날짜 <span class="text-faint font-normal">· 일정 없는 날이 먼저 골라져 있어요</span></p>
             <div class="flex flex-wrap gap-1.5">
               ${dates.map((d) => { const n = itemsOn(d).length; const on = state.dates.has(d); return html`
-                <button data-action="date" data-d="${d}" class="h-8 px-2.5 rounded-lg border font-bold ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line/10'}">
+                <button data-action="date" data-d="${d}" class="h-8 px-2.5 rounded-lg border font-bold ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line-2'}">
                   ${dayText(d)}${n ? html`<span class="font-normal ${on ? 'text-ai-200/80' : 'text-faint'}"> · ${n}개</span>` : ''}</button>`; })}
             </div>
           </div>
@@ -161,7 +161,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
       const allIds = groups.flatMap((g) => g.cats.map((c) => c.id));
       const all = allIds.every((id) => state.cats.has(id));
       const n = places.filter((p) => !p.is_anchor && state.cats.has(p.category_id) && (!state.skipVisited || !p.visited_at || likes.has(p.id))).length;
-      const chip = (on) => `h-7 px-2 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-faint border-line/10'}`;
+      const chip = (on) => `h-7 px-2 rounded-full border text-[10px] font-bold flex items-center gap-1 ${on ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-faint border-line-2'}`;
       return html`
         <div>
           <div class="flex items-center justify-between">
@@ -254,10 +254,10 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-1.5">
                   <h4 class="text-xs font-black text-strong">${dayText(d.date)}</h4>
-                  <button data-action="day-map" data-d="${d.date}" class="text-[10px] px-1.5 py-0.5 rounded-md border ${state.mapDay === d.date ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line/10'}"><i class="fa-solid fa-map mr-0.5"></i>지도</button>
+                  <button data-action="day-map" data-d="${d.date}" class="text-[10px] px-1.5 py-0.5 rounded-md border ${state.mapDay === d.date ? 'bg-ai-500/30 text-ai-100 border-ai-400/60' : 'bg-field text-muted border-line-2'}"><i class="fa-solid fa-map mr-0.5"></i>지도</button>
                 </div>
                 ${done ? html`<span class="text-[10px] text-ok-300"><i class="fa-solid fa-check mr-0.5"></i>적용함</span>`
-                  : c.add || c.remove ? html`<button data-action="apply-day" data-d="${d.date}" class="text-[10px] px-2 py-1 rounded-lg bg-field border border-line/10 text-ai-200 font-bold">이 날만 적용 · ${countText(c)}</button>`
+                  : c.add || c.remove ? html`<button data-action="apply-day" data-d="${d.date}" class="text-[10px] px-2 py-1 rounded-lg bg-field border border-line-2 text-ai-200 font-bold">이 날만 적용 · ${countText(c)}</button>`
                   : html`<span class="text-[10px] text-faint">바뀌는 것 없음</span>`}
               </div>
               ${state.mapDay === d.date ? html`<div id="ap-map" class="h-48 rounded-xl overflow-hidden mb-2 z-10 relative flex items-center justify-center text-[10px] text-faint">지도 불러오는 중...</div>` : ''}

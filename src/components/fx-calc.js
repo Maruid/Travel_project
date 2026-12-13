@@ -59,7 +59,7 @@ export function openFxCalc(store) {
 
     const historyHtml = () => html`<div class="pt-1">
       ${history.length ? html`<div class="max-h-60 overflow-y-auto space-y-1.5">
-          ${history.map((h, i) => html`<button data-action="load" data-i="${i}" class="w-full text-right p-2 rounded-xl bg-field border border-line/10 active:bg-raised">
+          ${history.map((h, i) => html`<button data-action="load" data-i="${i}" class="w-full text-right p-2 rounded-xl bg-field border border-line-2 active:bg-raised">
             <p class="text-[11px] font-mono text-soft break-all">${exprText(h.expr)} ${unitOf(h.from) || h.from}</p>
             <div class="flex items-baseline justify-between gap-2">
               <span class="text-[9px] text-faint flex-shrink-0">${timeText(h.at)}</span>
@@ -81,9 +81,9 @@ export function openFxCalc(store) {
           <p id="fx-sum" class="text-right text-[13px] font-bold text-soft font-mono min-h-[20px] px-1"></p>
           <div class="flex gap-1 overflow-x-auto no-scrollbar">
             <button data-action="clear" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-danger-500/15 text-danger-200 border border-danger-500/30 font-bold">비우기</button>
-            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-field text-body font-mono font-bold border border-line/10">+${fmtNum(q)}</button>`)}
+            ${p.bills.map((q) => html`<button data-action="q" data-v="${q}" class="flex-shrink-0 text-[11px] px-2.5 py-1.5 rounded-lg bg-field text-body font-mono font-bold border border-line-2">+${fmtNum(q)}</button>`)}
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-line/10">
+          <div class="flex items-center justify-between pt-2 border-t border-line-2">
             <button data-action="swap" class="text-[11px] px-2.5 py-1 rounded-lg bg-field text-brand font-bold"><i class="fa-solid fa-right-left mr-1"></i>바꾸기</button>
             <div id="fx-out" class="text-right"></div>
           </div>

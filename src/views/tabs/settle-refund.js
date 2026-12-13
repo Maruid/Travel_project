@@ -34,7 +34,7 @@ export function refundCardHtml(store, d) {
     <div class="flex gap-2">
       <button data-action="st-refund-assign" class="btn-ghost flex-1"><i class="fa-solid fa-user-check mr-1"></i>받을 사람 정하기</button>
       ${unset.length ? html`<button data-action="st-refund" class="btn-ghost flex-1">받은 금액 입력</button>` : ''}</div>
-    <div class="p-2 rounded-xl bg-page/60 border border-line/10 space-y-1">
+    <div class="p-2 rounded-xl bg-page/60 border border-line-2 space-y-1">
       <p class="font-bold">환급이 다 들어오면 (수수료 빼기 전 예상)</p>
       <p>돌아갈 몫: ${d.members.map((m) => `${m.display_name} ${approxMoney(f.shares.get(m.id) || 0, H)}`).join(' · ')}</p>
       ${f.transfers ? html`<p class="text-warn-100/70">지금 정산: ${sendText(d.transfers)}</p>

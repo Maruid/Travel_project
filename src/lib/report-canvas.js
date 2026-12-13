@@ -6,7 +6,7 @@ export const WIDTH = 540;
 const SCALE = 2;
 const MAX_SIDE = 16000;      // 휴대폰 캔버스 한계: 긴 이미지는 배율을 낮춤
 const MAX_AREA = 16e6;
-export const font = (size, weight = 500) => `${weight} ${size}px 'Noto Sans KR', Outfit, sans-serif`;
+export const font = (size, weight = 500) => `${weight} ${size}px 'Pretendard Variable', sans-serif`;
 
 export function box(ctx, x, y, w, h, r, fill) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();

@@ -62,7 +62,7 @@ export async function render(app, params) {
     <header class="px-3 flex items-center gap-2 glass-nav sticky top-0 z-40" style="height:calc(2.75rem + var(--sat)); padding-top:var(--sat)">
       <h1 class="flex-1 min-w-0 truncate text-sm font-black text-strong">
         ${`${store.trip.cover_emoji || ''} ${store.trip.title}`.trim()}${prog ? html`<span class="ml-1.5 text-[11px] font-bold font-mono text-brand">· ${prog}</span>` : ''}</h1>
-      ${openInAppHtml(`/view/${params.token}`, { compact: true }) || html`<span class="flex-shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-field text-soft border border-line/10 whitespace-nowrap"><i class="fa-solid fa-eye mr-1"></i>보기 전용</span>`}
+      ${openInAppHtml(`/view/${params.token}`, { compact: true }) || html`<span class="flex-shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-field text-soft border border-line-2 whitespace-nowrap"><i class="fa-solid fa-eye mr-1"></i>보기 전용</span>`}
       <button data-action="reload" class="w-8 h-8 rounded-lg text-muted flex-shrink-0" title="새로고침"><i class="fa-solid fa-rotate-right text-sm"></i></button>
     </header>
     <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(3.5rem + var(--sab))"></section>
@@ -171,10 +171,10 @@ async function mountPlaces(root, store, openPlace) {
             </div>
             <div class="flex flex-col items-end gap-1 flex-shrink-0">
               ${walk?.text ? html`<span class="text-[10px] text-ok-400">${walk.text}</span>` : ''}
-              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-field text-brand border border-line/10 flex items-center justify-center text-xs"><i class="fa-solid fa-diamond-turn-right"></i></a>
+              <a href="${googleMapsHref(p)}" target="_blank" rel="noopener" class="w-8 h-8 rounded-lg bg-field text-brand border border-line-2 flex items-center justify-center text-xs"><i class="fa-solid fa-diamond-turn-right"></i></a>
             </div>
           </div>
-          ${sel ? html`<button data-action="detail" data-id="${p.id}" class="w-full mt-2 py-2 rounded-xl bg-field text-title text-[11px] font-bold border border-line/10"><i class="fa-solid fa-circle-info mr-1"></i>상세 보기</button>` : ''}
+          ${sel ? html`<button data-action="detail" data-id="${p.id}" class="w-full mt-2 py-2 rounded-xl bg-field text-title text-[11px] font-bold border border-line-2"><i class="fa-solid fa-circle-info mr-1"></i>상세 보기</button>` : ''}
         </div>`;
     })}` : html`<p class="text-[11px] text-faint text-center py-6">장소가 없어요.</p>`);
     drawMarkers(rows);

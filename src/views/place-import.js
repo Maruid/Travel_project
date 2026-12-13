@@ -49,7 +49,7 @@ export async function openPlaceImport(store) {
     rpc('my_trips').then((trips) => {
       const others = (trips || []).filter((t) => t.trip_id !== store.tripId);
       setHTML($('#imp-trips', el), others.length ? html`${others.map((t) => html`
-        <button data-action="trip" data-id="${t.trip_id}" data-title="${t.title}" class="w-full text-left p-2.5 rounded-xl bg-field/80 border border-line/10 flex items-center gap-2">
+        <button data-action="trip" data-id="${t.trip_id}" data-title="${t.title}" class="w-full text-left p-2.5 rounded-xl bg-field/80 border border-line-2 flex items-center gap-2">
           <span class="text-lg">${t.cover_emoji || '✈️'}</span>
           <span class="min-w-0 flex-1">
             <span class="block text-xs font-bold text-strong truncate">${t.title}</span>
@@ -213,7 +213,7 @@ export function openShareCodes(store) {
   `, (el) => {
     const load = () => rpc('list_place_share_codes', { p_trip: store.tripId }).then((rows) => {
       setHTML($('#sc-list', el), rows?.length ? html`${rows.map((r) => html`
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-field/80 border border-line/10">
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-field/80 border border-line-2">
           <div class="min-w-0">
             <p class="font-mono text-sm font-black text-brand tracking-widest">${r.code}</p>
             <p class="text-[10px] text-muted">${r.place_count}곳 · ${fmtDate(r.expires_at)} 만료</p>

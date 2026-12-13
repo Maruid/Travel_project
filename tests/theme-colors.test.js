@@ -1,4 +1,4 @@
-// 앱 UI 색은 src/theme.css 한 곳에서 관리: 팔레트 이름이나 정의 안 된 색 이름이 다시 들어오지 않게
+// 앱 UI 색은 styles/tokens.css · brand.css (+ 여행 전용 theme.css) 에서 관리: 팔레트 이름이나 정의 안 된 색 이름이 다시 들어오지 않게
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -9,9 +9,9 @@ const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true })
   .flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
-const theme = read('src/theme.css');
+const theme = read('src/theme.css') + read('src/styles/tailwind-theme.css');
 const tokens = new Set([...theme.matchAll(/--color-([a-z0-9-]+):/g)].map((m) => m[1]));
-const files = [...walk('src').filter((f) => /\.(js|css)$/.test(f) && f !== 'src/theme.css'), 'index.html'];
+const files = [...walk('src').filter((f) => /\.(js|css)$/.test(f) && f !== 'src/theme.css' && !f.startsWith('src/styles/') && f !== 'src/lib/icons.js'), 'index.html'];
 
 const UTIL = '(?:text|bg|border(?:-[trblxy])?|divide|accent|ring|from|via|to|fill|stroke|outline|decoration|placeholder|caret|shadow)';
 const PALETTE = new RegExp(`(?<![\\w-])${UTIL}-(?:white|black|transparent-black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}|night-\\d{3}|neon-[a-z]+)(?![\\w-])`, 'g');

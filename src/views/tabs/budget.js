@@ -66,7 +66,7 @@ export function mount(root, store) {
 
   setHTML(root, html`
     <div id="bd-top" class="absolute inset-x-0 top-0 z-0 px-3 pt-3"></div>
-    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line/10 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
+    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line-2 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
       <div id="bd-grip" class="h-5 flex-shrink-0 flex items-center justify-center cursor-pointer"><span class="w-10 h-1 rounded-full bg-raised-2"></span></div>
       <div id="bd-head" class="flex-shrink-0 px-3"></div>
       <div id="bd-scroll" class="relative flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-3 pt-1 pb-4"></div>
@@ -128,9 +128,9 @@ export function mount(root, store) {
             <span class="text-[10px] text-muted block">지출</span>
             <b class="text-sm font-black font-mono text-danger-400 whitespace-nowrap">${money(totalSpent, L)}</b>
           </div>
-          <button data-action="settings" title="예산 · 환율 관리" aria-label="예산 · 환율 관리" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line/10 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
+          <button data-action="settings" title="예산 · 환율 관리" aria-label="예산 · 환율 관리" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line-2 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
         </div>
-        <div class="px-3 pb-3 pt-1 border-t border-line/5 grid grid-cols-3 gap-2 text-[10px]">
+        <div class="px-3 pb-3 pt-1 border-t border-line-3 grid grid-cols-3 gap-2 text-[10px]">
           <div><span class="text-faint block">총 예산</span><b class="font-mono text-strong">${money(totalBudget, L)}</b>${H !== L ? html`<span class="block font-mono text-faint">${homeOf(totalBudget)}</span>` : ''}</div>
           <div><span class="text-faint block">현금 지출</span><b class="font-mono text-warn-300">${money(cash, L)}</b></div>
           <div><span class="text-faint block">카드 등</span><b class="font-mono text-info-300">${money(totalSpent - cash, L)}</b></div>
@@ -179,9 +179,9 @@ export function mount(root, store) {
             <span class="text-[10px] text-muted block">지출</span>
             <b class="text-sm font-black font-mono text-danger-400 whitespace-nowrap">${money(totalSpent, L)}</b>
           </div>
-          <button data-action="settings" title="예산 · 환율 · 지갑" aria-label="예산 · 환율 · 지갑" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line/10 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
+          <button data-action="settings" title="예산 · 환율 · 지갑" aria-label="예산 · 환율 · 지갑" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line-2 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
         </div>
-        <div class="px-3 pb-3 pt-1.5 border-t border-line/5 space-y-1.5">
+        <div class="px-3 pb-3 pt-1.5 border-t border-line-3 space-y-1.5">
           ${poolW.map(walletRow)}
           ${myW.length ? html`<p class="text-[10px] text-faint pt-0.5">내 지갑 (정산과 무관)</p>${myW.map(walletRow)}` : ''}
           <div class="grid ${hasCard ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pt-1">
@@ -217,7 +217,7 @@ export function mount(root, store) {
     const n = expenseFilterCount(state.filter);
     const tabBtn = (k, t) => html`<button data-action="bd-view" data-v="${k}" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${state.view === k ? 'bg-raised text-strong' : 'text-muted'}">${t}</button>`;
     const chip = 'flex-shrink-0 h-7 px-2.5 rounded-full border text-[11px] flex items-center gap-1 whitespace-nowrap';
-    const fchip = 'flex-shrink-0 h-6 px-2 rounded-full border border-line/10 bg-field/80 text-body text-[10px] flex items-center gap-1 whitespace-nowrap';
+    const fchip = 'flex-shrink-0 h-6 px-2 rounded-full border border-line-2 bg-field/80 text-body text-[10px] flex items-center gap-1 whitespace-nowrap';
     const f = state.filter;
     const fchips = [
       ...f.method.map((v) => ['method', v, sourceLabel(v, d)]),
@@ -229,16 +229,16 @@ export function mount(root, store) {
     const over = store.trip.end_date && todayIn(store.trip.timezone) > store.trip.end_date;
     setHTML($('#bd-head', root), html`
       <div class="flex items-center gap-1.5 mb-2">
-        <div class="flex-1 min-w-0 flex p-0.5 rounded-xl bg-field/70 border border-line/5">
+        <div class="flex-1 min-w-0 flex p-0.5 rounded-xl bg-field/70 border border-line-3">
           ${tabBtn('list', `현지${d.expenses.length ? ` ${d.expenses.length}` : ''}`)}${tabBtn('prepaid', `사전${d.prepaid.length ? ` ${d.prepaid.length}` : ''}`)}
         </div>
-        <button data-action="bd-settle" class="flex-shrink-0 h-8 px-2.5 rounded-xl border text-[11px] font-bold ${over ? 'bg-ok-500/20 text-ok-200 border-ok-400/60' : 'bg-field text-body border-line/10'}"><i class="fa-solid fa-scale-balanced mr-1"></i>${over ? '여행 정산하기' : '정산 · 결산'}</button>
+        <button data-action="bd-settle" class="flex-shrink-0 h-8 px-2.5 rounded-xl border text-[11px] font-bold ${over ? 'bg-ok-500/20 text-ok-200 border-ok-400/60' : 'bg-field text-body border-line-2'}"><i class="fa-solid fa-scale-balanced mr-1"></i>${over ? '여행 정산하기' : '정산 · 결산'}</button>
         <button data-action="${state.view === 'prepaid' ? 'add-prepaid' : 'add'}" class="flex-shrink-0 h-8 px-3 rounded-xl bg-brand text-on-brand font-black text-xs"><i class="fa-solid fa-plus"></i> ${state.view === 'prepaid' ? '추가' : '지출'}</button>
       </div>
       ${state.view === 'list' && d.expenses.length ? html`
         <div class="flex items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar">
-          <button data-action="bd-filter" class="${chip} ${n ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line/10'}"><i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? ` ${n}` : ''}</button>
-          ${SORTS.map(([k, t]) => html`<button data-action="bd-sort" data-k="${k}" class="${chip} ${state.sort === k ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'border-line/10 text-muted'}">${t}</button>`)}
+          <button data-action="bd-filter" class="${chip} ${n ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line-2'}"><i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? ` ${n}` : ''}</button>
+          ${SORTS.map(([k, t]) => html`<button data-action="bd-sort" data-k="${k}" class="${chip} ${state.sort === k ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'border-line-2 text-muted'}">${t}</button>`)}
         </div>
         ${fchips.length ? html`<div class="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar">
           ${fchips.map(([k, v, t]) => html`<button data-action="bd-filter-off" data-k="${k}" data-v="${v}" class="${fchip}">${t}<i class="fa-solid fa-xmark text-[9px] text-muted"></i></button>`)}
@@ -289,7 +289,7 @@ export function mount(root, store) {
       : t.shares && Object.keys(t.shares).length
         ? Object.entries(t.shares).map(([id, v]) => `${d.memberOf(id)?.display_name || '?'} ${money(v, L)}`).join(' · ') : '모두 같은 금액';
     return html`
-      <div data-action="move-edit" data-id="${t.id}" class="px-3 py-2 rounded-xl border border-dashed border-line/10 flex items-center gap-2.5 cursor-pointer">
+      <div data-action="move-edit" data-id="${t.id}" class="px-3 py-2 rounded-xl border border-dashed border-line-2 flex items-center gap-2.5 cursor-pointer">
         <span class="w-8 h-6 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${t.kind === 'withdraw' ? 'fa-money-bill-transfer text-warn-300/70' : 'fa-circle-plus text-ok-300/70'} text-[12px]"></i></span>
         <div class="flex-1 min-w-0">
           <p class="text-[11px] text-soft truncate">${label}</p>
@@ -415,7 +415,7 @@ function openExpenseFilter(current, d, hasPlace, onChange) {
   let f = { ...current, method: [...current.method], payer: [...current.payer], share: [...current.share], cat: [...current.cat], link: [...current.link] };
   const locCount = (k) => d.expenses.filter((e) => locState(e, hasPlace) === k).length;
   const on = 'bg-brand/15 text-brand border-brand/50 font-bold';
-  const offc = 'bg-field/80 text-body border-line/10';
+  const offc = 'bg-field/80 text-body border-line-2';
   const usedCats = EXPENSE_CATS.filter((c) => d.expenses.some((e) => (e.category || '기타') === c));
   const draw = (el) => setHTML(el, html`
     <h3 class="text-base font-black text-strong mb-3">지출 필터</h3>
@@ -476,7 +476,7 @@ function openBudgetSettings(store) {
       <span class="label">돈 쓰는 방식</span>
       ${ready ? html`
         <div class="space-y-1.5">${MONEY_MODES.map(([k, t, desc]) => html`
-          <button type="button" data-action="set-mode" data-mode="${k}" class="w-full p-2.5 rounded-xl border text-left flex items-center gap-2 ${mode === k ? 'bg-brand/10 border-brand/50' : 'bg-page/60 border-line/10'}">
+          <button type="button" data-action="set-mode" data-mode="${k}" class="w-full p-2.5 rounded-xl border text-left flex items-center gap-2 ${mode === k ? 'bg-brand/10 border-brand/50' : 'bg-page/60 border-line-2'}">
             <i class="fa-solid ${mode === k ? 'fa-circle-dot text-brand' : 'fa-circle text-ghost'} text-xs"></i>
             <span class="flex-1 min-w-0"><span class="block text-xs font-bold ${mode === k ? 'text-strong' : 'text-soft'}">${t}</span>
               <span class="block text-[10px] text-faint">${desc}</span></span>
@@ -485,7 +485,7 @@ function openBudgetSettings(store) {
           <div class="mt-3 space-y-1.5">
             <span class="label">공금 지갑</span>
             ${wallets.map((w) => html`
-              <button type="button" data-action="wallet-edit" data-id="${w.id}" class="w-full p-2.5 rounded-xl bg-page/60 border border-line/10 flex items-center gap-2 text-left">
+              <button type="button" data-action="wallet-edit" data-id="${w.id}" class="w-full p-2.5 rounded-xl bg-page/60 border border-line-2 flex items-center gap-2 text-left">
                 <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center text-xs" data-ink style="--ink:${WALLET_COLOR[w.kind]}"></i>
                 <span class="flex-1 min-w-0 text-xs text-strong truncate">${w.name}</span>
                 <span class="text-[10px] ${w.personal ? 'text-info-300' : 'text-muted'}">${w.personal ? `개인 · ${nameOf(w.holder)}` : `들고 있는 사람 · ${nameOf(w.holder)}`}</span>

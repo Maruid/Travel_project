@@ -32,7 +32,7 @@ function appUpdateBlock() {
         <span class="block text-ok-300"><i class="fa-solid fa-check mr-1"></i>안드로이드 앱으로 쓰고 있어요${u.state === 'latest' ? ' · 최신 버전' : ''}.</span>
         <span class="block text-[10px]">${ver}<span class="text-faint"> · 화면은 웹을 고치면 자동으로 받아요.</span></span>
       </span>
-      <button data-action="get-apk-app" class="flex-shrink-0 px-2.5 py-1.5 rounded-lg bg-field text-body border border-line/10 text-[11px] font-bold whitespace-nowrap"><i class="fa-solid fa-download mr-1"></i>다시 받기</button>
+      <button data-action="get-apk-app" class="flex-shrink-0 px-2.5 py-1.5 rounded-lg bg-field text-body border border-line-2 text-[11px] font-bold whitespace-nowrap"><i class="fa-solid fa-download mr-1"></i>다시 받기</button>
     </div>`;
 }
 
@@ -41,7 +41,7 @@ export function appSectionHtml({ showApk = true } = {}) {
     ${isApp() ? html`${appUpdateBlock()}
     ${isApp() ? (() => { const l = bundleLog(); return l ? html`<p class="text-[10px] text-faint break-all">화면 업데이트: ${l.step}${l.error ? ` · ${l.error}` : ''} · 서버 ${l.server || '-'} · 실행 ${l.running || l.current || '-'}</p>` : ''; })() : ''}
         ${canKeepAwake() ? html`
-          <label class="flex items-start gap-2 pt-2 border-t border-line/5 cursor-pointer">
+          <label class="flex items-start gap-2 pt-2 border-t border-line-3 cursor-pointer">
             <input type="checkbox" data-action="keep-awake" ${keepAwakeOn() ? 'checked' : ''} class="accent-brand-check mt-0.5">
             <span class="text-[11px] text-soft">화면 켜두기
               <span class="block text-[10px] text-faint">앱이 열려 있는 동안 화면이 꺼지지 않아요. 길 찾거나 일정 볼 때 편해요. 배터리를 더 써요. 이 기기에만 적용돼요.</span></span>

@@ -3,6 +3,7 @@ import { ensureUser } from '../lib/auth.js';
 import { rpc, errorText } from '../lib/supabase.js';
 import { TripStore } from '../lib/store.js';
 import { spinner, toast } from '../components/ui.js';
+import { ic } from '../lib/icon-html.js';
 import { navigate } from '../router.js';
 import { tripProgress, todayIn } from '../lib/format.js';
 import { backToHome } from '../lib/back-nav.js';
@@ -11,18 +12,18 @@ import { photoNoticeHtml, dismissPhotoNotice, saveAllPhotos, purgeExpiredCache }
 import { refreshStatus, prefetchWindow, prefetchTripImages } from '../lib/images.js';
 
 const TABS = [
-  { key: 'places',   label: '장소',   icon: 'fa-map-location-dot', load: () => import('./tabs/places.js') },
-  { key: 'schedule', label: '일정',   icon: 'fa-calendar-day',     load: () => import('./tabs/schedule.js') },
-  { key: 'guides',   label: '가이드', icon: 'fa-lightbulb',        load: () => import('./tabs/guides.js') },
-  { key: 'budget',   label: '경비', icon: 'fa-wallet',           load: () => import('./tabs/budget.js') },
+  { key: 'places',   label: '장소',   icon: 'map', load: () => import('./tabs/places.js') },
+  { key: 'schedule', label: '일정',   icon: 'calendar',     load: () => import('./tabs/schedule.js') },
+  { key: 'guides',   label: '가이드', icon: 'bulb',        load: () => import('./tabs/guides.js') },
+  { key: 'budget',   label: '경비', icon: 'pouch',           load: () => import('./tabs/budget.js') },
   // 아래 메뉴에는 없는 화면: 경비의 [정산 · 결산]
   { key: 'settle',   label: '정산',   hidden: true, parent: 'budget', load: () => import('./tabs/settle.js') },
-  { key: 'todos',    label: '할 일',  icon: 'fa-list-check',       load: () => import('./tabs/todos.js') },
-  { key: 'more',     label: '설정',   icon: 'fa-gear',            load: () => import('./tabs/more.js') },
+  { key: 'todos',    label: '할 일',  icon: 'todo',       load: () => import('./tabs/todos.js') },
+  { key: 'more',     label: '설정',   icon: 'setting',            load: () => import('./tabs/more.js') },
 ];
 // 관리자 보기: 설정 탭 자리에 관리 정보 (읽기 전용)
 const ADMIN_TABS = TABS.map((t) => (t.key === 'more'
-  ? { key: 'more', label: '관리', icon: 'fa-user-shield', load: () => import('./tabs/admin-info.js') } : t));
+  ? { key: 'more', label: '관리', icon: 'lock', load: () => import('./tabs/admin-info.js') } : t));
 export const FROM_ADMIN = 'nav:fromAdmin';   // sessionStorage: 관리자 화면에서 열었는지 ([←] 동작)
 
 // params.admin: #/admin/trip/:id — 멤버가 아니어도 서버에서 받아 보기만 (이 기기에 저장 · 내 여행 목록에 안 남음)
@@ -47,11 +48,11 @@ export async function render(app, params) {
   if (!store.trip) {
     // 오프라인 · 로그인 확인 전이면 "볼 수 없음"이 아니라 아직 못 받은 것
     const notYet = !navigator.onLine || store.status === 'offline';
-    setHTML(app, html`<main class="p-6 text-center mt-20 space-y-3" style="margin-top:calc(5rem + var(--sat))">
-      <p class="text-sm text-soft">${admin ? (notYet ? '관리자 보기는 인터넷에 연결된 상태에서만 열 수 있어요.' : '이 여행을 불러오지 못했어요. 관리자 계정인지 확인해 주세요.')
+    setHTML(app, html`<main class="px-5 text-center space-y-3" style="margin-top:calc(var(--sp-40) * 2 + var(--sat))">
+      <p class="text-body2 text-text break-keep">${admin ? (notYet ? '관리자 보기는 인터넷에 연결된 상태에서만 열 수 있어요.' : '이 여행을 불러오지 못했어요. 관리자 계정인지 확인해 주세요.')
         : notYet ? '이 여행은 이 기기에 아직 저장되지 않았어요.' : '이 여행을 볼 수 없습니다. 초대 링크로 다시 참여해 주세요.'}</p>
-      ${notYet && !admin ? html`<p class="text-[11px] text-faint">인터넷에 연결된 뒤 다시 열어 주세요.</p>` : ''}
-      <button data-action="home" class="btn-ghost">${admin ? '관리자 화면으로' : '홈으로'}</button></main>`);
+      ${notYet && !admin ? html`<p class="text-label2 text-text-2">인터넷에 연결된 뒤 다시 열어 주세요.</p>` : ''}
+      <button data-action="home" class="btn btn-fill">${admin ? '관리자 화면으로' : '홈으로'}</button></main>`);
     store.destroy(); markClosed(params.id);
     return { cleanup: delegate(app, { home: () => navigate(admin ? '/admin' : '/') }) };
   }
@@ -61,22 +62,22 @@ export async function render(app, params) {
 
   setHTML(app, html`
     <!-- 한 줄 헤더: ← 이름 · D-18      [환율] ● -->
-    <header class="px-2 flex items-center gap-1 glass-nav sticky top-0 z-40" style="height:calc(2.75rem + var(--sat)); padding-top:var(--sat)">
-      <button data-action="home" class="w-8 h-8 rounded-lg text-muted hover:text-strong flex-shrink-0"><i class="fa-solid fa-chevron-left"></i></button>
-      <h1 class="flex-1 min-w-0 truncate text-sm font-black text-strong">
-        ${admin ? html`<span class="mr-1 align-middle text-[9px] px-1.5 py-0.5 rounded bg-warn-500/20 text-warn-300 font-black"><i class="fa-solid fa-user-shield mr-0.5"></i>관리자 보기</span>` : ''}
-        <span id="trip-title"></span><span id="trip-sub" class="ml-1.5 text-[11px] font-bold font-mono text-brand"></span></h1>
-      <button data-action="fx" id="btn-fx" class="hidden w-8 h-8 rounded-lg text-ok-300 flex-shrink-0" title="환율 계산"><i class="fa-solid fa-calculator text-sm"></i></button>
-      <button data-action="sync-info" id="sync-dot" class="h-8 min-w-8 px-1.5 rounded-lg flex items-center justify-center gap-1 flex-shrink-0" title="동기화 상태">
-        <span id="sync-dot-c" class="w-2.5 h-2.5 rounded-full"></span><span id="sync-count" class="text-[10px] font-mono font-bold text-warn-300"></span>
+    <header class="px-2 flex items-center glass-nav !border-t-0 !border-b !border-b-line-3 sticky top-0 z-40" style="height:calc(var(--h-topbar) + var(--sat)); padding-top:var(--sat)">
+      <button data-action="home" class="icon-btn" aria-label="뒤로">${ic('chevL', 24)}</button>
+      <h1 class="flex-1 min-w-0 truncate text-headline font-semibold text-text">
+        ${admin ? html`<span class="mr-1 align-middle text-caption1 px-2 py-0.5 rounded-full bg-caution-soft text-caution-text font-semibold">관리자 보기</span>` : ''}
+        <span id="trip-title"></span><span id="trip-sub" class="ml-1.5 text-label2 font-semibold text-brand-text tabular-nums"></span></h1>
+      <button data-action="fx" id="btn-fx" class="hidden icon-btn" aria-label="환율 계산" title="환율 계산">${ic('calculator', 24)}</button>
+      <button data-action="sync-info" id="sync-dot" class="h-11 min-w-11 px-1.5 flex items-center justify-center gap-1 flex-shrink-0" aria-label="동기화 상태" title="동기화 상태">
+        <span id="sync-dot-c" class="w-2.5 h-2.5 rounded-full"></span><span id="sync-count" class="text-caption1 font-semibold text-caution-text tabular-nums"></span>
       </button>
     </header>
     <div id="photo-notice"></div>
-    <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(3.5rem + var(--sab))"></section>
-    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-center justify-around px-1 z-40" style="height:calc(3.5rem + var(--sab)); padding-bottom:var(--sab)">
+    <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(var(--h-tabbar) + var(--sab))"></section>
+    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
       ${tabs.filter((t) => !t.hidden).map((t) => html`
-        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex flex-col items-center gap-0.5 py-1 text-muted transition">
-          <i class="fa-solid ${t.icon} text-base"></i><span class="text-[10px]">${t.label}</span>
+        <button data-action="tab" data-tab="${t.key}" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-text-3 transition">
+          ${ic(t.icon, 24)}<span class="text-caption2">${t.label}</span>
         </button>`)}
     </nav>
   `);
@@ -92,7 +93,7 @@ export async function render(app, params) {
     $('#btn-fx', app).classList.toggle('hidden', !(b.local_currency && b.home_currency && b.local_currency !== b.home_currency && Number(b.rate) > 0));
     // 동기화: 점 하나 (초록 동기화됨 / 파랑 깜빡임 동기화 중 / 주황 오프라인 + 대기 건수 / 빨강 오류)
     const pending = store.pendingCount;
-    const dot = { idle: 'bg-ok-400', syncing: 'bg-brand animate-pulse', offline: 'bg-warn-400', error: 'bg-danger-500' };
+    const dot = { idle: 'bg-positive', syncing: 'bg-brand animate-pulse', offline: 'bg-caution', error: 'bg-negative' };
     $('#sync-dot-c', app).className = `w-2.5 h-2.5 rounded-full ${dot[store.status] || dot.idle}`;
     $('#sync-count', app).textContent = pending ? String(pending) : '';
     // 사진 보관 기간 안내 (삭제 7일 전부터)
@@ -106,9 +107,9 @@ export async function render(app, params) {
     const tab = tabs.find((t) => t.key === key) || tabs[0];
     app.querySelectorAll('.tab-btn').forEach((b) => {
       const on = b.dataset.tab === (tab.parent || tab.key);
-      b.classList.toggle('text-brand', on);
-      b.classList.toggle('font-bold', on);
-      b.classList.toggle('text-muted', !on);
+      b.classList.toggle('text-brand-text', on);
+      b.classList.toggle('font-semibold', on);
+      b.classList.toggle('text-text-3', !on);
     });
     if (active?.key === tab.key) return;
     active?.instance?.destroy?.();
