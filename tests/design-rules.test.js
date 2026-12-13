@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const DONE = [
-  'src/views/tabs/schedule.js', 'src/views/trip.js', 'src/views/theme-settings.js',
+  'src/views/tabs/schedule.js', 'src/views/tabs/places.js', 'src/views/trip.js', 'src/views/theme-settings.js',
   'src/components/add-actions.js', 'src/components/transports.js', 'src/components/ui.js', 'src/components/picker.js',
 ];
 const BAD = {

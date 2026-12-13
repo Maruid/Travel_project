@@ -66,9 +66,9 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
     const on = it.id === selected;
     return html`
       <button data-pick="${it.id}" aria-pressed="${on ? 'true' : 'false'}" class="w-full min-h-12 text-left px-2 py-2 flex items-center gap-3 border-b border-line-3 ${on ? 'bg-brand-soft rounded-12' : ''}">
-        <span class="flex" data-ink style="--ink:${color(it.color, '#94a3b8')}">${faIc(it.icon, 20)}</span>
+        <span class="flex ${it.danger ? 'text-negative-text' : ''}" ${it.danger ? '' : html`data-ink style="--ink:${color(it.color, '#94a3b8')}"`}>${faIc(it.icon, 20)}</span>
         <span class="flex-1 min-w-0">
-          <span class="block text-body2 font-medium text-text truncate">${it.title}</span>
+          <span class="block text-body2 font-medium truncate ${it.danger ? 'text-negative-text' : 'text-text'}">${it.title}</span>
           ${it.sub ? html`<span class="block text-label2 text-text-2 truncate">${it.sub}</span>` : ''}
         </span>
         ${(it.badges || []).map((b) => html`<span class="flex-shrink-0 text-caption1 px-2 py-0.5 rounded-full ${b.cls || 'bg-fill text-text-2'}">${b.text}</span>`)}
