@@ -3,7 +3,8 @@ import { openSheet, closeSheet, toast, emptyCard, removeWithUndo } from '../../c
 import { changedFields } from '../../lib/patch.js';
 import { reorder } from '../../lib/reorder.js';
 import { renderMarkdown, GUIDE_TEMPLATES } from '../../lib/markdown.js';
-import { dateRange, dayLabel } from '../../lib/format.js';
+import { dateRange, dotDate } from '../../lib/format.js';
+import { ic, faIc } from '../../lib/icon-html.js';
 import { color, icon } from '../../lib/safe.js';
 import { applyFormat } from '../../lib/md-edit.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
@@ -11,11 +12,11 @@ import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } fro
 export const GUIDE_FOCUS_KEY = 'guide:focus';   // 장소 상세 → 가이드 탭에서 이 장소로 스크롤
 
 const FORMAT_BUTTONS = [
-  { kind: 'bold', icon: 'fa-bold', label: '굵게', title: '굵게 (**글자**)' },
-  { kind: 'bullet', icon: 'fa-list-ul', label: '목록', title: '목록 (- )' },
-  { kind: 'number', icon: 'fa-list-ol', label: '번호', title: '번호 목록 (1. )' },
-  { kind: 'heading', icon: 'fa-heading', label: '제목', title: '소제목 (### )' },
-  { kind: 'code', icon: 'fa-language', label: '쇼잉 카드', title: '복사 버튼이 붙은 쇼잉 카드 (```)' },
+  { kind: 'bold', icon: 'bold', label: '굵게', title: '굵게 (**글자**)' },
+  { kind: 'bullet', icon: 'list', label: '목록', title: '목록 (- )' },
+  { kind: 'number', icon: 'listOrdered', label: '번호', title: '번호 목록 (1. )' },
+  { kind: 'heading', icon: 'heading', label: '제목', title: '소제목 (### )' },
+  { kind: 'code', icon: 'globe', label: '쇼잉 카드', title: '복사 버튼이 붙은 쇼잉 카드 (```)' },
 ];
 import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
 
@@ -31,26 +32,26 @@ export function mount(root, store, { readOnly = false } = {}) {
     const places = store.list('places');
     const guides = store.list('guides').sort((a, b) => (b.pinned - a.pinned) || (a.sort_order - b.sort_order));
     setHTML(root, html`
-      <div class="p-4 space-y-3 ${readOnly ? '' : 'pb-20'}">
+      <div class="px-5 py-4 space-y-4 ${readOnly ? '' : 'pb-20'}">
         ${readOnly
-          ? html`<h2 class="text-xs font-bold text-strong"><i class="fa-solid fa-lightbulb text-brand mr-1"></i>가이드 카드</h2>`
+          ? html`<h2 class="text-headline font-semibold text-text">가이드 카드</h2>`
           : addBarHtml({ title: '가이드 카드', aiAction: 'ai-guide', aiLabel: 'AI 가이드', addLabel: '카드 추가' })}
         ${guides.length ? guides.map((g) => html`
-          <article class="glass-card p-4 rounded-2xl border-l-4" style="border-left-color:${color(g.color)}">
-            <div class="flex items-center justify-between mb-1.5 gap-2">
-              <h3 class="text-xs font-bold flex items-center gap-1.5 min-w-0" data-ink style="--ink:${color(g.color)}">
-                <i class="fa-solid ${icon(g.icon, 'fa-lightbulb')}"></i><span class="truncate">${g.title}</span>
-                ${g.ai_guide ? html`<span class="flex-shrink-0 text-[8px] px-1 rounded bg-ai-500/25 text-ai-200 font-bold">AI</span>` : ''}
+          <article class="bg-surface border border-line-2 p-4 rounded-16">
+            <div class="flex items-start justify-between mb-2 gap-2">
+              <h3 class="text-body2 font-semibold text-text flex items-center gap-1.5 min-w-0">
+                <span class="flex" data-ink style="--ink:${color(g.color)}">${faIc(icon(g.icon, 'fa-lightbulb'), 20)}</span><span class="truncate">${g.title}</span>
+                ${g.ai_guide ? html`<span class="flex-shrink-0 text-caption2 px-1.5 rounded-4 bg-ai-soft text-ai-text font-semibold">AI</span>` : ''}
               </h3>
-              <div class="flex items-center gap-1 flex-shrink-0">
-                ${g.pinned ? html`<i class="fa-solid fa-thumbtack text-[10px] text-warn-300"></i>` : ''}
-                ${g.day_date ? html`<span class="text-[10px] font-mono text-muted">${dayLabel(g.day_date)}</span>` : ''}
-                ${readOnly ? '' : html`<button data-action="edit" data-id="${g.id}" class="edit-btn -my-1" aria-label="카드 수정"><i class="fa-solid fa-pen"></i></button>`}
+              <div class="flex items-center gap-2 flex-shrink-0">
+                ${g.pinned ? html`<span class="flex text-text-3" role="img" aria-label="상단 고정">${ic('pin', 16)}</span>` : ''}
+                ${g.day_date ? html`<span class="text-caption1 tabular-nums text-text-2">${dotDate(g.day_date)}</span>` : ''}
+                ${readOnly ? '' : html`<button data-action="edit" data-id="${g.id}" class="edit-btn -my-0.5" aria-label="카드 수정">${ic('edit', 16)}</button>`}
               </div>
             </div>
             <div class="md">${renderMarkdown(g.body_md, { places, placeLinks: !readOnly })}</div>
             ${photoThumbsHtml(store, 'guide', g.id, { size: 'w-14 h-14' })}
-          </article>`) : emptyCard(readOnly ? '가이드 카드가 없습니다.' : '가이드 카드가 없습니다. 날씨, 교통, 현지어 쇼잉 카드 등을 만들어 보세요.')}
+          </article>`) : emptyCard(readOnly ? '아직 가이드 카드가 없어요' : '아직 가이드 카드가 없어요 · 날씨, 교통, 현지어 쇼잉 카드 등을 만들어 보세요')}
       </div>`);
     hydratePhotos(root, store);
     focusPlace();
@@ -88,12 +89,12 @@ export function mount(root, store, { readOnly = false } = {}) {
 
 function pickTemplate(store) {
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">어떤 카드를 만들까요?</h3>
+    <h3 class="text-headline font-semibold text-text mb-3">어떤 카드를 만들까요?</h3>
     <div class="grid grid-cols-2 gap-2">
       ${GUIDE_TEMPLATES.map((t) => html`
-        <button data-action="tpl" data-key="${t.key}" class="glass-card p-3 rounded-2xl text-left">
-          <i class="fa-solid ${t.icon}" data-ink style="--ink:${t.color}"></i>
-          <span class="block text-xs font-bold text-strong mt-1">${t.label}</span>
+        <button data-action="tpl" data-key="${t.key}" class="bg-surface border border-line-2 p-3 rounded-16 text-left">
+          <span class="flex" data-ink style="--ink:${t.color}">${faIc(t.icon, 24)}</span>
+          <span class="block text-label1 font-semibold text-text mt-1">${t.label}</span>
         </button>`)}
     </div>`, (el) => delegate(el, {
     tpl: (b) => openGuideEditor(store, null, GUIDE_TEMPLATES.find((t) => t.key === b.dataset.key)),
@@ -112,47 +113,47 @@ function openGuideEditor(store, id, tpl = null) {
   const icons = CARD_ICONS.includes(curIcon) ? CARD_ICONS : [curIcon, ...CARD_ICONS];
 
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">${id ? '카드 수정' : '새 카드'}</h3>
-    <form id="guide-form" class="space-y-2.5">
+    <h3 class="text-headline font-semibold text-text mb-3">${id ? '카드 수정' : '새 카드'}</h3>
+    <form id="guide-form" class="space-y-4">
       <div><label class="label">제목 *</label><input name="title" class="input" required maxlength="80" value="${g.title}"></div>
       <div>
-        <div class="flex items-center justify-between mb-1">
+        <div class="flex items-center justify-between mb-1.5">
           <label class="label !mb-0">내용</label>
-          <div class="flex rounded-lg bg-field border border-line-2 p-0.5 text-[10px] font-bold">
-            <button type="button" data-action="mode" data-mode="edit" class="px-2.5 py-0.5 rounded-md bg-brand text-on-brand">편집</button>
-            <button type="button" data-action="mode" data-mode="preview" class="px-2.5 py-0.5 rounded-md text-muted">미리보기</button>
+          <div class="flex rounded-12 bg-fill p-0.5 text-label2 font-semibold">
+            <button type="button" data-action="mode" data-mode="edit" class="touch-area h-8 px-3 rounded-8 bg-surface text-text">편집</button>
+            <button type="button" data-action="mode" data-mode="preview" class="touch-area h-8 px-3 rounded-8 text-text-2">미리보기</button>
           </div>
         </div>
         <div id="md-edit">
-          <div class="flex gap-1 mb-1.5 overflow-x-auto no-scrollbar">
+          <div class="flex gap-1.5 py-1 mb-1 overflow-x-auto no-scrollbar">
             ${FORMAT_BUTTONS.map((b) => html`
-              <button type="button" data-fmt="${b.kind}" title="${b.title}" class="flex-shrink-0 h-8 px-2.5 rounded-lg bg-field border border-line-2 text-[11px] text-body font-bold flex items-center gap-1">
-                <i class="fa-solid ${b.icon} text-[10px]"></i>${b.label}</button>`)}
+              <button type="button" data-fmt="${b.kind}" title="${b.title}" class="btn btn-s btn-fill">${ic(b.icon, 16)}${b.label}</button>`)}
           </div>
-          <textarea name="body_md" class="input font-mono" rows="9" maxlength="20000">${g.body_md}</textarea>
-          <p class="text-[10px] text-faint mt-1">글자를 고른 뒤 버튼을 누르세요. 쇼잉 카드는 "복사" 버튼이 붙은 상자가 돼요.</p>
+          <textarea name="body_md" class="input" rows="9" maxlength="20000">${g.body_md}</textarea>
+          <p class="text-caption1 text-text-3 mt-1 break-keep">글자를 고른 뒤 버튼을 눌러 주세요. 쇼잉 카드는 [복사] 버튼이 붙은 상자가 돼요.</p>
         </div>
-        <div id="md-preview" class="hidden md glass-card p-3 rounded-xl min-h-[12rem] max-h-[50vh] overflow-y-auto"></div>
+        <div id="md-preview" class="hidden md border border-line-2 p-3 rounded-12 min-h-48 max-h-96 overflow-y-auto"></div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div><label class="label">일정 탭에도 표시할 날짜</label>
-          <select name="day_date" class="input"><option value="">표시 안 함</option>
-            ${days.map((d) => html`<option value="${d}" ${d === g.day_date ? 'selected' : ''}>${dayLabel(d)}</option>`)}</select></div>
-        <label class="flex items-end gap-2 text-xs text-soft pb-2"><input type="checkbox" name="pinned" ${g.pinned ? 'checked' : ''} class="accent-brand-check"> 상단 고정</label>
+      <div>
+        <label class="label">일정 탭에도 표시할 날짜</label>
+        <select name="day_date" class="input"><option value="">표시 안 함</option>
+          ${days.map((d) => html`<option value="${d}" ${d === g.day_date ? 'selected' : ''}>${dotDate(d)}</option>`)}</select>
+        <label class="flex items-center gap-2 min-h-11 text-label1 text-text-2"><input type="checkbox" name="pinned" ${g.pinned ? 'checked' : ''} class="w-5 h-5 accent-brand flex-shrink-0">상단 고정</label>
       </div>
       <div><label class="label">색상</label>
-        <div class="flex gap-1.5">${COLORS.map((c) => html`
-          <button type="button" data-action="color" data-color="${c}" class="w-7 h-7 rounded-full border-2 ${c === g.color ? 'border-strong' : 'border-transparent'}" style="background:${c}"></button>`)}</div>
+        <div class="grid grid-cols-4">${COLORS.map((c) => html`
+          <button type="button" data-action="color" data-color="${c}" aria-label="색상 ${c}" aria-pressed="${c === g.color ? 'true' : 'false'}" class="group h-11 flex items-center justify-center">
+            <span class="w-8 h-8 rounded-full border-2 border-transparent ring-offset-2 ring-offset-surface ring-text group-aria-pressed:ring-2" style="background:${c}"></span></button>`)}</div>
         <input type="hidden" name="color" value="${color(g.color)}"></div>
-      <details><summary class="label cursor-pointer">아이콘 바꾸기</summary>
-        <div class="flex flex-wrap gap-1.5 pt-1">${icons.map((x) => html`<button type="button" data-action="card-icon" data-icon="${x}" class="w-8 h-8 rounded-lg ${x === curIcon ? 'bg-brand text-on-brand' : 'bg-field text-soft'}"><i class="fa-solid ${x} text-xs"></i></button>`)}</div></details>
+      <details><summary class="touch-area label !mb-0 cursor-pointer">아이콘 바꾸기</summary>
+        <div class="grid grid-cols-6 gap-1.5 pt-2">${icons.map((x) => html`<button type="button" data-action="card-icon" data-icon="${x}" aria-label="아이콘 ${x.replace('fa-', '')}" aria-pressed="${x === curIcon ? 'true' : 'false'}" class="h-11 rounded-12 flex items-center justify-center bg-fill text-text-2 aria-pressed:bg-brand aria-pressed:text-on-brand">${faIc(x, 20)}</button>`)}</div></details>
       <input type="hidden" name="icon" value="${curIcon}">
       ${id ? html`<div class="flex items-center gap-2"><span class="label !mb-0 flex-1">카드 순서</span>
-        <button type="button" data-action="move-card" data-dir="-1" class="btn-ghost"><i class="fa-solid fa-arrow-up mr-1"></i>위로</button>
-        <button type="button" data-action="move-card" data-dir="1" class="btn-ghost"><i class="fa-solid fa-arrow-down mr-1"></i>아래로</button></div>` : ''}
+        <button type="button" data-action="move-card" data-dir="-1" class="btn btn-s btn-fill">${ic('arrowU', 16)}위로</button>
+        <button type="button" data-action="move-card" data-dir="1" class="btn btn-s btn-fill">${ic('arrowD', 16)}아래로</button></div>` : ''}
       <div data-photos></div>
       <button class="btn-primary">${id ? '수정 저장' : '카드 추가'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="btn btn-l btn-fill !text-negative-text">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#guide-form', el);
     const ta = form.elements.body_md;
@@ -174,24 +175,23 @@ function openGuideEditor(store, id, tpl = null) {
       // 편집 ↔ 미리보기: 미리보기는 누를 때만 한 번 그림 (입력 중에는 그리지 않아 가벼움)
       mode: (b) => {
         const preview = b.dataset.mode === 'preview';
-        if (preview) setHTML($('#md-preview', el), ta.value.trim() ? renderMarkdown(ta.value, { placeLinks: false }) : html`<p class="text-faint">내용이 없어요.</p>`);
+        if (preview) setHTML($('#md-preview', el), ta.value.trim() ? renderMarkdown(ta.value, { placeLinks: false }) : html`<p class="text-text-3">내용이 없어요.</p>`);
         $('#md-preview', el).classList.toggle('hidden', !preview);
         $('#md-edit', el).classList.toggle('hidden', preview);
         el.querySelectorAll('[data-action="mode"]').forEach((x) => {
           const on = x === b;
-          x.classList.toggle('bg-brand', on); x.classList.toggle('text-on-brand', on); x.classList.toggle('text-muted', !on);
+          x.classList.toggle('bg-surface', on); x.classList.toggle('text-text', on); x.classList.toggle('text-text-2', !on);
         });
       },
       color: (b) => {
         form.elements.color.value = b.dataset.color;
-        el.querySelectorAll('[data-action="color"]').forEach((x) => x.classList.toggle('border-strong', x === b));
-        el.querySelectorAll('[data-action="color"]').forEach((x) => x.classList.toggle('border-transparent', x !== b));
+        el.querySelectorAll('[data-action="color"]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       },
-      delete: () => { closeSheet(); removeWithUndo(store, 'guides', id, '카드를 지웠어요.'); },
+      delete: () => { closeSheet(); removeWithUndo(store, 'guides', id, '카드를 삭제했어요.'); },
       'card-icon': (b) => {
         form.elements.icon.value = b.dataset.icon;
         el.querySelectorAll('[data-action="card-icon"]').forEach((x) => {
-          x.className = `w-8 h-8 rounded-lg ${x === b ? 'bg-brand text-on-brand' : 'bg-field text-soft'}`;
+          x.setAttribute('aria-pressed', String(x === b));
         });
       },
       // 같은 묶음(고정 / 일반) 안에서 한 칸 이동

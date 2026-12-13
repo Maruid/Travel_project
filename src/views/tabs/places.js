@@ -34,7 +34,7 @@ import { openPicker, placeItem } from '../../components/picker.js';
 import { parseFilter, filterToString, activeCount, pruneFilter, passesFilter, searchPlaces, groupCategories, EMPTY_FILTER } from '../../lib/place-filter.js';
 import { hoursStatus } from '../../lib/hours.js';
 import { checkEnrich } from '../../lib/enrich-check.js';
-import { todayIn, dateRange, dayLabel } from '../../lib/format.js';
+import { todayIn, dateRange, dotDate } from '../../lib/format.js';
 import { toZoned, fromZoned } from '../../lib/zoned-time.js';
 
 // 지도 높이 세 단계 (장소 탭 높이 대비 %)
@@ -1073,7 +1073,7 @@ export function placeDetailHtml(store, p, { from = null, readOnly = false } = {}
     </div>
     ${visit ? html`
       <div class="-mt-2 mb-2 flex items-center gap-2 text-label2">
-        <span class="flex-1 min-w-0 flex items-center gap-1 text-positive-text">${ic('check', 16)}다녀옴 · ${dayLabel(visit.date)} ${visit.time}</span>
+        <span class="flex-1 min-w-0 flex items-center gap-1 text-positive-text">${ic('check', 16)}다녀옴 · ${dotDate(visit.date)} ${visit.time}</span>
         ${readOnly ? '' : html`<button data-action="visit-time" class="btn btn-s btn-fill">시각 수정</button>`}
       </div>` : ''}
     ${readOnly ? '' : html`

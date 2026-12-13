@@ -126,3 +126,6 @@ export function tripProgress(trip, tz, today = todayIn(tz)) {
 
 export { CURRENCIES } from './currency.js';
 export { CURRENCY_INFO };
+
+// 날짜 표기 (규칙 4장): '1.15 (금)'. 새 디자인으로 바꾼 화면에서 씀
+export const dotDate = (d) => { const x = new Date(`${d}T00:00:00`); return `${x.getMonth() + 1}.${x.getDate()} (${'일월화수목금토'[x.getDay()]})`; };

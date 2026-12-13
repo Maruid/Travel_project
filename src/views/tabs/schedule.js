@@ -2,7 +2,7 @@ import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, ask, removeWithUndo } from '../../components/ui.js';
 import { changedFields } from '../../lib/patch.js';
 import { reorder } from '../../lib/reorder.js';
-import { dateRange, shortTime, todayIn, distanceKm } from '../../lib/format.js';
+import { dateRange, dotDate, shortTime, todayIn, distanceKm } from '../../lib/format.js';
 import { openPicker, placeItem } from '../../components/picker.js';
 import { renderMarkdown } from '../../lib/markdown.js';
 import { openPlaceDetail, loadMapLib } from './places.js';
@@ -33,8 +33,6 @@ function moveLine(a, b) {
       <a href="${directionsHref(a, b, seg.transit)}" target="_blank" rel="noopener" class="touch-area flex-shrink-0 text-brand-text font-semibold">길찾기</a>
     </div>`;
 }
-
-const dotDate = (d) => { const x = new Date(`${d}T00:00:00`); return `${x.getMonth() + 1}.${x.getDate()} (${'일월화수목금토'[x.getDay()]})`; };
 
 // 할 일 종류 아이콘 (todo-view.js 의 KINDS 와 같은 키)
 const TODO_ICON = { todo: 'flag', place: 'location', shop: 'bag', pack: 'pouch' };

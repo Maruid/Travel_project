@@ -12,10 +12,10 @@ import { fabVisible } from '../lib/fab.js';
 export function addBarHtml({ title, aiAction, aiLabel, addLabel }) {
   return html`
     <div data-add-bar class="flex items-center justify-between gap-2">
-      <h2 class="min-w-0 truncate text-heading font-semibold text-text">${title}</h2>
+      <h2 class="min-w-0 break-keep text-heading font-semibold text-text">${title}</h2>
       <div class="flex gap-2 flex-shrink-0">
-        <button data-action="${aiAction}" class="btn btn-fill">${ic('wand', 16, 'text-ai-text')}${aiLabel}</button>
-        <button data-action="add" class="btn btn-brand">${ic('plus', 16)}${addLabel}</button>
+        <button data-action="${aiAction}" class="btn btn-s btn-fill">${ic('wand', 16, 'text-ai-text')}${aiLabel}</button>
+        <button data-action="add" class="btn btn-s btn-brand">${ic('plus', 16)}${addLabel}</button>
       </div>
     </div>`;
 }

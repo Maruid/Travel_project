@@ -101,7 +101,7 @@ export function mountPhotoEditor(container, store, type, id) {
       <input type="file" accept="image/*" multiple data-file class="hidden">
       <p class="text-label2 text-text-2 mt-1.5">
         ${expired ? '보관 기간이 지나 사진을 붙일 수 없어요.'
-          : html`${kind === 'doc' ? '문서는 작은 글씨도 읽히게 크게 저장해요. ' : ''}사진은 여행이 끝나고 ${keepDaysOf(store.tripId)}일 뒤${ret.purge ? html` (${md(ret.purge)})` : ''} 자동 삭제돼요. 꼭 남길 사진은 크게 본 뒤 [저장]하세요.`}
+          : html`${kind === 'doc' ? '문서는 작은 글씨도 읽히게 크게 저장해요. ' : ''}사진은 여행이 끝나고 ${keepDaysOf(store.tripId)}일 뒤${ret.purge ? html` (${md(ret.purge)})` : ''} 자동 삭제돼요. 꼭 남길 사진은 크게 본 뒤 [저장]해 주세요.`}
       </p>`);
     hydratePhotos(container, store);
   }

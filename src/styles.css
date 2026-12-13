@@ -170,15 +170,17 @@
 .md td { color: var(--color-strong); font-weight: 700; }
 .md em { color: var(--color-md-sub); font-size: var(--fs-label2); }
 .md .copy-card {
-  position: relative; margin: 0.6em 0; padding: 0.75em 0.9em; border-radius: 14px;
-  background: color-mix(in srgb, var(--color-md-card) 70%, transparent); border: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent);
-  font-size: 15px; font-weight: 800; color: var(--color-strong); line-height: 1.5; white-space: pre-wrap;
+  position: relative; margin: 0.6em 0; padding: var(--sp-12); border-radius: var(--r-12); min-height: var(--touch);
+  background: var(--bg-2); border: 1px solid var(--line-3);
+  font-size: var(--fs-body1); font-weight: var(--fw-bold); color: var(--text); line-height: 1.5; white-space: pre-wrap;
 }
 .md .copy-card button {
-  position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 2px 8px; border-radius: 6px;
-  background: var(--color-md-button); color: var(--color-brand); border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent); font-weight: 700;
+  position: absolute; top: var(--sp-8); right: var(--sp-8); height: var(--h-btn-s); padding: 0 var(--px-btn-s); border-radius: var(--r-8);
+  font-size: var(--fs-label2); background: var(--surface); color: var(--brand-text); border: 1px solid var(--line); font-weight: var(--fw-bold);
 }
-.md .copy-card pre { padding-right: 3.5em; white-space: pre-wrap; font-family: inherit; }
+/* 보이는 높이가 44 보다 작아도 누르는 영역은 44 */
+.md .copy-card button::after { content: ""; position: absolute; inset: calc((var(--h-btn-s) - var(--touch)) / 2 - 1px) 0; }
+.md .copy-card pre { padding-right: 4.5em; white-space: pre-wrap; font-family: inherit; }
 
 /* 브랜드 아이콘 2개(Google, YouTube)는 글꼴(115KB) 대신 SVG 마스크로. 마크업은 그대로 <i class="fa-brands fa-google">
    아이콘: Font Awesome Free (CC BY 4.0, https://fontawesome.com/license/free) */

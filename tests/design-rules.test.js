@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const DONE = [
-  'src/views/tabs/schedule.js', 'src/views/tabs/places.js', 'src/views/trip.js', 'src/views/theme-settings.js',
+  'src/views/tabs/schedule.js', 'src/views/tabs/places.js', 'src/views/tabs/guides.js', 'src/views/trip.js', 'src/views/theme-settings.js',
   'src/components/add-actions.js', 'src/components/transports.js', 'src/components/ui.js', 'src/components/picker.js',
 ];
 const BAD = {
@@ -21,6 +21,7 @@ test('바꾼 화면에는 임의 값 · Font Awesome · 이모지가 없음', ()
       for (const [label, rx] of Object.entries(BAD)) {
         // 고르기 창의 데이터 색 기본값은 데이터 구분 색 (규칙 8장)
         if (label === '직접 색값' && line.includes("'#94a3b8'")) continue;
+        if (label === '직접 색값' && line.startsWith('const COLORS')) continue;   // 사용자가 고르는 카드 색
         if (label === '직접 색값' && line.includes("'#64748b'")) continue;
         for (const m of line.matchAll(rx)) hits.push(`${f}:${i + 1} ${label} ${m[0]}`);
       }

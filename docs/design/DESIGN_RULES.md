@@ -215,7 +215,7 @@
 - `glass-card`(반투명 유리 카드), 진행 막대 그라데이션(`brand`→`brand-2`)은 없앤다. 카드는 `--surface`, 진행 막대는 `--brand` 한 색
 - 사진 크게 보기처럼 항상 어두운 곳(`data-surface="dark"`)은 다크 토큰을 강제로 쓴다
 - 아이콘: Font Awesome(약 440곳)을 Montage 아이콘으로 바꾼다. `icons.js` 한 곳에 이름 → SVG를 두고 화면에서는 이름만 쓴다
-  - Montage에 없는 여행 아이콘은 같은 모양(24×24, 선 1.8, 둥근 끝, `currentColor`)으로 직접 그려 `tools/montage-icons.cjs`의 `CUSTOM`에 둔다: `plane` `planeUp` `planeDown` `train` `bus` `ship` `taxi` `hotel` `bed` `utensils` `beer` `onsen` `tree` `landmark` `walk` `map` `route` `gamepad` `calculator` `directions`
+  - Montage에 없는 여행 아이콘은 같은 모양(24×24, 선 1.8, 둥근 끝, `currentColor`)으로 직접 그려 `tools/montage-icons.cjs`의 `CUSTOM`에 둔다: `plane` `planeUp` `planeDown` `train` `bus` `ship` `taxi` `hotel` `bed` `utensils` `beer` `onsen` `tree` `landmark` `walk` `map` `route` `gamepad` `calculator` `directions` `shoppingBag`
 - 글꼴: Outfit + Noto Sans KR → Pretendard 하나. 숫자도 Pretendard(`font-variant-numeric: tabular-nums`로 자릿수 맞춤)
 - 금액은 지금의 `money()`·`unitText()` 형식(숫자 뒤 단위, 원화 환산은 뒤에 작게)을 그대로 쓴다. 금액·환율에 쓰던 `font-mono`는 Pretendard + `tabular-nums`로 바꾼다
 - 장소의 실제 평점(구글 평점·리뷰 수)은 보여줘도 된다(지어낸 숫자가 아님). 별 모양은 `★` 글자 대신 Montage 아이콘

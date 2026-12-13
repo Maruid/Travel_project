@@ -18,7 +18,7 @@ const NAMES = {
   copy: "copy", link: "link",
   filter: "filter", heart: "heart", heartFill: "heart-fill", starFill: "star-fill", phone: "phone",
   more: "more-horizontal", book: "book", ext: "external-link", full: "full", google: "logo-google-color",
-  youtube: "logo-youtube",
+  youtube: "logo-youtube", bold: "bold", heading: "text-format", listOrdered: "list-ordered",
 };
 
 // Montage 에 없는 여행 아이콘: 24×24, 선 1.8, 둥근 끝 (Montage 모양에 맞춰 직접 그림)
@@ -42,6 +42,7 @@ const CUSTOM = {
   landmark: p("M3 21h18M4 9l8-5.500L20 9ZM6 12v6M10 12v6M14 12v6M18 12v6"),
   walk: line(`<circle cx="13" cy="4.500" r="1.800"/><path d="m12.500 8.500-2 6.500 3 2.500 1 4M10.500 15 8 21M12.500 8.500 9 10.500V13M12.800 9.500l1.700 3 3 1"/>`),
   directions: p("M12 2.500 21.500 12 12 21.500 2.500 12Z", "M9 15v-2.500a1.500 1.500 0 0 1 1.500-1.500h4.500M13 9l2 2-2 2"),
+  shoppingBag: p("M5 8h14l-1 13H6ZM9 10.500V7a3 3 0 0 1 6 0v3.500"),
   map: p("m3 6 6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500ZM9 3.500V18M15 6v14.500"),
   route: line(`<circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H16a3.500 3.500 0 0 0 0-7H8a3.500 3.500 0 0 1 0-7h7.500"/>`),
   gamepad: p("M7 7h10a5 5 0 0 1 5 5l-.3 4.500c-.2 2.700-3 3-4.700.5L15.500 15h-7L7 17c-1.700 2.500-4.500 2.200-4.700-.5L2 12a5 5 0 0 1 5-5Z", "M7.500 9.500v3M6 11h3M15.500 10h.01M17.500 12h.01"),

@@ -13,15 +13,15 @@ export const FA_ALIAS = {
   'train-subway': 'train', train: 'train', bus: 'bus', ship: 'ship', taxi: 'taxi',
   plane: 'plane', 'plane-departure': 'planeUp', 'plane-arrival': 'planeDown', 'plane-circle-check': 'plane',
   hotel: 'hotel', bed: 'bed', 'house-flag': 'flag', 'hot-tub-person': 'onsen', water: 'onsen',
-  camera: 'camera', 'camera-retro': 'camera', 'bag-shopping': 'bag', store: 'building', suitcase: 'bag', 'suitcase-rolling': 'bag',
+  camera: 'camera', 'camera-retro': 'camera', 'bag-shopping': 'shoppingBag', store: 'building', suitcase: 'bag', 'suitcase-rolling': 'bag',
   tree: 'tree', landmark: 'landmark', 'masks-theater': 'ticket', ticket: 'ticket', gamepad: 'gamepad',
   'person-walking': 'walk', 'person-running': 'walk', 'person-walking-luggage': 'walk',
   sun: 'sun', moon: 'moon', 'cloud-sun': 'sun', lightbulb: 'bulb', 'note-sticky': 'doc', language: 'globe', wifi: 'globe',
-  clock: 'clock', stopwatch: 'clock', phone: 'info', star: 'star', tag: 'tag', 'cubes-stacked': 'list',
+  clock: 'clock', stopwatch: 'clock', phone: 'phone', star: 'star', tag: 'tag', 'cubes-stacked': 'list',
   'shield-halved': 'lock', 'credit-card': 'pouch', wallet: 'pouch', receipt: 'doc', 'yen-sign': 'pouch',
   'money-bill-wave': 'pouch', 'piggy-bank': 'pouch', 'triangle-exclamation': 'warn', 'circle-play': 'ticket',
   'flag-checkered': 'flag', 'calendar-day': 'calendar', 'calendar-days': 'calendar', 'list-check': 'todo',
-  'wand-magic-sparkles': 'wand', pen: 'edit', youtube: 'youtube', 'trash-can': 'trash', rotate: 'refresh', 'arrow-turn-down': 'turnR', xmark: 'close', user: 'person',
+  map: 'map', 'wand-magic-sparkles': 'wand', pen: 'edit', youtube: 'youtube', 'trash-can': 'trash', rotate: 'refresh', 'arrow-turn-down': 'turnR', xmark: 'close', user: 'person',
 };
 export const faName = (fa) => FA_ALIAS[String(fa || '').replace(/^fa-/, '')] || 'location';
 

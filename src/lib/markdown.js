@@ -1,3 +1,4 @@
+import { iconSvg } from './icon-html.js';
 import { Marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { esc, raw } from './dom.js';
@@ -48,7 +49,7 @@ export function labelListItems(htmlStr) {
 const PLACE_A_RE = /<a href="#place:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"[^>]*>([\s\S]*?)<\/a>/g;
 function placeButtons(htmlStr, clickable) {
   return htmlStr.replace(PLACE_A_RE, (_, id, inner) => (clickable
-    ? `<button type="button" class="md-place" data-action="place" data-id="${id}"><i class="fa-solid fa-location-dot"></i>${inner}</button>`
+    ? `<button type="button" class="md-place" data-action="place" data-id="${id}">${iconSvg('location', 16)}${inner}</button>`
     : inner));
 }
 
@@ -78,7 +79,7 @@ export const GUIDE_TEMPLATES = [
   },
   {
     key: 'transport', label: '교통 비교', icon: 'fa-train-subway', color: '#f43f5e', title: '이동수단 비교',
-    body: '- 🥇 **추천:** \n- ⚠️ **주의:** \n- 🚨 **플랜 B:** \n',
+    body: '- **추천:** \n- **주의:** \n- **플랜 B:** \n',
   },
   {
     key: 'show', label: '쇼잉 카드', icon: 'fa-language', color: '#f59e0b', title: '현지어 쇼잉 카드',
