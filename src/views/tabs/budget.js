@@ -1,6 +1,8 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
 import { openSheet, closeSheet, toast, emptyCard, confirmAction, removeWithUndo } from '../../components/ui.js';
-import { money, todayIn, shortTime, rateText, dayLabel } from '../../lib/format.js';
+import { money, todayIn, shortTime, dayLabel, dotDate } from '../../lib/format.js';
+import { ic, faIc } from '../../lib/icon-html.js';
+import { openPicker } from '../../components/picker.js';
 import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFilter, expenseFilterCount, filterExpenses, groupExpenses, locState } from '../../lib/expense-view.js';
 import { attachSlideSheet } from '../../components/slide-sheet.js';
 import { sheetMaxOff } from '../../lib/sheet-scroll.js';
@@ -65,11 +67,11 @@ export function mount(root, store) {
   fitHeight();
 
   setHTML(root, html`
-    <div id="bd-top" class="absolute inset-x-0 top-0 z-0 px-3 pt-3"></div>
-    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-page rounded-t-2xl border-t border-line-2 shadow-[0_-8px_24px_var(--color-panel-shadow)] will-change-transform">
-      <div id="bd-grip" class="h-5 flex-shrink-0 flex items-center justify-center cursor-pointer"><span class="w-10 h-1 rounded-full bg-raised-2"></span></div>
-      <div id="bd-head" class="flex-shrink-0 px-3"></div>
-      <div id="bd-scroll" class="relative flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-3 pt-1 pb-4"></div>
+    <div id="bd-top" class="absolute inset-x-0 top-0 z-0 px-5 pt-3"></div>
+    <div id="bd-sheet" class="absolute inset-x-0 z-10 flex flex-col bg-bg rounded-t-24 border-t border-line-2 shadow-float will-change-transform">
+      <div id="bd-grip" class="h-5 flex-shrink-0 flex items-center justify-center cursor-pointer"><span class="w-10 h-1 rounded-full bg-line"></span></div>
+      <div id="bd-head" class="flex-shrink-0 px-5"></div>
+      <div id="bd-scroll" class="relative flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-5 pt-1 pb-4"></div>
     </div>`);
   const top = $('#bd-top', root);
   const sheetEl = $('#bd-sheet', root);
@@ -112,32 +114,28 @@ export function mount(root, store) {
     const homeOf = (v) => money(v * rate, H);
     const totalBudget = Number(b.base_amount || 0) + topups.reduce((s, t) => s + Number(t.amount), 0);
     const totalSpent = expenses.reduce((s, e) => s + toLocal(store, e.amount, e.currency), 0);
-    const cash = expenses.filter((e) => e.method === 'cash').reduce((s, e) => s + toLocal(store, e.amount, e.currency), 0);
     const remain = totalBudget - totalSpent;
     setHTML(top, html`
-      <div class="glass-card rounded-2xl">
-        <div class="h-[52px] px-3 flex items-center gap-2">
-          <div class="flex-1 min-w-0">
-            <span class="text-[10px] text-muted">남은 잔액</span>
-            <div class="flex items-baseline gap-1.5 min-w-0">
-              <b class="text-lg leading-tight font-black font-mono ${remain < 0 ? 'text-danger-400' : 'text-ok-400'} whitespace-nowrap">${money(remain, L)}</b>
-              ${H !== L ? html`<span class="text-[10px] font-mono text-faint truncate">${homeOf(remain)}</span>` : ''}
-            </div>
-          </div>
-          <div class="text-right flex-shrink-0">
-            <span class="text-[10px] text-muted block">지출</span>
-            <b class="text-sm font-black font-mono text-danger-400 whitespace-nowrap">${money(totalSpent, L)}</b>
-          </div>
-          <button data-action="settings" title="예산 · 환율 관리" aria-label="예산 · 환율 관리" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line-2 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
-        </div>
-        <div class="px-3 pb-3 pt-1 border-t border-line-3 grid grid-cols-3 gap-2 text-[10px]">
-          <div><span class="text-faint block">총 예산</span><b class="font-mono text-strong">${money(totalBudget, L)}</b>${H !== L ? html`<span class="block font-mono text-faint">${homeOf(totalBudget)}</span>` : ''}</div>
-          <div><span class="text-faint block">현금 지출</span><b class="font-mono text-warn-300">${money(cash, L)}</b></div>
-          <div><span class="text-faint block">카드 등</span><b class="font-mono text-info-300">${money(totalSpent - cash, L)}</b></div>
-          ${prepaidLine(d, totalSpent, 'col-span-3')}
-          <p class="col-span-3 text-[9px] text-ok-300/80 font-mono truncate">환율 ${rateText(b)}</p>
-        </div>
+      ${headline('남은 잔액', remain, L, H !== L ? homeOf(remain) : '', totalSpent, '예산 · 환율 관리')}
+      <div class="pb-3 space-y-1">
+        <p class="text-label2 text-text-2">예산 <span class="tabular-nums whitespace-nowrap">${money(totalBudget, L)}</span></p>
+        ${prepaidLine(d, totalSpent)}
       </div>`);
+  }
+
+  // 요약 첫 줄: 목록을 다 올려도 이 줄은 남음 (남은 돈 · 지출 · 설정)
+  function headline(label, left, L, converted, spent, settingsLabel, extra = '') {
+    return html`<div class="h-12 flex items-center gap-2">
+      <div class="flex-1 min-w-0">
+        <p class="text-caption1 text-text-2 whitespace-nowrap">${label}${converted ? html` · <span class="tabular-nums">${converted}</span>` : ''}${extra}</p>
+        <b class="block text-title3 font-bold tabular-nums whitespace-nowrap ${left < 0 ? 'text-negative-text' : 'text-text'}">${money(left, L)}</b>
+      </div>
+      <div class="text-right flex-shrink-0">
+        <p class="text-caption1 text-text-2">지출</p>
+        <b class="text-body2 font-semibold tabular-nums whitespace-nowrap text-text">${money(spent, L)}</b>
+      </div>
+      <button data-action="settings" title="${settingsLabel}" aria-label="${settingsLabel}" class="icon-btn -mr-3 text-text-2">${ic('setting', 20)}</button>
+    </div>`;
   }
 
   // 공금 방식: 지갑마다 남은 돈 · 들고 있는 사람 · [충전] [인출]
@@ -153,55 +151,38 @@ export function mount(root, store) {
     const poolLeft = poolW.reduce((s, w) => s + bal(w), 0);
     const myLeft = myW.reduce((s, w) => s + bal(w), 0);
     const totalSpent = expenses.reduce((s, e) => s + toL(e), 0);
-    const real = chargedRate(saneCharges(d.topups, rate));
     const odd = d.topups.filter((t) => kindOf(t) === 'charge' && chargeRate(t, rate).status === 'odd');
     const hasCard = wallets.some((w) => w.kind === 'card') && wallets.some((w) => w.kind === 'cash');
     const walletRow = (w) => html`
-      <div class="flex items-center gap-2 text-[11px] min-w-0">
-        <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center flex-shrink-0" data-ink style="--ink:${WALLET_COLOR[w.kind]}"></i>
-        <span class="flex-1 min-w-0 truncate text-body">${w.name}${!w.personal && w.holder ? html` <span class="text-faint">· ${d.memberOf(w.holder)?.display_name || ''}</span>` : ''}</span>
-        <b class="font-mono whitespace-nowrap ${bal(w) < 0 ? 'text-danger-400' : 'text-strong'}">${money(bal(w), L)}</b>
-        ${H !== L ? html`<span class="font-mono text-[10px] text-faint w-[4.5rem] text-right truncate flex-shrink-0">${money(bal(w) * rate, H)}</span>` : ''}
+      <div class="flex items-center gap-2 text-label2 min-w-0">
+        <span class="flex" data-ink style="--ink:${WALLET_COLOR[w.kind]}">${faIc(WALLET_ICON[w.kind], 16)}</span>
+        <span class="flex-1 min-w-0 truncate text-text">${w.name}${!w.personal && w.holder ? html` <span class="text-text-2">· ${d.memberOf(w.holder)?.display_name || ''}</span>` : ''}</span>
+        <b class="tabular-nums whitespace-nowrap ${bal(w) < 0 ? 'text-negative-text' : 'text-text'}">${money(bal(w), L)}</b>
+        ${H !== L ? html`<span class="tabular-nums text-caption1 text-text-2 whitespace-nowrap min-w-20 text-right">${money(bal(w) * rate, H)}</span>` : ''}
       </div>`;
+    const canTransfer = wallets.some((w) => w.personal && w.holder) && poolW.length > 0;
     setHTML(top, html`
-      <div class="glass-card rounded-2xl">
-        <!-- 목록을 올리면 남는 한 줄: 남은 공금 합계 (+ 내 지갑) · 지출 -->
-        <div class="h-[52px] px-3 flex items-center gap-2">
-          <div class="flex-1 min-w-0">
-            <span class="text-[10px] text-muted">남은 공금${myW.length ? html` <span class="text-faint">· 내 지갑 <b class="font-mono text-info-300">${money(myLeft, L)}</b></span>` : ''}</span>
-            ${poolW.length ? html`<div class="flex items-baseline gap-1.5 min-w-0 whitespace-nowrap">
-                <b class="text-lg leading-tight font-black font-mono ${poolLeft < 0 ? 'text-danger-400' : 'text-ok-400'}">${money(poolLeft, L)}</b>
-                ${H !== L ? html`<span class="text-[10px] font-mono text-faint truncate">${money(poolLeft * rate, H)}</span>` : ''}
-              </div>`
-              : html`<p class="text-xs text-faint">설정에서 공금 지갑을 만들어 주세요</p>`}
-          </div>
-          <div class="text-right flex-shrink-0">
-            <span class="text-[10px] text-muted block">지출</span>
-            <b class="text-sm font-black font-mono text-danger-400 whitespace-nowrap">${money(totalSpent, L)}</b>
-          </div>
-          <button data-action="settings" title="예산 · 환율 · 지갑" aria-label="예산 · 환율 · 지갑" class="flex-shrink-0 w-8 h-8 rounded-lg bg-field text-soft border border-line-2 flex items-center justify-center"><i class="fa-solid fa-gear text-xs"></i></button>
+      ${headline('남은 공금', poolLeft, L, H !== L && poolW.length ? money(poolLeft * rate, H) : '', totalSpent, '예산 · 환율 · 지갑',
+        myW.length ? html` · 내 지갑 <span class="tabular-nums">${money(myLeft, L)}</span>` : '')}
+      <div class="pt-2 pb-3 space-y-2">
+        ${poolW.length ? '' : html`<p class="text-label2 text-text-2">설정에서 공금 지갑을 만들어 주세요</p>`}
+        ${poolW.map(walletRow)}
+        ${myW.length ? html`<p class="text-caption1 text-text-2 pt-1">내 지갑 (정산과 무관)</p>${myW.map(walletRow)}` : ''}
+        <div class="flex gap-2 pt-1">
+          <button data-action="move-charge" class="btn btn-s btn-fill flex-1">${ic('plus', 16)}충전 · 환전</button>
+          ${hasCard || canTransfer ? html`<button data-action="move-more" class="btn btn-s btn-fill" title="더보기" aria-label="더보기">${ic('more', 16)}</button>` : ''}
         </div>
-        <div class="px-3 pb-3 pt-1.5 border-t border-line-3 space-y-1.5">
-          ${poolW.map(walletRow)}
-          ${myW.length ? html`<p class="text-[10px] text-faint pt-0.5">내 지갑 (정산과 무관)</p>${myW.map(walletRow)}` : ''}
-          <div class="grid ${hasCard ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 pt-1">
-            <button data-action="move-charge" class="h-8 rounded-lg bg-ok-500/15 border border-ok-400/40 text-ok-200 text-[11px] font-bold"><i class="fa-solid fa-plus mr-1"></i>충전 · 환전</button>
-            ${hasCard ? html`<button data-action="move-withdraw" class="h-8 rounded-lg bg-warn-500/15 border border-warn-400/40 text-warn-200 text-[11px] font-bold"><i class="fa-solid fa-money-bill-transfer mr-1"></i>현금 인출</button>` : ''}
-            ${wallets.some((w) => w.personal && w.holder) && poolW.length ? html`<button data-action="move-transfer" class="${hasCard ? 'col-span-2' : ''} h-8 rounded-lg bg-info-500/15 border border-info-400/40 text-info-200 text-[11px] font-bold"><i class="fa-solid fa-right-left mr-1"></i>용돈 → 공금 옮기기</button>` : ''}
-          </div>
-          ${odd.map((t) => html`<button data-action="move-edit" data-id="${t.id}" class="w-full text-left text-[10px] text-warn-300"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${dayLabel(t.topup_date)} 충전의 원화 금액을 확인해 주세요 (눌러서 수정)</button>`)}
-          ${prepaidLine(d, totalSpent, '')}
-          <p class="text-[9px] text-ok-300/80 font-mono truncate">환율 ${rateText(b)}${real ? ` · 충전 평균 ${money(real * (CURRENCY_MONEY[L]?.base || 1), H)}/${(CURRENCY_MONEY[L]?.base || 1).toLocaleString('ko-KR')}${unitText(L)}` : ''}</p>
-        </div>
+        ${odd.map((t) => html`<button data-action="move-edit" data-id="${t.id}" class="w-full min-h-11 text-left flex items-center gap-1.5 text-label2 text-caution-text">${ic('warn', 16)}${dayLabel(t.topup_date)} 충전의 원화 금액을 확인해 주세요 (눌러서 수정)</button>`)}
+        ${prepaidLine(d, totalSpent)}
       </div>`);
   }
 
   // 사전 결제가 있으면: 사전 결제 + 현지 지출 = 여행 총비용 (내 통화)
-  function prepaidLine(d, localSpent, cls) {
+  function prepaidLine(d, localSpent) {
     if (!d.prepaid.length) return '';
     const H = d.b.home_currency; const rate = Number(d.b.rate) || 1;
     const pre = d.prepaid.reduce((s, e) => s + toLocal(store, e.amount, e.currency), 0) * rate;
-    return html`<p class="${cls} text-[10px] text-muted">사전 결제 <b class="font-mono text-prepaid-300">${money(pre, H)}</b> · 여행 총비용 <b class="font-mono text-strong">${money(pre + localSpent * rate, H)}</b></p>`;
+    return html`<p class="text-label2 text-text-2">사전 결제 <span class="tabular-nums whitespace-nowrap">${money(pre, H)}</span> · 여행 총비용 <b class="tabular-nums whitespace-nowrap text-text">${money(pre + localSpent * rate, H)}</b></p>`;
   }
 
   function shareText(e, d) {
@@ -215,9 +196,8 @@ export function mount(root, store) {
 
   function drawHead(d) {
     const n = expenseFilterCount(state.filter);
-    const tabBtn = (k, t) => html`<button data-action="bd-view" data-v="${k}" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold ${state.view === k ? 'bg-raised text-strong' : 'text-muted'}">${t}</button>`;
-    const chip = 'flex-shrink-0 h-7 px-2.5 rounded-full border text-[11px] flex items-center gap-1 whitespace-nowrap';
-    const fchip = 'flex-shrink-0 h-6 px-2 rounded-full border border-line-2 bg-field/80 text-body text-[10px] flex items-center gap-1 whitespace-nowrap';
+    const tabBtn = (k, t) => html`<button data-action="bd-view" data-v="${k}" class="touch-area flex-1 h-7 rounded-8 text-label2 whitespace-nowrap ${state.view === k ? 'bg-surface text-text font-semibold' : 'text-text-2'}">${t}</button>`;
+    const chip = 'touch-area flex items-center gap-1';
     const f = state.filter;
     const fchips = [
       ...f.method.map((v) => ['method', v, sourceLabel(v, d)]),
@@ -228,21 +208,21 @@ export function mount(root, store) {
     ];
     const over = store.trip.end_date && todayIn(store.trip.timezone) > store.trip.end_date;
     setHTML($('#bd-head', root), html`
-      <div class="flex items-center gap-1.5 mb-2">
-        <div class="flex-1 min-w-0 flex p-0.5 rounded-xl bg-field/70 border border-line-3">
+      <div class="flex items-center gap-2 py-1.5">
+        <div class="flex-1 min-w-0 flex p-0.5 rounded-12 bg-fill">
           ${tabBtn('list', `현지${d.expenses.length ? ` ${d.expenses.length}` : ''}`)}${tabBtn('prepaid', `사전${d.prepaid.length ? ` ${d.prepaid.length}` : ''}`)}
         </div>
-        <button data-action="bd-settle" class="flex-shrink-0 h-8 px-2.5 rounded-xl border text-[11px] font-bold ${over ? 'bg-ok-500/20 text-ok-200 border-ok-400/60' : 'bg-field text-body border-line-2'}"><i class="fa-solid fa-scale-balanced mr-1"></i>${over ? '여행 정산하기' : '정산 · 결산'}</button>
-        <button data-action="${state.view === 'prepaid' ? 'add-prepaid' : 'add'}" class="flex-shrink-0 h-8 px-3 rounded-xl bg-brand text-on-brand font-black text-xs"><i class="fa-solid fa-plus"></i> ${state.view === 'prepaid' ? '추가' : '지출'}</button>
+        <button data-action="bd-settle" class="flex-shrink-0 btn btn-s ${over ? 'bg-brand-soft text-brand-text' : 'btn-fill'}">${over ? '여행 정산하기' : '정산 · 결산'}</button>
+        <button data-action="${state.view === 'prepaid' ? 'add-prepaid' : 'add'}" class="flex-shrink-0 btn btn-s btn-brand">${ic('plus', 16)}${state.view === 'prepaid' ? '추가' : '지출'}</button>
       </div>
       ${state.view === 'list' && d.expenses.length ? html`
-        <div class="flex items-center gap-1.5 mb-2 overflow-x-auto no-scrollbar">
-          <button data-action="bd-filter" class="${chip} ${n ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'bg-field/80 text-body border-line-2'}"><i class="fa-solid fa-sliders text-[10px]"></i>필터${n ? ` ${n}` : ''}</button>
-          ${SORTS.map(([k, t]) => html`<button data-action="bd-sort" data-k="${k}" class="${chip} ${state.sort === k ? 'bg-brand/15 text-brand border-brand/50 font-bold' : 'border-line-2 text-muted'}">${t}</button>`)}
+        <div class="flex items-center gap-2 py-1.5 overflow-x-auto no-scrollbar">
+          <button data-action="bd-filter" class="${n ? 'chip-active' : 'chip'} ${chip}">${ic('filter', 16)}필터${n ? ` ${n}` : ''}</button>
+          ${SORTS.map(([k, t]) => html`<button data-action="bd-sort" data-k="${k}" class="${state.sort === k ? 'chip-active' : 'chip !bg-transparent'} ${chip}">${t}</button>`)}
         </div>
-        ${fchips.length ? html`<div class="flex items-center gap-1 mb-2 overflow-x-auto no-scrollbar">
-          ${fchips.map(([k, v, t]) => html`<button data-action="bd-filter-off" data-k="${k}" data-v="${v}" class="${fchip}">${t}<i class="fa-solid fa-xmark text-[9px] text-muted"></i></button>`)}
-          <button data-action="bd-filter-clear" class="flex-shrink-0 text-[10px] text-muted px-1.5">모두 지우기</button>
+        ${fchips.length ? html`<div class="flex items-center gap-2 py-1.5 overflow-x-auto no-scrollbar">
+          ${fchips.map(([k, v, t]) => html`<button data-action="bd-filter-off" data-k="${k}" data-v="${v}" class="chip ${chip}">${t}${ic('close', 16)}</button>`)}
+          <button data-action="bd-filter-clear" class="touch-area flex-shrink-0 text-label2 text-text-2 px-1.5">모두 지우기</button>
         </div>` : ''}` : ''}`);
   }
 
@@ -253,28 +233,28 @@ export function mount(root, store) {
     const fund = isFundExpense(e);
     const payer = wallet || fund ? null : d.memberOf(e.paid_by);
     const share = shareText(e, d);
-    const personal = share.startsWith('개인');
     const cat = e.category || '기타';
+    // 부가 정보는 글자 한 줄. 색은 챙겨야 하는 것(환급 대기)에만
+    const waiting = isRefundTarget(e) && !refundReceived(e);
+    const meta = [
+      showDate ? dotDate(e.spent_date) : shortTime(e.spent_time),
+      wallet ? wallet.name : fund ? '모은 여행비' : `${d.pool ? '개인 ' : ''}${METHOD_TEXT[e.method] || ''}`,
+      payer?.display_name,
+      // 낸 사람 본인의 개인 지출은 이름을 두 번 쓰지 않음
+      payer && share === `개인 · ${payer.display_name}` ? '개인' : share,
+      isSettled(e) ? '정산 끝남' : null,
+      isRefundTarget(e) && refundReceived(e) ? '환급 받음' : null,
+    ].filter(Boolean).join(' · ');
     return html`
-      <div data-action="edit" data-id="${e.id}" class="glass-card px-3 py-2.5 rounded-xl flex items-center gap-2.5 cursor-pointer ${personal ? 'border-l-2 border-l-own-400/70' : ''}">
-        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${color(CAT_COLOR[cat], '#94a3b8')}22">
-          <i class="fa-solid ${CAT_ICON[cat] || 'fa-receipt'} text-[12px]" data-ink style="--ink:${color(CAT_COLOR[cat], '#94a3b8')}"></i></span>
+      <div data-action="edit" data-id="${e.id}" class="py-3 flex items-start gap-3 cursor-pointer">
+        <span class="flex pt-0.5" data-ink style="--ink:${color(CAT_COLOR[cat], '#94a3b8')}">${faIc(CAT_ICON[cat] || 'fa-receipt', 20)}</span>
         <div class="flex-1 min-w-0">
-          <p class="text-[12px] font-bold text-strong truncate">${e.place_name}</p>
-          <p class="text-[10px] text-muted truncate">
-            <span class="font-mono">${showDate ? dayLabel(e.spent_date) : shortTime(e.spent_time) || ''}</span>
-            ${wallet ? html` · <span data-ink style="--ink:${WALLET_COLOR[wallet.kind]}"><i class="fa-solid ${WALLET_ICON[wallet.kind]} text-[9px]"></i> ${wallet.name}</span>`
-              : fund ? html` · <span class="text-prepaid-300"><i class="fa-solid fa-piggy-bank text-[9px]"></i> 모은 여행비</span>` : html`
-            · <span class="${e.method === 'cash' ? 'text-warn-300' : 'text-info-300'}">${d.pool ? '개인 ' : ''}${METHOD_TEXT[e.method] || ''}</span>
-            ${payer ? html` · <span data-ink style="--ink:${color(payer.color, 'var(--color-member-fallback)')}">${payer.display_name}</span>` : ''}`}
-            · <span class="${personal || validParts(e) ? 'text-own-300' : ''}">${share}</span>
-            ${isSettled(e) ? html` · <span class="text-ok-300">정산 끝남</span>` : ''}
-            ${isRefundTarget(e) ? html` · <span class="text-warn-300">${refundReceived(e) ? '환급 받음' : '환급 대기'}</span>` : ''}
-          </p>
+          <p class="text-body2 font-medium text-text truncate">${e.place_name}</p>
+          <p class="text-caption1 text-text-2 break-keep">${waiting ? html`<span class="text-caution-text font-semibold">환급 대기</span> · ` : ''}${meta}</p>
         </div>
         <div class="text-right flex-shrink-0">
-          <b class="text-[13px] font-black font-mono text-strong block">${money(e.amount, e.currency)}</b>
-          ${e.currency === L && d.b.home_currency !== L ? html`<span class="text-[9px] text-faint font-mono">${money(Number(e.amount) * rate, d.b.home_currency)}</span>` : ''}
+          <b class="text-body2 font-semibold tabular-nums whitespace-nowrap text-text block">${money(e.amount, e.currency)}</b>
+          ${e.currency === L && d.b.home_currency !== L ? html`<span class="text-caption1 text-text-2 tabular-nums whitespace-nowrap">${money(Number(e.amount) * rate, d.b.home_currency)}</span>` : ''}
         </div>
       </div>`;
   }
@@ -289,18 +269,18 @@ export function mount(root, store) {
       : t.shares && Object.keys(t.shares).length
         ? Object.entries(t.shares).map(([id, v]) => `${d.memberOf(id)?.display_name || '?'} ${money(v, L)}`).join(' · ') : '모두 같은 금액';
     return html`
-      <div data-action="move-edit" data-id="${t.id}" class="px-3 py-2 rounded-xl border border-dashed border-line-2 flex items-center gap-2.5 cursor-pointer">
-        <span class="w-8 h-6 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${t.kind === 'withdraw' ? 'fa-money-bill-transfer text-warn-300/70' : 'fa-circle-plus text-ok-300/70'} text-[12px]"></i></span>
+      <div data-action="move-edit" data-id="${t.id}" class="py-3 flex items-center gap-3 cursor-pointer">
+        <span class="flex text-text-3">${ic(t.kind === 'withdraw' ? 'swap' : 'circlePlus', 20)}</span>
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] text-soft truncate">${label}</p>
-          ${who || t.note ? html`<p class="text-[10px] text-faint truncate">${[who, t.note].filter(Boolean).join(' · ')}</p>` : ''}
+          <p class="text-label2 text-text-2">${label}</p>
+          ${who || t.note ? html`<p class="text-caption1 text-text-2 truncate">${[who, t.note].filter(Boolean).join(' · ')}</p>` : ''}
         </div>
-        <span class="text-[12px] font-mono font-bold ${t.kind === 'withdraw' ? 'text-warn-200/80' : 'text-ok-300/80'}">${t.kind === 'withdraw' ? '↔' : '+'}${money(t.amount, L)}</span>
+        <span class="text-label2 tabular-nums whitespace-nowrap text-text-2">${t.kind === 'withdraw' ? '' : '+'}${money(t.amount, L)}</span>
       </div>`;
   }
 
   function listHtml(d) {
-    if (!d.expenses.length) return html`<div class="pt-2">${emptyCard('등록된 지출이 없어요. [+ 지출]로 첫 지출을 적어 보세요.')}</div>`;
+    if (!d.expenses.length) return html`<div class="pt-2">${emptyCard('아직 지출이 없어요 · [지출]로 적어 보세요')}</div>`;
     const L = d.b.local_currency;
     const toL = (e) => toLocal(store, e.amount, e.currency);
     const rows = filterExpenses(d.expenses, state.filter, d.members.map((m) => m.id), (e) => linkedPlace(store, e));
@@ -315,20 +295,20 @@ export function mount(root, store) {
       groups.sort((a, b) => String(b.key).localeCompare(String(a.key)));
     }
     const filtered = expenseFilterCount(state.filter) > 0;
-    return html`<div class="space-y-1.5">
-      ${filtered ? html`<p class="text-[11px] text-soft px-1">걸린 지출 ${rows.length}건 · 합계 <b class="font-mono text-strong">${money(rows.reduce((s, e) => s + toL(e), 0), L)}</b></p>` : ''}
+    return html`<div>
+      ${filtered ? html`<p class="text-label2 text-text-2 py-1">걸린 지출 ${rows.length}건 · 합계 <b class="tabular-nums text-text">${money(rows.reduce((s, e) => s + toL(e), 0), L)}</b></p>` : ''}
       ${!rows.length ? emptyCard('조건에 맞는 지출이 없어요.') : groups.map((g) => html`
         ${g.key != null ? html`
-          <div class="pt-2 pb-0.5 px-1 flex items-center gap-2">
+          <div class="pt-4 pb-1 flex items-center gap-2 border-b border-line-2">
             ${state.sort === 'cat'
-              ? html`<i class="fa-solid ${CAT_ICON[g.key] || 'fa-receipt'} text-[11px]" data-ink style="--ink:${color(CAT_COLOR[g.key], '#94a3b8')}"></i>
-                     <span class="text-[11px] font-bold text-body">${g.key}</span>
-                     <span class="flex-1 h-1 rounded-full bg-field overflow-hidden"><span class="block h-full" style="width:${(g.pct * 100).toFixed(1)}%;background:${color(CAT_COLOR[g.key], '#94a3b8')}"></span></span>
-                     <span class="text-[10px] text-faint">${Math.round(g.pct * 100)}%</span>`
-              : html`<span class="text-[11px] font-bold text-body flex-1">${dayLabel(g.key)}</span>`}
-            <b class="text-[11px] font-mono text-soft">${money(g.total, L)}</b>
+              ? html`<span class="flex" data-ink style="--ink:${color(CAT_COLOR[g.key], '#94a3b8')}">${faIc(CAT_ICON[g.key] || 'fa-receipt', 16)}</span>
+                     <span class="text-label2 font-semibold text-text">${g.key}</span>
+                     <span class="flex-1 h-1 rounded-full bg-fill overflow-hidden"><span class="block h-full" style="width:${(g.pct * 100).toFixed(1)}%;background:${color(CAT_COLOR[g.key], '#94a3b8')}"></span></span>
+                     <span class="text-caption1 text-text-2">${Math.round(g.pct * 100)}%</span>`
+              : html`<span class="text-label2 font-semibold text-text flex-1">${dotDate(g.key)}</span>`}
+            <b class="text-label2 tabular-nums whitespace-nowrap text-text-2">${money(g.total, L)}</b>
           </div>` : ''}
-        ${g.rows.map((e) => rowHtml(e, d, { showDate: state.sort !== 'date' }))}`)}
+        <div class="divide-y divide-line-3">${g.rows.map((e) => rowHtml(e, d, { showDate: state.sort !== 'date' }))}</div>`)}
     </div>`;
   }
 
@@ -338,14 +318,14 @@ export function mount(root, store) {
     if (!d.prepaid.length) {
       return html`<div class="pt-2 space-y-2">
         ${emptyCard('항공권 · 숙소처럼 여행 전에 낸 돈을 적어 두면 정산과 여행 총비용에 같이 들어가요.')}
-        <p class="text-[10px] text-faint px-1">일정 탭의 이동편이나 숙소 장소 상세에서도 [결제 금액]으로 바로 넣을 수 있어요.</p>
+        <p class="text-label2 text-text-2">일정 탭의 이동편이나 숙소 장소 상세에서도 [결제 금액]으로 바로 넣을 수 있어요.</p>
       </div>`;
     }
     const rows = [...d.prepaid].sort((a, b) => String(b.spent_date).localeCompare(String(a.spent_date)));
     const total = rows.reduce((s, e) => s + toLocal(store, e.amount, e.currency), 0) * rate;
-    return html`<div class="space-y-1.5">
-      <p class="text-[11px] text-soft px-1">${rows.length}건 · 합계 <b class="font-mono text-strong">${money(total, H)}</b></p>
-      ${rows.map((e) => rowHtml(e, d, { showDate: true }))}
+    return html`<div>
+      <p class="text-label2 text-text-2 py-1">${rows.length}건 · 합계 <b class="tabular-nums text-text">${money(total, H)}</b></p>
+      <div class="divide-y divide-line-3">${rows.map((e) => rowHtml(e, d, { showDate: true }))}</div>
     </div>`;
   }
 
@@ -378,8 +358,20 @@ export function mount(root, store) {
     },
     'bd-filter-clear': () => { state.filter = { ...EMPTY_EXPENSE_FILTER }; saveFilter(); update(); },
     'move-charge': () => openMoveEditor(store, 'charge'),
-    'move-withdraw': () => openMoveEditor(store, 'withdraw'),
-    'move-transfer': () => openMoveEditor(store, 'transfer'),
+    'move-more': () => {
+      const { wallets } = data();
+      const hasCard = wallets.some((w) => w.kind === 'card') && wallets.some((w) => w.kind === 'cash');
+      const canTransfer = wallets.some((w) => w.personal && w.holder) && wallets.some((w) => !w.personal);
+      openPicker({
+        title: '더보기',
+        top: [
+          ...(hasCard ? [{ id: 'withdraw', title: '현금 인출', icon: 'fa-money-bill-wave' }] : []),
+          ...(canTransfer ? [{ id: 'transfer', title: '용돈 → 공금 옮기기', icon: 'fa-right-left' }] : []),
+        ],
+        // 고르기 창의 history.back 이 끝난 뒤에 시트를 엶
+        onPick: (kind) => setTimeout(() => openMoveEditor(store, kind), 120),
+      });
+    },
     'move-edit': (el) => { const t = store.get('budget_topups', el.dataset.id); if (t) openMoveEditor(store, t.kind, t.id); },
   });
   const onResize = () => { fitHeight(); layout(); };
@@ -414,11 +406,9 @@ const fundOpt = (d) => (d.expenses.some(isFundExpense) ? [['fund', '모은 여�
 function openExpenseFilter(current, d, hasPlace, onChange) {
   let f = { ...current, method: [...current.method], payer: [...current.payer], share: [...current.share], cat: [...current.cat], link: [...current.link] };
   const locCount = (k) => d.expenses.filter((e) => locState(e, hasPlace) === k).length;
-  const on = 'bg-brand/15 text-brand border-brand/50 font-bold';
-  const offc = 'bg-field/80 text-body border-line-2';
   const usedCats = EXPENSE_CATS.filter((c) => d.expenses.some((e) => (e.category || '기타') === c));
   const draw = (el) => setHTML(el, html`
-    <h3 class="text-base font-black text-strong mb-3">지출 필터</h3>
+    <h3 class="text-headline font-semibold text-text mb-3">지출 필터</h3>
     ${[
       ['method', d.pool ? '어디서 냈나' : '결제 수단', d.pool
         ? [...d.wallets.map((w) => [`w:${w.id}`, w.name]), ...Object.keys(METHOD_TEXT).map((k) => [k, sourceLabel(k, d)]), ...fundOpt(d)]
@@ -428,12 +418,12 @@ function openExpenseFilter(current, d, hasPlace, onChange) {
       ['cat', '카테고리', usedCats.map((c) => [c, c])],
       ['link', '위치', [['none', `위치 없음 ${locCount('none')}`], ['pin', `위치만 있음 ${locCount('pin')}`]]],
     ].map(([k, title, opts]) => html`
-      <p class="text-[11px] font-bold text-muted mb-1.5 mt-3 first:mt-0">${title}</p>
-      <div class="flex flex-wrap gap-1.5">${opts.map(([v, t]) => html`
-        <button data-fk="${k}" data-fv="${v}" class="h-8 px-3 rounded-full border text-[11px] ${f[k].includes(v) ? on : offc}">${t}</button>`)}</div>`)}
-    <p class="text-[10px] text-faint mt-3">"위치만 있음"은 지도 · 링크 · 현재 위치로 넣어 장소 목록에는 연결 안 된 지출이에요.</p>
-    <p class="text-[10px] text-faint mt-1">"누구 몫"은 그 사람이 나눠 내는 지출이에요. 나눌 사람을 안 고른 지출은 모두의 몫이에요.</p>
-    <button data-fclear class="btn-ghost w-full mt-3 py-2 text-xs">모두 지우기</button>`);
+      <p class="label mt-4 first:mt-0">${title}</p>
+      <div class="flex flex-wrap gap-2">${opts.map(([v, t]) => html`
+        <button data-fk="${k}" data-fv="${v}" class="${f[k].includes(v) ? 'chip-active' : 'chip'} touch-area">${t}</button>`)}</div>`)}
+    <p class="text-label2 text-text-2 mt-4">"위치만 있음"은 지도 · 링크 · 현재 위치로 넣어 장소 목록에는 연결 안 된 지출이에요.</p>
+    <p class="text-label2 text-text-2 mt-1">"누구 몫"은 그 사람이 나눠 내는 지출이에요. 나눌 사람을 안 고른 지출은 모두의 몫이에요.</p>
+    <button data-fclear class="btn btn-l btn-fill w-full mt-4">모두 지우기</button>`);
   openSheet(html`<div id="bd-filter-body"></div>`, (el) => {
     const body = $('#bd-filter-body', el);
     draw(body);
@@ -461,6 +451,19 @@ function baseLabel(from, to) {
 }
 export const rateInBase = (rate, code) => (Number(rate) > 0 ? Number((Number(rate) * baseOf(code)).toPrecision(6)) : '');
 export const rateFromBase = (v, code) => (Number(v) > 0 ? Number(v) / baseOf(code) : 0);
+
+// 첫 화면에서 옮겨 온 참고 숫자: 현금 / 카드 지출 · 충전 평균 환율
+function spentNote(store, b, pool) {
+  const L = b.local_currency; const H = b.home_currency; const rate = Number(b.rate) || 1;
+  if (pool) {
+    const real = chargedRate(saneCharges(store.list('budget_topups'), rate));
+    return real ? html`<p class="text-label2 text-text-2">충전 평균 <span class="tabular-nums">${money(real * baseOf(L), H)}/${baseOf(L).toLocaleString('ko-KR')}${unitText(L)}</span></p>` : '';
+  }
+  const local = store.list('expenses').filter((e) => !e.prepaid);
+  const sum = (list) => list.reduce((s, e) => s + toLocal(store, e.amount, e.currency), 0);
+  const cash = sum(local.filter((e) => e.method === 'cash'));
+  return html`<p class="text-label2 text-text-2">현금 지출 <span class="tabular-nums">${money(cash, L)}</span> · 카드 등 <span class="tabular-nums">${money(sum(local) - cash, L)}</span></p>`;
+}
 
 function openBudgetSettings(store) {
   const b = store.budget || {};
@@ -509,6 +512,7 @@ function openBudgetSettings(store) {
         <input name="rate" type="number" step="any" min="0" inputmode="decimal" class="input font-mono" value="${rateInBase(b.rate, b.local_currency)}">
         <p id="rate-note" class="text-[10px] text-faint mt-1">환율은 바꿀 때만 적용돼요. 이미 적은 지출의 환산액도 새 환율로 다시 계산돼요.</p>
       </div>
+      ${spentNote(store, b, pool)}
       ${pool ? '' : html`<div><label class="label">기본 환전금 (현지 통화)</label><input name="base_amount" type="number" step="any" min="0" class="input font-mono" value="${b.base_amount}"></div>`}
       ${pool && chargedRate(saneCharges(store.list('budget_topups'), b.rate)) ? html`<button type="button" data-action="use-charged-rate" class="text-[10px] text-ok-300 font-bold"><i class="fa-solid fa-equals mr-0.5"></i>충전 기록의 평균 환율로 맞추기</button>` : ''}
       <button class="btn-primary">저장</button>
@@ -529,7 +533,7 @@ function openBudgetSettings(store) {
               <button type="button" data-action="save-topup" data-id="${t.id}" class="btn-ghost">수정 저장</button>
               <button type="button" data-action="del-topup" data-id="${t.id}" class="btn-ghost text-danger-300">삭제</button>
             </div>
-          </details>`) : html`<p class="text-[11px] text-faint">내역이 없습니다.</p>`}
+          </details>`) : html`<p class="text-[11px] text-faint">내역이 없어요.</p>`}
       </div>
       <form id="topup-form" class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
         <input name="amount" type="number" step="any" min="0" class="input font-mono" placeholder="금액" required>
@@ -579,7 +583,7 @@ function openBudgetSettings(store) {
         ...(rateTouched ? { rate: rateFromBase(Number(v.rate), v.local_currency) || 1 } : {}),
         ...(v.base_amount != null ? { base_amount: Number(v.base_amount) || 0 } : {}) });
       if (Object.keys(patch).length) store.updateBudget(patch);
-      toast('저장했습니다.');
+      toast('저장했어요.');
       closeSheet();
     });
     $('#topup-form', el)?.addEventListener('submit', (e) => {
@@ -609,7 +613,7 @@ function openBudgetSettings(store) {
         if (!(next.amount > 0) || !next.topup_date) { toast('금액과 날짜를 확인해 주세요.', 'error'); return; }
         const patch = changedFields(store.get('budget_topups', btn.dataset.id), next);
         if (Object.keys(patch).length) store.update('budget_topups', btn.dataset.id, patch);
-        toast('수정했습니다.');
+        toast('수정했어요.');
         openBudgetSettings(store);
       },
       'del-topup': (btn) => { closeSheet(); removeWithUndo(store, 'budget_topups', btn.dataset.id, '환전 기록을 지웠어요.'); },

@@ -18,8 +18,8 @@ export const FA_ALIAS = {
   'person-walking': 'walk', 'person-running': 'walk', 'person-walking-luggage': 'walk',
   sun: 'sun', moon: 'moon', 'cloud-sun': 'sun', lightbulb: 'bulb', 'note-sticky': 'doc', language: 'globe', wifi: 'globe',
   clock: 'clock', stopwatch: 'clock', phone: 'phone', star: 'star', tag: 'tag', 'cubes-stacked': 'list',
-  'shield-halved': 'lock', 'credit-card': 'pouch', wallet: 'pouch', receipt: 'doc', 'yen-sign': 'pouch',
-  'money-bill-wave': 'pouch', 'piggy-bank': 'pouch', 'triangle-exclamation': 'warn', 'circle-play': 'ticket',
+  'shield-halved': 'lock', 'credit-card': 'card', wallet: 'pouch', receipt: 'doc', 'yen-sign': 'pouch',
+  'money-bill-wave': 'cash', 'piggy-bank': 'coins', 'right-left': 'swap', 'money-bill-transfer': 'cash', 'user-tag': 'person', 'triangle-exclamation': 'warn', 'circle-play': 'ticket',
   'flag-checkered': 'flag', 'calendar-day': 'calendar', 'calendar-days': 'calendar', 'list-check': 'todo',
   map: 'map', 'wand-magic-sparkles': 'wand', pen: 'edit', youtube: 'youtube', 'trash-can': 'trash', rotate: 'refresh', 'arrow-turn-down': 'turnR', xmark: 'close', user: 'person', 'eye-slash': 'eyeSlash', list: 'list',
 };

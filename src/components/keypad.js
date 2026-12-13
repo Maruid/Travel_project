@@ -1,15 +1,16 @@
 // 앱 안 숫자 키패드 (환율 계산기 · 지출 금액 입력 공용). 오른쪽 열은 ⌫ − + =
 import { html } from '../lib/dom.js';
+import { ic } from '../lib/icon-html.js';
 
 const OP_LABEL = { '-': '−', '+': '+', '=': '=' };
 
 export function keypadHtml(profile) {
   const bottom = profile.dec ? ['.', '0', '00'] : ['00', '0', '000'];
   const keys = ['7', '8', '9', 'back', '4', '5', '6', '-', '1', '2', '3', '+', ...bottom, '='];
-  const cls = (k) => (k === 'back' ? 'bg-raised text-body' : k === '=' ? 'bg-brand/15 text-brand' : k in OP_LABEL ? 'bg-raised text-brand' : 'bg-field text-strong');
+  const cls = (k) => (k === '=' ? 'bg-brand-soft text-brand-text' : k in OP_LABEL ? 'bg-fill text-brand-text' : k === 'back' ? 'bg-fill text-text-2' : 'bg-surface border border-line-3 text-text');
   return html`<div class="grid grid-cols-4 gap-1.5 select-none">
-    ${keys.map((k) => html`<button type="button" data-pad-key="${k}" class="h-12 rounded-xl ${cls(k)} text-lg font-bold font-mono active:bg-raised-2 touch-manipulation">
-      ${k === 'back' ? html`<i class="fa-solid fa-delete-left"></i>` : OP_LABEL[k] || k}</button>`)}
+    ${keys.map((k) => html`<button type="button" data-pad-key="${k}" class="h-12 rounded-12 ${cls(k)} flex items-center justify-center text-headline font-semibold tabular-nums active:bg-fill touch-manipulation">
+      ${k === 'back' ? ic('backspace', 20) : OP_LABEL[k] || k}</button>`)}
   </div>`;
 }
 

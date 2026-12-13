@@ -18,7 +18,7 @@ const NAMES = {
   copy: "copy", link: "link",
   filter: "filter", heart: "heart", heartFill: "heart-fill", starFill: "star-fill", phone: "phone",
   more: "more-horizontal", book: "book", ext: "external-link", full: "full", google: "logo-google-color",
-  youtube: "logo-youtube", eyeSlash: "eye-slash", handle: "handle", bold: "bold", heading: "text-format", listOrdered: "list-ordered",
+  youtube: "logo-youtube", eyeSlash: "eye-slash", handle: "handle", bold: "bold", swap: "change", circlePlus: "circle-plus", coins: "coins", heading: "text-format", listOrdered: "list-ordered",
 };
 
 // Montage 에 없는 여행 아이콘: 24×24, 선 1.8, 둥근 끝 (Montage 모양에 맞춰 직접 그림)
@@ -46,6 +46,10 @@ const CUSTOM = {
   map: p("m3 6 6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500ZM9 3.500V18M15 6v14.500"),
   route: line(`<circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H16a3.500 3.500 0 0 0 0-7H8a3.500 3.500 0 0 1 0-7h7.500"/>`),
   gamepad: p("M7 7h10a5 5 0 0 1 5 5l-.3 4.500c-.2 2.700-3 3-4.700.5L15.500 15h-7L7 17c-1.700 2.500-4.500 2.200-4.700-.5L2 12a5 5 0 0 1 5-5Z", "M7.500 9.500v3M6 11h3M15.500 10h.01M17.500 12h.01"),
+  card: line(`<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.500h3"/>`),
+  cash: line(`<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/><path d="M6.500 12h.01M17.500 12h.01"/>`),
+  backspace: p("M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7Z", "m11.500 9.500 5 5M16.500 9.500l-5 5"),
+  scissors: line(`<circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><path d="M8 8l12 10M8 16 20 6"/>`),
   calculator: line(`<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M8.500 7h7M8.500 11.500h.01M12 11.500h.01M15.500 11.500h.01M8.500 14.500h.01M12 14.500h.01M15.500 14.500v3M8.500 17.500h.01M12 17.500h.01"/>`),
 };
 
