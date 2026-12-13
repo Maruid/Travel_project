@@ -188,9 +188,10 @@ export function mount(root, store) {
   function shareText(e, d) {
     const p = validParts(e);
     if (p) return `나눠 적음 · ${p.own.map(([id, v]) => `${d.memberOf(id)?.display_name || '?'} ${money(v, e.currency)}`).join(' · ')}`;
-    if (!e.split_with?.length || e.split_with.length >= d.members.length) return '모두';
+    // 모두 나누는 게 기본이라 적지 않음
+    if (!e.split_with?.length || e.split_with.length >= d.members.length) return null;
     const names = e.split_with.map((id) => d.memberOf(id)?.display_name || '?');
-    if (names.length === 1) return `개인 · ${names[0]}`;
+    if (names.length === 1) return `${names[0]} 개인`;
     return names.length > 2 ? `${names.slice(0, 2).join('·')} 외 ${names.length - 2}` : names.join('·');
   }
 
@@ -234,14 +235,14 @@ export function mount(root, store) {
     const payer = wallet || fund ? null : d.memberOf(e.paid_by);
     const share = shareText(e, d);
     const cat = e.category || '기타';
-    // 부가 정보는 글자 한 줄. 색은 챙겨야 하는 것(환급 대기)에만
+    // 부가 정보는 글자 한 줄. 챙겨야 하는 것(환급 대기)만 이름 옆 뱃지로
     const waiting = isRefundTarget(e) && !refundReceived(e);
     const meta = [
       showDate ? dotDate(e.spent_date) : shortTime(e.spent_time),
       wallet ? wallet.name : fund ? '모은 여행비' : `${d.pool ? '개인 ' : ''}${METHOD_TEXT[e.method] || ''}`,
-      payer?.display_name,
       // 낸 사람 본인의 개인 지출은 이름을 두 번 쓰지 않음
-      payer && share === `개인 · ${payer.display_name}` ? '개인' : share,
+      payer && share === `${payer.display_name} 개인` ? null : payer?.display_name,
+      share,
       isSettled(e) ? '정산 끝남' : null,
       isRefundTarget(e) && refundReceived(e) ? '환급 받음' : null,
     ].filter(Boolean).join(' · ');
@@ -249,8 +250,11 @@ export function mount(root, store) {
       <div data-action="edit" data-id="${e.id}" class="py-3 flex items-start gap-3 cursor-pointer">
         <span class="flex pt-0.5" data-ink style="--ink:${color(CAT_COLOR[cat], '#94a3b8')}">${faIc(CAT_ICON[cat] || 'fa-receipt', 20)}</span>
         <div class="flex-1 min-w-0">
-          <p class="text-body2 font-medium text-text truncate">${e.place_name}</p>
-          <p class="text-caption1 text-text-2 break-keep">${waiting ? html`<span class="text-caution-text font-semibold">환급 대기</span> · ` : ''}${meta}</p>
+          <p class="flex items-center gap-1.5">
+            <span class="text-body2 font-medium text-text truncate">${e.place_name}</span>
+            ${waiting ? html`<span class="inline-flex items-center h-5 px-2 rounded-full bg-caution-soft text-caution-text text-caption1 font-semibold leading-none whitespace-nowrap flex-shrink-0">환급 대기</span>` : ''}
+          </p>
+          <p class="text-caption1 text-text-2 truncate">${meta}</p>
         </div>
         <div class="text-right flex-shrink-0">
           <b class="text-body2 font-semibold tabular-nums whitespace-nowrap text-text block">${money(e.amount, e.currency)}</b>
