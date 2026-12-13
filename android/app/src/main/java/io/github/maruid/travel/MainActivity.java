@@ -2,6 +2,7 @@ package io.github.maruid.travel;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -10,6 +11,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TravelPlugin.class);
         super.onCreate(savedInstanceState);
+        // 화면 크기(작게 · 더 작게): 웹의 viewport 설정을 따르게 함 (WebView 기본값은 무시)
+        WebSettings web = getBridge().getWebView().getSettings();
+        web.setUseWideViewPort(true);
+        web.setLoadWithOverviewMode(true);
         takeShare(getIntent());
     }
 

@@ -25,13 +25,14 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   3: getShared + 'shareReceived' 알림 (구글 지도 [공유] → 장소 추가), 화면 세로 고정
  *   4: saveImage (사진을 기기 앨범 Pictures/여행 에 저장)
  *   5: saveFile (CSV 같은 파일을 다운로드/여행 에 저장)
+ *   6: 화면 크기 (MainActivity 가 웹의 viewport 설정을 따름)
  * 새 앱 기능을 넣으면 NATIVE_API 를 올림. 웹은 nativeApiLevel() 로 확인해서 없는 기능은 메뉴를 숨김
  * (꼭 필요한 기능이면 app-version.json 의 min_native_api 도 올려 옛 앱에 업데이트 안내)
  */
 @CapacitorPlugin(name = "Travel")
 public class TravelPlugin extends Plugin {
 
-    static final int NATIVE_API = 5;
+    static final int NATIVE_API = 6;
 
     // [공유]로 받은 글 (웹이 꺼낼 때까지 보관, 꺼내면 지움)
     private static String pendingShare = null;

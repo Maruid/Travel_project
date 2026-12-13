@@ -2,7 +2,7 @@
 //  - 안드로이드 앱: 깔린 버전 · 업데이트 [받기] / 최신이어도 [다시 받기](확인 후), 화면 켜두기
 //  - 안드로이드 크롬: [안드로이드 앱 받기] (showApk: 여행이 하나 이상 있는 사람만 홈에서 보임)
 //  - 그 외: 웹 앱 설치 안내 · 공통: 화면 정보
-import { UI_SCALES, canScaleUi, uiScaleChoice, saveUiScale } from '../lib/ui-scale.js';
+import { UI_SCALES, canScaleUi, uiScaleChoice, saveUiScale, uiScaleNeedsUpdate } from '../lib/ui-scale.js';
 import { html, setHTML, delegate } from '../lib/dom.js';
 import { ic } from '../lib/icon-html.js';
 import { openSheet, toast, copyText, ask } from './ui.js';
@@ -42,6 +42,9 @@ function appUpdateBlock() {
 // 화면 크기 (휴대폰에서만)
 function uiScaleBlock() {
   if (!canScaleUi()) return '';
+  if (uiScaleNeedsUpdate()) return html`<div class="pb-3 border-b border-line-3">
+    <p class="text-body1 font-medium text-text">화면 크기</p>
+    <p class="text-label2 text-text-2 break-keep">앱을 업데이트하면 쓸 수 있어요.</p></div>`;
   const now = uiScaleChoice();
   return html`<div class="space-y-2 pb-3 border-b border-line-3">
     <div><p class="text-body1 font-medium text-text">화면 크기</p>
