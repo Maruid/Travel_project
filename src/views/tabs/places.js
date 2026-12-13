@@ -651,7 +651,7 @@ export function mount(root, store) {
     $('#map-wrap', root).classList.toggle('hidden', state.collapsed);
     $('#map-handle', root).classList.toggle('hidden', state.collapsed);
     $('#map-bar', root).classList.toggle('hidden', !state.collapsed);
-    sheet.classList.toggle('rounded-t-2xl', !state.collapsed);
+    sheet.classList.toggle('rounded-t-16', !state.collapsed);
     sheet.classList.toggle('border-t', !state.collapsed);
     layoutSheet();
     const a = anchorPoint();

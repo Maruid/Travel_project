@@ -120,7 +120,7 @@ function openPicker(store, { places, sourceCats, title, mode = 'import', onConfi
         return html`
           <div>
             <label class="flex items-center gap-3 min-h-11 cursor-pointer">
-              <input type="checkbox" data-action="group" data-cat="${cid}" class="accent-brand-check w-5 h-5 flex-shrink-0" ${on === rows.length ? 'checked' : ''}>
+              <input type="checkbox" data-action="group" data-cat="${cid}" class="accent-brand w-5 h-5 flex-shrink-0" ${on === rows.length ? 'checked' : ''}>
               <span class="flex items-center gap-1 text-label1 font-semibold" data-ink style="--ink:${cat ? color(cat.color) : '#94a3b8'}">
                 ${cat ? faIc(cat.icon, 16) : ''}${cat ? cat.name : '미분류'}</span>
               <span class="text-label2 text-text-3 tabular-nums">${on}/${rows.length}</span>
@@ -132,7 +132,7 @@ function openPicker(store, { places, sourceCats, title, mode = 'import', onConfi
                   p.lat == null ? html`위치 없음` : null].filter(Boolean);
                 return html`
                 <label class="flex items-center gap-3 min-h-12 py-1.5 cursor-pointer">
-                  <input type="checkbox" data-action="one" data-id="${p.id}" class="accent-brand-check w-5 h-5 flex-shrink-0" ${selected.has(p.id) ? 'checked' : ''}>
+                  <input type="checkbox" data-action="one" data-id="${p.id}" class="accent-brand w-5 h-5 flex-shrink-0" ${selected.has(p.id) ? 'checked' : ''}>
                   <span class="min-w-0 flex-1">
                     <span class="block text-body2 text-text truncate">${p.name}</span>
                     ${meta.length ? html`<span class="block text-label2 text-text-2 truncate">${meta.map((m, i) => html`${i ? ' · ' : ''}${m}`)}</span>` : ''}

@@ -39,7 +39,7 @@ function dayChart(m) {
   }
   return html`<div class="flex items-end justify-center gap-2">${m.days.map((d) => html`<div class="flex-1 min-w-0 max-w-24 flex flex-col items-center gap-1">
     <b class="text-caption1 whitespace-nowrap">${d.value}</b>
-    <div class="w-full ${d.ratio > 0 ? 'rounded-t-md' : ''} ${bar(d)}" style="height:${d.ratio > 0 ? Math.max(6, Math.round(d.ratio * 90)) : 2}px"></div>
+    <div class="w-full ${d.ratio > 0 ? 'rounded-t-4' : ''} ${bar(d)}" style="height:${d.ratio > 0 ? Math.max(6, Math.round(d.ratio * 90)) : 2}px"></div>
     <span class="text-caption1 text-report-sub whitespace-nowrap">${d.label}</span></div>`)}</div>`;
 }
 
@@ -53,7 +53,7 @@ const topRows = (m) => html`<div class="!mt-0">${m.top.map((e, i) => html`<butto
   <b class="w-4 flex-shrink-0 text-report-accent">${i + 1}</b><b class="flex-1 min-w-0 truncate">${e.name}</b>
   <span class="flex-shrink-0 text-caption1 text-report-sub">${e.note}</span><b class="min-w-20 flex-shrink-0 text-right whitespace-nowrap">${e.amount}</b></button>`)}</div>`;
 
-const BODY = { cats: donut, days: (m) => html`${dayChart(m)}${m.callout ? html`<p class="text-label2 bg-report-tint rounded-lg px-3 py-2 mt-2.5">${m.callout.day}에 현지 지출의 <b>${m.callout.percent}</b>를 썼어요.</p>` : ''}`, people, top: topRows };
+const BODY = { cats: donut, days: (m) => html`${dayChart(m)}${m.callout ? html`<p class="text-label2 bg-report-tint rounded-8 px-3 py-2 mt-2.5">${m.callout.day}에 현지 지출의 <b>${m.callout.percent}</b>를 썼어요.</p>` : ''}`, people, top: topRows };
 
 export const reportPaperHtml = (m, theme) => {
   const flat = theme !== 'paper';

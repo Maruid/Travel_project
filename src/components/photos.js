@@ -37,7 +37,7 @@ export function photoThumbsHtml(store, type, id, { size = 'w-11 h-11' } = {}) {
 
 function thumbHtml(img, size, action, extra = '') {
   return html`
-    <button type="button" data-action="${action}" data-img="${img.id}" class="relative ${size} rounded-lg overflow-hidden bg-field border border-line-2 flex-shrink-0 flex items-center justify-center">
+    <button type="button" data-action="${action}" data-img="${img.id}" class="relative ${size} rounded-8 overflow-hidden bg-fill border border-line-2 flex-shrink-0 flex items-center justify-center">
       ${img.purged_at
         ? html`<span class="flex text-text-3" title="보관 기간이 지나 삭제됨">${ic('trash', 16)}</span>`
         : html`<span data-ph class="flex text-text-3">${ic('image', 16)}</span>

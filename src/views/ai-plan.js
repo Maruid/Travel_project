@@ -118,7 +118,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
                     <p class="text-caption1 text-text-3 pt-2">${dotDate(d)}</p>
                     ${itemsOn(d).map((it) => html`
                       <label class="flex items-center gap-2 min-h-11">
-                        <input type="checkbox" data-keep="${it.id}" ${state.keep.has(it.id) ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
+                        <input type="checkbox" data-keep="${it.id}" ${state.keep.has(it.id) ? 'checked' : ''} class="accent-brand w-5 h-5 flex-shrink-0">
                         <span class="tabular-nums text-text-2 w-11 flex-shrink-0">${shortHM(it.start_time) || '--:--'}</span>
                         <span class="truncate ${state.keep.has(it.id) ? 'text-text' : 'text-text-3 line-through'}">${it.title}</span>
                       </label>`)}` : '')}
@@ -140,7 +140,7 @@ export async function openAiPlan(store, { dates, day = null, onApplied = () => {
             ${state.likeMode === 'must' && tooManyLiked(likes.size, chosen.length, state.density) ? html`
               <p class="mt-1.5 flex gap-1.5 text-label2 text-caution-text break-keep">${ic('warn', 16, 'mt-0.5')}<span>찜한 곳(${likes.size})이 ${chosen.length}일 × 하루 최대 ${DENSITY[state.density].max}곳보다 많아요. 다 못 넣을 수 있어요. 날짜를 늘리거나 밀도를 올려 보세요.</span></p>` : ''}
           </div>
-          <label class="flex items-center gap-2 min-h-11 text-text"><input type="checkbox" id="ap-skip-visited" ${state.skipVisited ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0"><span>다녀온 곳은 빼기 <span class="text-text-3">(찜한 곳은 남김)</span></span></label>
+          <label class="flex items-center gap-2 min-h-11 text-text"><input type="checkbox" id="ap-skip-visited" ${state.skipVisited ? 'checked' : ''} class="accent-brand w-5 h-5 flex-shrink-0"><span>다녀온 곳은 빼기 <span class="text-text-3">(찜한 곳은 남김)</span></span></label>
           <div>
             <p class="label">요청 <span class="text-text-3 font-normal">(선택)</span></p>
             <textarea id="ap-text" class="input" rows="2" maxlength="${MAX_TEXT}" placeholder="예: 화요일은 USJ, 마지막 날은 공항 가기 전 쇼핑">${state.text}</textarea>

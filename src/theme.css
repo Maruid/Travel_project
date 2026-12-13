@@ -1,7 +1,5 @@
-/* 여행 앱 색. 공통 색은 styles/tokens.css · brand.css (docs/design/DESIGN_RULES.md).
-   - 새로 바꾼 화면은 토큰 이름을 직접 씀: bg-surface, text-text-2, border-line, bg-brand …
-   - 아래 '예전 역할 이름'은 아직 안 바꾼 화면용으로 토큰에 연결만 해 둠 (규칙 8장 옮기기 표). 화면을 다 바꾸면 지운다
-   - 여행 전용: 교통 · 지갑(info), AI · 가이드(ai), 지도 · 결산 보고서, 경비 항목 색
+/* 여행 전용 색. 공통 색은 styles/tokens.css · brand.css (docs/design/DESIGN_RULES.md).
+   - 교통 · 지갑(info), AI · 가이드(ai), 지도 · 결산 보고서, 경비 항목 색
    - 데이터를 구분하는 색(멤버 · 카테고리 · 가이드 카드, 지도 핀 · 동선)은 여기서 관리하지 않음 */
 :root {
   --info: #0098B2;  --info-text: #00677A;  --info-soft: rgba(0, 152, 178, .08);
@@ -18,58 +16,9 @@
   --color-scrim: var(--scrim);  /* 시트 · 창 뒤를 가리는 막 */
   --color-media: #000;          /* 사진 크게 보기 바탕 */
   --color-on-color: #fff;       /* 진한 색 채움 · 사진 · 지도 점 위 흰색 */
-
-  /* ---------- 예전 역할 이름 → 토큰 (전환용) ---------- */
-  --color-page: var(--bg-2);  --color-bar: var(--bg);  --color-card: var(--surface);
-  --color-field: var(--fill); --color-raised: var(--fill); --color-raised-2: var(--line); --color-dim: var(--text-3);
-  --color-strong: var(--text); --color-title: var(--text); --color-body: var(--text-2); --color-soft: var(--text-2);
-  --color-muted: var(--text-3); --color-faint: var(--text-3); --color-ghost: var(--text-disabled);
-  --color-tint: var(--fill); --color-edge: var(--line);
-  --color-brand-2: var(--brand); --color-brand-check: var(--brand);
-  --color-warn-100: var(--caution-text);
-  --color-warn-200: var(--caution-text);
-  --color-warn-300: var(--caution-text);
-  --color-warn-400: var(--caution-text);
-  --color-warn-500: var(--caution-text);
-  --color-danger-200: var(--negative-text);
-  --color-danger-300: var(--negative-text);
-  --color-danger-400: var(--negative-text);
-  --color-danger-500: var(--negative-text);
-  --color-ok-200: var(--positive-text);
-  --color-ok-300: var(--positive-text);
-  --color-ok-400: var(--positive-text);
-  --color-ok-500: var(--positive-text);
-  --color-info-200: var(--info-text);
-  --color-info-300: var(--info-text);
-  --color-info-400: var(--info-text);
-  --color-info-500: var(--info-text);
-  --color-ai-100: var(--ai-text);
-  --color-ai-200: var(--ai-text);
-  --color-ai-300: var(--ai-text);
-  --color-ai-400: var(--ai-text);
-  --color-ai-500: var(--ai-text);
 }
 
 @theme static {
-  /* ---------- 아직 안 바꾼 화면의 구분 색 (경비 · 할 일 · 관리자) ---------- */
-  /* 사전 결제 · 숙박비 (남보라) */
-  --color-prepaid-100: oklch(94.3% 0.029 294.588);
-  --color-prepaid-200: oklch(89.4% 0.057 293.283);
-  --color-prepaid-300: oklch(81.1% 0.111 293.571);
-  --color-prepaid-400: oklch(70.2% 0.183 293.541);
-  --color-prepaid-500: oklch(60.6% 0.25 292.717);
-
-  /* 일정 · 할 일 날짜 (연두) */
-  --color-task-300: oklch(89.7% 0.196 126.665);
-  --color-task-400: oklch(84.1% 0.238 128.85);
-
-  /* 개인 몫 (분홍) */
-  --color-own-300: oklch(82.3% 0.12 346.018);
-  --color-own-400: oklch(71.8% 0.202 349.761);
-
-  /* 관리자 화면의 사진 표시 (주황) */
-  --color-thumb-300: oklch(83.7% 0.128 66.29);
-
   --color-member-fallback: var(--text);
   --color-member-chip-fallback: var(--text-2);
   --color-option-bg: var(--surface);
@@ -78,12 +27,8 @@
   --color-md-sub: var(--text-2);
   --color-md-place: var(--brand-text);
   --color-md-label: var(--brand-text);
-  --color-md-button: var(--fill);
-  --color-md-card: var(--bg-2);
   --color-map-bg: #eceff3;        /* 지도를 불러오기 전 바탕 */
   --color-map-bg-light: #eceff3;  /* 밝은 지도 테마의 바탕 */
-  --color-card-shadow: rgb(0 0 0 / 0.08);
-  --color-panel-shadow: rgb(0 0 0 / 0.14);  /* 지도 위로 올라오는 목록 패널 그림자 */
   --color-map-chip: #060911;  /* 지도 위 출처 · 이름표 바탕 */
   --color-map-chip-text: #cbd5e1;
   --color-map-chip-sub: #94a3b8;
@@ -148,17 +93,4 @@
   --color-report-cat-etc: #9ca3af;
 }
 
-/* 밝은 바탕에서 읽히는 진한 값 */
-:root[data-theme="light"] {
-  --color-prepaid-100: #3f1880;
-  --color-prepaid-200: #4c1d95;
-  --color-prepaid-300: #5b21b6;
-  --color-prepaid-400: #6428c8;
-  --color-prepaid-500: #6d28d9;
-  --color-task-300: #3f6212;
-  --color-task-400: #456b0f;
-  --color-own-300: #9d174d;
-  --color-own-400: #ae1857;
-  --color-thumb-300: #9a3412;
-}
 :root[data-theme="dark"] { --color-map-bg: #17181a; }

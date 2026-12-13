@@ -103,7 +103,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
     }
 
     function formHtml() {
-      const radio = (v, label) => html`<label class="flex items-center gap-1.5 min-h-11 min-w-0"><input type="radio" name="rc-scope" value="${v}" ${state.scope === v ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0"><span class="break-keep">${label}</span></label>`;
+      const radio = (v, label) => html`<label class="flex items-center gap-1.5 min-h-11 min-w-0"><input type="radio" name="rc-scope" value="${v}" ${state.scope === v ? 'checked' : ''} class="accent-brand w-5 h-5 flex-shrink-0"><span class="break-keep">${label}</span></label>`;
       return html`
         <div class="space-y-2">
           <div class="flex gap-2">
@@ -195,7 +195,7 @@ export async function openRecommend(store, { anchor = null } = {}) {
           return html`
             <div class="rounded-16 border border-line-3 p-3">
               <div class="flex items-start gap-1">
-                ${selectable(it) ? html`<label class="w-11 h-11 -ml-3 -mt-2.5 flex items-center justify-center flex-shrink-0"><input type="checkbox" data-sel="${i}" aria-label="${it.name} 선택" class="accent-brand-check w-5 h-5 flex-shrink-0" ${state.selected.has(i) ? 'checked' : ''}></label>` : ''}
+                ${selectable(it) ? html`<label class="w-11 h-11 -ml-3 -mt-2.5 flex items-center justify-center flex-shrink-0"><input type="checkbox" data-sel="${i}" aria-label="${it.name} 선택" class="accent-brand w-5 h-5 flex-shrink-0" ${state.selected.has(i) ? 'checked' : ''}></label>` : ''}
                 <div class="min-w-0 flex-1">
                   <p class="text-body2 font-semibold text-text truncate">${it.name}${it.local_name && it.local_name !== it.name ? html` <span class="text-label2 font-normal text-text-3">${it.local_name}</span>` : ''}</p>
                   <p class="text-label2 text-text-2 break-keep">${[cat ? cat.name : it.kind_text, it.zone].filter(Boolean).join(' · ')}${price ? html` · <span class="font-semibold text-text tabular-nums">${price}</span>` : ''}${home ? ` (${home})` : ''}</p>

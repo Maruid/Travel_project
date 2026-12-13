@@ -67,9 +67,10 @@ src/
   main.js                  라우트 등록, OAuth 복귀 처리, PWA 업데이트 배너
   router.js                해시 라우터: / · /create · /join/:token · /trip/:id/:tab? · /admin · /view/:token
   config.js                공개 설정 (VITE_SUPABASE_URL/KEY, MAP_STYLE, APP_URL)
-  fonts/                   내장 글꼴: noto-sans-kr.woff2(가변, 한글 11,172자 등 1.1MB), outfit.woff2 (Google Fonts 안 씀)
-  theme.css                앱 UI 색(역할 이름) 한 곳 관리 — §3-9
-  styles.css               Tailwind v4 @theme(글꼴) + @utility(glass-card, btn-*, input …). theme.css 를 불러옴
+  fonts/                   내장 글꼴: PretendardVariable.woff2 하나 (SIL OFL, 외부 글꼴 안 씀)
+  styles/                  공통 토큰 tokens.css · brand.css · tailwind-theme.css (docs/design 사본)
+  theme.css                여행 전용 색 — §3-9
+  styles.css               글꼴 · @utility(btn-*, chip, input …) · 지도/마크다운 스타일. styles/ 와 theme.css 를 불러옴
   components/
     ui.js                  openSheet/closeSheet(바텀시트), toast, copyText, confirmAction, emptyCard, spinner
     map.js                 createMap, pinIcon(점·흐림·번호·사각형), pinSize · routePinSize(줌 단계), arrowIcon, draggablePin, L (MapLibre 포함 → 무거움)
@@ -147,21 +148,20 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
 5. **무거운 모듈(MapLibre)을 정적 import하지 않습니다.**
    `places.js`도 지도 라이브러리를 `loadMapLib()`로 나중에 불러옵니다(리스트 먼저, 지도는 준비되면 붙임). 지도 관련 코드는 `map`이 null일 수 있다고 가정합니다. 편집기와 위치 검토는 시작할 때 `await loadMapLib()`을 합니다.
    지도 CSS(leaflet, maplibre)는 `components/map.js`에서 import합니다.
-   아이콘은 Font Awesome **solid만** 씁니다. 브랜드 아이콘은 Google·YouTube 2개뿐이고 `styles.css`의 SVG 마스크로 그립니다. 새 브랜드 아이콘이 필요하면 같은 방식으로 추가합니다(regular·brands 글꼴은 받지 않음).
+   아이콘은 Montage 아이콘(SVG)만 씁니다. 화면에서는 `lib/icon-html.js` 의 `ic(이름)` · `faIc(fa-이름)` 을 쓰고, 새 아이콘은 `tools/montage-icons.cjs` 로 뽑아 `lib/icons.js` 에 넣습니다. DB에 저장된 `fa-` 이름은 바꾸지 않고 `FA_ALIAS` 로 연결합니다. Font Awesome · 이모지는 쓰지 않습니다.
    글꼴: Pretendard 가변 글꼴 하나(`src/fonts/PretendardVariable.woff2`).
    `more.js`, `place-import.js`는 `places.js`를 정적 import하면 안 됩니다. 필요하면 `await import('./places.js')`를 씁니다.
    공용 설정은 `lib/prefs.js` 같은 작은 모듈로 뺍니다.
 6. 바텀시트는 `openSheet(content, onMount)`로 엽니다. `onMount`가 cleanup 함수를 반환하면 닫힐 때 호출됩니다. 다른 시트를 열면 이전 시트의 cleanup이 먼저 실행됩니다.
 7. 서버 에러는 `raise exception 'CODE'`로 던지고, `supabase.js`의 `ERROR_TEXT`에 사용자 문구를 추가합니다.
 8. Tailwind v4: 사용자 정의 클래스는 `@utility`로 만듭니다(`@apply` 안에 사용자 클래스 쓰면 오류).
-9. **앱 UI 색은 `src/theme.css`에서만 정하고, 화면에서는 역할 이름만 씁니다** (2026-11-30). `slate-400`·`white` 같은 팔레트 이름과 직접 색값은 쓰지 않습니다(`tests/theme-colors.test.js`가 팔레트 클래스, 정의 안 된 색 이름, `styles.css`의 직접 색값을 검사. JS 안에 직접 적은 hex 는 검사하지 않으니 주의).
-   - 바탕 `page` `bar` `card` `field` `raised` · 글자 `strong` `title` `body` `soft` `muted` `faint` `ghost` · 선 `line` `edge` · 덧칠 `tint` · 강조 `brand` `on-brand`
-   - 상태 `warn` `danger` `ok` · 용도 `info`(교통·지갑) `ai` `prepaid` `task` `own` (뒤에 단계 번호: `text-warn-200`)
-   - 흰색은 구분: `strong`은 테마에 따라 바뀔 수 있는 제목색, `on-color`는 진한 채움·사진 위에서 계속 흰색. 검정은 `scrim`(가리는 막), `media`(사진 보기 바탕)
+9. **색 · 글자 크기 · 둥글기는 토큰 이름만 씁니다** (2026-12 리뉴얼, `docs/design/DESIGN_RULES.md`). `slate-400`·`white` 같은 팔레트 이름과 직접 색값은 쓰지 않습니다(`tests/theme-colors.test.js`가 팔레트 클래스, 정의 안 된 색 이름, `styles.css`의 직접 색값을 검사. JS 안에 직접 적은 hex 는 `tests/design-rules.test.js` 목록의 파일만 검사).
+   - 공통 색: `styles/tokens.css` · `brand.css`. 바탕 `bg` `bg-2` `surface` `fill` · 글자 `text` `text-2` `text-3` · 선 `line` `line-3` · 강조 `brand` `on-brand` `brand-soft` `brand-text` · 상태 `caution` `negative` `positive` (`-soft` `-text`)
+   - 여행 전용 색(`theme.css`): `info`(교통·지갑) · `ai` · `scrim` `media` `on-color` · 지도 `map-*` · 결산 보고서 `report-*`
    - 새 색이 필요하면 `theme.css`에 역할 이름으로 추가합니다.
    - 따로 관리: 멤버·카테고리·가이드 카드처럼 데이터를 구분하는 색, 아이콘 구분색(고르기 창·사용 방법), 지도 위 핀·동선, 지도 이미지(`report-map.js`), 그림자 검정, `index.html` theme-color·앱 아이콘·manifest.
    - **화면 테마** (2026-12-13 리뉴얼): 밝게 · 어둡게 · 폰 설정 따르기(기본). `lib/app-theme.js` 가 `<html>`에 `data-theme` · `data-scheme` 을 넣음. 색 값은 `src/styles/tokens.css` · `brand.css`(`docs/design` 사본), 여행 전용 색은 `theme.css`.
-     - **디자인 전환 중**: 일정 탭과 함께 쓰는 부품만 새 디자인(`docs/design/DESIGN_RULES.md`). 나머지 화면은 `theme.css` 의 예전 역할 이름 → 토큰 연결과 `styles/legacy.css` 로 동작. 화면을 바꿀 때마다 `tests/design-rules.test.js` 목록에 더하고, 다 바꾸면 둘과 Font Awesome 을 지움. 아이콘은 `lib/icon-html.js` 의 `ic()` · `faIc()`(그림은 `tools/montage-icons.cjs` → `lib/icons.js`).
+     - 모든 화면이 새 디자인입니다. 새 화면 파일은 `tests/design-rules.test.js` 목록에 더합니다(임의 값 · Font Awesome · 이모지 검사).
      - **데이터 구분색을 글자색으로 쓸 때는** `style="color:…"` 대신 `data-ink style="--ink:…"` (밝은 테마에서 진하게 섞어 읽히게 함, `styles.css`). 채움색 위 글자는 `on-color`.
      - 항상 어두운 곳(사진 크게 보기, 사진 위 표시)은 `data-surface="dark"`.
 

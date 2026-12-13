@@ -2,11 +2,7 @@
 @import "./styles/tokens.css";
 @import "./styles/brand.css";
 @import "./styles/tailwind-theme.css";
-@import "./styles/legacy.css";   /* 전환용 */
-@import "./theme.css";           /* 여행 전용 색 + 예전 이름 연결 */
-/* Font Awesome: 아직 안 바꾼 화면용. 모든 화면을 Montage 아이콘(lib/icons.js)으로 바꾸면 지움 */
-@import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
-@import "@fortawesome/fontawesome-free/css/solid.min.css";
+@import "./theme.css";           /* 여행 전용 색 */
 /* 지도 CSS(leaflet, maplibre)는 components/map.js 에서 장소 탭을 열 때만 불러옴 */
 
 /* 글꼴 내장: Pretendard 가변 글꼴 하나 (SIL OFL, fonts/LICENSE-Pretendard.txt) */
@@ -23,11 +19,7 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
-/* 카드 · 상하단 막대: 반투명 · 흐림 · 그림자 없음. (이름은 화면을 다 바꿀 때까지 그대로) */
-@utility glass-card {
-  background: var(--surface);
-  border: 1px solid var(--line-3);
-}
+/* 상단 막대 */
 @utility glass-nav {
   background: var(--bg);
   border-top: 1px solid var(--line-3);
@@ -52,9 +44,6 @@
   transition: opacity .12s, visibility .12s;
 }
 .add-fab.is-hidden { opacity: 0; visibility: hidden; }
-@utility brand-glow {
-  border: 1px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
-}
 /* 새 디자인 부품 (규칙 2장) */
 @utility touch-area {
   position: relative;
@@ -101,15 +90,6 @@
   .chip-active {
     @apply flex-shrink-0 text-label1 px-3 py-1.5 rounded-full font-semibold bg-brand-soft text-brand-text;
   }
-  /* 설정 탭: 묶음 카드 안의 한 줄 행 (아이콘 · 제목 · 설명 · 오른쪽 값) */
-  .set-group { @apply glass-card rounded-2xl overflow-hidden divide-y divide-line-3; }
-  .set-row {
-    @apply w-full flex items-center gap-3 px-3.5 py-3 text-left transition;
-  }
-  button.set-row, [role="button"].set-row { @apply cursor-pointer active:bg-fill-2; }
-  .set-ico { @apply w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm; }
-  .set-title { @apply block text-xs font-bold text-strong; }
-  .set-sub { @apply block text-[10px] text-muted leading-snug mt-0.5; }
 }
 
 /* 지도 */
@@ -146,7 +126,7 @@
 /* 마크다운 가이드 카드 */
 .md { font-size: var(--fs-label1); line-height: var(--lh-body2); color: var(--color-md-text); }
 .md p { margin: 0.4em 0; }
-.md strong { color: var(--color-strong); }
+.md strong { color: var(--color-text); }
 .md ul, .md ol { padding-left: 1.2em; margin: 0.4em 0; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }
@@ -160,14 +140,14 @@
 .md .md-label { display: block; font-size: var(--fs-caption1); font-weight: 700; line-height: 1.5; color: var(--color-md-label); letter-spacing: 0.02em; }
 .md hr { border-color: color-mix(in srgb, var(--color-line) 10%, transparent); margin: 0.8em 0; }
 .md a { color: var(--color-brand); text-decoration: underline; }
-.md h1, .md h2, .md h3 { color: var(--color-strong); font-weight: 800; margin: 0.6em 0 0.3em; }
+.md h1, .md h2, .md h3 { color: var(--color-text); font-weight: 800; margin: 0.6em 0 0.3em; }
 .md .md-table { overflow-x: auto; margin: 0.5em 0; scrollbar-width: none; }
 .md .md-table::-webkit-scrollbar { display: none; }
 .md table { width: 100%; border-collapse: collapse; font-size: var(--fs-label2); }
 .md th, .md td { padding: 4px 3px; text-align: center; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 8%, transparent); }
 .md th { font-size: var(--fs-caption1); }
 .md th { color: var(--color-md-sub); font-weight: 700; }
-.md td { color: var(--color-strong); font-weight: 700; }
+.md td { color: var(--color-text); font-weight: 700; }
 .md em { color: var(--color-md-sub); font-size: var(--fs-label2); }
 .md .copy-card {
   position: relative; margin: 0.6em 0; padding: var(--sp-12); border-radius: var(--r-12); min-height: var(--touch);
@@ -181,18 +161,6 @@
 /* 보이는 높이가 44 보다 작아도 누르는 영역은 44 */
 .md .copy-card button::after { content: ""; position: absolute; inset: calc((var(--h-btn-s) - var(--touch)) / 2 - 1px) 0; }
 .md .copy-card pre { padding-right: 4.5em; white-space: pre-wrap; font-family: inherit; }
-
-/* 브랜드 아이콘 2개(Google, YouTube)는 글꼴(115KB) 대신 SVG 마스크로. 마크업은 그대로 <i class="fa-brands fa-google">
-   아이콘: Font Awesome Free (CC BY 4.0, https://fontawesome.com/license/free) */
-.fa-brands {
-  display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em;
-  background-color: currentColor;
-  -webkit-mask: var(--brand-icon) center / contain no-repeat;
-  mask: var(--brand-icon) center / contain no-repeat;
-}
-.fa-brands::before { content: none !important; }
-.fa-brands.fa-google { --brand-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cpath fill=%22black%22 d=%22M500 261.8C500 403.3 403.1 504 260 504 122.8 504 12 393.2 12 256S122.8 8 260 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9c-88.3-85.2-252.5-21.2-252.5 118.2 0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9l-140.8 0 0-85.3 236.1 0c2.3 12.7 3.9 24.9 3.9 41.4z%22/%3E%3C/svg%3E"); }
-.fa-brands.fa-youtube { --brand-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 576 512%22%3E%3Cpath fill=%22black%22 d=%22M549.7 124.1C543.5 100.4 524.9 81.8 501.4 75.5 458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5C51.2 81.8 32.7 100.4 26.4 124.1 15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8 42.6 11.5 213.4 11.5 213.4 11.5s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6l0-162.4 142.7 81.2-142.7 81.2z%22/%3E%3C/svg%3E"); width: 1.125em; }
 
 /* 화면보다 넓은 내용이 있어도 페이지 전체가 옆으로 밀리거나 확대되지 않게 (안쪽 가로 스크롤은 그대로 동작) */
 html, body { overflow-x: clip; }
@@ -208,4 +176,4 @@ select option { background-color: var(--color-option-bg); color: var(--color-opt
 /* 멤버 · 카테고리 · 가이드처럼 데이터를 구분하는 글자색: 마크업은 data-ink style="--ink:색".
    밝은 테마에서는 읽히게 글자색을 섞어 진하게 (--ink 가 inherit 이면 둘레 글자색) */
 [data-ink] { color: var(--ink); }
-:root[data-scheme="light"] [data-ink] { color: color-mix(in oklab, var(--ink) 52%, var(--color-strong)); }
+:root[data-scheme="light"] [data-ink] { color: color-mix(in oklab, var(--ink) 52%, var(--color-text)); }

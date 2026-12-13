@@ -46,7 +46,7 @@ export function appSectionHtml({ showApk = true } = {}) {
           <label class="flex items-start gap-3 pt-3 border-t border-line-3 cursor-pointer">
             <span class="flex-1"><span class="block text-body1 font-medium text-text">화면 켜두기</span>
               <span class="block text-label2 text-text-2 break-keep">앱이 열려 있는 동안 화면이 꺼지지 않아요. 길 찾거나 일정 볼 때 편해요. 배터리를 더 써요. 이 기기에만 적용돼요.</span></span>
-            <input type="checkbox" data-action="keep-awake" ${keepAwakeOn() ? 'checked' : ''} class="accent-brand-check mt-1 w-5 h-5 flex-shrink-0">
+            <input type="checkbox" data-action="keep-awake" ${keepAwakeOn() ? 'checked' : ''} class="accent-brand mt-1 w-5 h-5 flex-shrink-0">
           </label>` : ''}`
       : isAndroid() ? html`${showApk ? html`<button data-action="get-apk" class="btn btn-l btn-brand">${ic('download', 20)}안드로이드 앱 받기 (APK)</button>
           ${note('스토어 없이 설치하는 앱이에요. 받은 뒤 알림을 눌러 설치하고, 처음 한 번 "출처를 알 수 없는 앱 설치"를 허용해 주세요. 앱은 크롬과 저장 공간이 따로라, 앱에서 Google 로그인 또는 기기 추가 코드로 이어서 쓰면 돼요.')}` : ''}

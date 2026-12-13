@@ -127,7 +127,7 @@ export function mount(root, store) {
             ${ic('filter', 22, 'text-text-2 flex-shrink-0')}
             <span class="flex-1 min-w-0"><span class="block text-body1 font-medium text-text">기준점 가까운 순</span>
               <span class="block text-label2 text-text-2 break-keep">기준점 목록을 지도 중심 가까운 순으로</span></span>
-            <input type="checkbox" data-action="anchor-near" ${anchorNear ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
+            <input type="checkbox" data-action="anchor-near" ${anchorNear ? 'checked' : ''} class="accent-brand w-5 h-5 flex-shrink-0">
           </label>
         `)}
         <section class="rounded-16 border border-line-3 bg-surface p-4 space-y-3">
@@ -193,7 +193,7 @@ export function mount(root, store) {
   const toggle = (action, on, title, sub = '') => html`
     <label class="flex items-center gap-3 min-h-12 cursor-pointer">
       <span class="flex-1 min-w-0"><span class="block text-body1 font-medium text-text">${title}</span>${sub ? html`<span class="block text-label2 text-text-2">${sub}</span>` : ''}</span>
-      <input type="checkbox" data-action="${action}" ${on ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
+      <input type="checkbox" data-action="${action}" ${on ? 'checked' : ''} class="accent-brand w-5 h-5 flex-shrink-0">
     </label>`;
 
   const openInviteSheet = () => openLiveSheet(() => html`
