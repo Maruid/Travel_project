@@ -81,7 +81,8 @@ export function confirmAction(message) {
 }
 
 // 확인 창 (규칙 4장): 열려 있는 시트 위에 한 겹. 바깥 터치 · 뒤로가기 = 안 함. → Promise<boolean>
-export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger = false }) {
+// input: { value, placeholder, maxlength } 을 주면 입력 칸이 생기고, [ok] 를 누르면 입력한 글을 돌려줌 (빈 칸이면 그대로)
+export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger = false, input = null }) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'fixed inset-0 z-[80] flex items-end justify-center bg-scrim';
@@ -89,6 +90,7 @@ export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger 
       <div role="alertdialog" aria-modal="true" class="w-full max-w-md bg-surface rounded-t-24 p-5 shadow-float" style="padding-bottom:calc(var(--sp-20) + var(--sab))">
         <h3 class="text-headline font-semibold text-text break-keep">${title}</h3>
         ${desc ? html`<p class="text-body2 text-text-2 mt-1 break-keep">${desc}</p>` : ''}
+        ${input ? html`<input data-input class="input mt-3" value="${input.value || ''}" placeholder="${input.placeholder || ''}" maxlength="${input.maxlength || 80}" aria-label="${title}" autocomplete="off">` : ''}
         <div class="grid grid-cols-2 gap-2 mt-5">
           <button data-no class="btn btn-l btn-fill">${cancel}</button>
           <button data-yes class="btn btn-l ${danger ? 'btn-fill !text-negative-text' : 'btn-brand'}">${ok}</button>
@@ -104,13 +106,21 @@ export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger 
       resolve(value);
     };
     const onRoute = () => finish(false, false);
+    const field = () => el.querySelector('[data-input]');
+    const accept = () => {
+      if (!input) { finish(true); return; }
+      const text = field().value.trim();
+      if (text) finish(text); else field().focus();
+    };
+    el.addEventListener('keydown', (e) => { if (input && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); accept(); } });
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (e.target.closest('[data-yes]')) finish(true);
+      if (e.target.closest('[data-yes]')) accept();
       else if (e.target === el || e.target.closest('[data-no]')) finish(false);
     });
     window.addEventListener('app:route', onRoute);
     document.body.appendChild(el);
+    field()?.focus();
     pickerOpened(() => finish(false, false));
   });
 }

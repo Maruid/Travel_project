@@ -9,7 +9,7 @@ import { isApp } from '../lib/native.js';
 
 const SECTIONS = () => [
   {
-    icon: 'fa-flag-checkered', color: '#22d3ee', title: '시작하기', open: true,
+    icon: 'flag', title: '시작하기', open: true,
     items: [
       ['새 여행', '홈의 [생성 코드로 새 여행 만들기]. 생성 코드는 관리자에게 받아요.'],
       ['함께 쓰기', '여행 안 [설정] 탭 → 초대 링크를 보내면 같이 편집해요. 보기만 할 사람은 보기 전용 링크.'],
@@ -18,21 +18,21 @@ const SECTIONS = () => [
     ],
   },
   {
-    icon: 'fa-map-location-dot', color: '#f472b6', title: '장소',
+    icon: 'map', title: '장소',
     items: [
       ['추가', '[+] → 이름 검색 또는 구글 지도 링크 붙여넣기.' + (isApp() ? ' 구글 지도에서 [공유] → 이 앱을 골라도 바로 추가돼요.' : '')],
       ['AI 정보 채우기', '추가할 때 대표 메뉴 · 가격 · 영업 팁 · 카테고리를 AI 가 채워 줘요.'],
-      ['AI 추천 ✨', '"현지인 맛집", "야경 명소"처럼 쓰면 기준점 근처나 여행지 전체에서 골라 줘요. 마음에 드는 곳만 추가.'],
+      ['AI 추천', '"현지인 맛집", "야경 명소"처럼 쓰면 기준점 근처나 여행지 전체에서 골라 줘요. 마음에 드는 곳만 추가.'],
       ['기준점', '숙소를 기준점으로 정하면 카드마다 걸어서 몇 분인지 보이고 가까운 순으로 정렬돼요.'],
       ['목록 보기', '목록을 끌어 올리면 지도 위로 올라와요. 손잡이 왼쪽 [자세히 ↔ 간단히]로 한 줄 보기.'],
       ['지도 보기', '지도를 크게 둔 채 핀이나 카드를 고르면 그 장소 카드만 보여요. 카드를 위로 밀면 목록, 지도의 빈 곳을 누르면 선택 해제. 필터는 지도 왼쪽 아래 버튼으로 바꿔요.'],
       ['지도 설정', '설정 탭 → 지도 설정에서 밝기 · 정보 · 지명(한글)을 바꿔요. 밝기를 [앱 따라가기]로 두면 화면 테마에 맞춰 바뀌어요. 이 기기에만 적용돼요.'],
-      ['화면 테마', '설정 탭 → 화면 테마에서 네온 · 어둡게 · 밝게 · 파스텔 · 여행 노트를 골라요. [폰 설정 따르기]도 있고, 이 기기에만 적용돼요.'],
+      ['화면 테마', '설정 탭 › 화면 테마에서 밝게 · 어둡게 · 폰 설정 따르기 중에서 골라요. 이 기기에만 적용돼요.'],
       ['찜 · 다녀옴', '같이 가는 사람이 찜한 곳이 표시되고, 다녀온 곳은 흐리게 보여요. 다녀온 날짜 · 시각은 장소 상세의 [시각 수정]으로 고쳐요.'],
     ],
   },
   {
-    icon: 'fa-calendar-days', color: '#a78bfa', title: '일정',
+    icon: 'calendar', title: '일정',
     items: [
       ['일정 넣기', '날짜를 고르고 [+], 또는 장소 상세의 [일정에]. 시간 · 메모 · 사진을 붙일 수 있어요.'],
       ['묵는 곳', '날짜마다 숙소를 정하면 하루 동선과 거리가 숙소 기준으로 계산돼요.'],
@@ -41,17 +41,17 @@ const SECTIONS = () => [
     ],
   },
   {
-    icon: 'fa-lightbulb', color: '#facc15', title: '가이드',
+    icon: 'bulb', title: '가이드',
     items: [
       ['카드', '날씨 · 교통 · 현지어 쇼잉 카드 등 템플릿으로 만들고 마크다운으로 꾸며요.'],
       ['AI 가이드', '날씨 · 옷차림, 명소 체크포인트, 입국 · 출국 동선, 숙소 정보 카드를 등록한 정보로 만들어 줘요.'],
-      ['장소 연결', '카드의 📍 이름을 누르면 그 장소가 열리고, 장소 상세의 [가이드에서 보기]로 돌아와요.'],
+      ['장소 연결', '카드의 장소 이름을 누르면 그 장소가 열리고, 장소 상세의 [가이드에서 보기]로 돌아와요.'],
     ],
   },
   {
-    icon: 'fa-wallet', color: '#34d399', title: '경비',
+    icon: 'pouch', title: '경비',
     items: [
-      ['돈 쓰는 방식', '경비 ⚙에서 고르세요. 각자 내고 정산 · 공금 현금 · 공금 카드(트래블월렛 등) + 현금.'],
+      ['돈 쓰는 방식', '경비 설정에서 골라 주세요. 각자 내고 정산 · 공금 현금 · 공금 카드(트래블월렛 등) + 현금.'],
       ['공금', '[충전 · 환전]에 누가 얼마 넣었는지 적고, ATM에서 뽑으면 [현금 인출]. 지갑마다 남은 돈이 위에 보여요.'],
       ['내 용돈', '[지갑 추가]에서 "개인"으로 만들면 잔액은 나만 보고, 그 지갑으로 낸 돈은 내가 낸 것으로 정산돼요.'],
       ['지출 적기', '[+ 지출]에서 어디서 냈나(공금 · 내 지갑 · 개인 돈)와 누구 몫(모두 · 나만)을 골라요.'],
@@ -68,24 +68,24 @@ const SECTIONS = () => [
     ],
   },
   {
-    icon: 'fa-list-check', color: '#a3e635', title: '할 일',
+    icon: 'todo', title: '할 일',
     items: [
-      ['분류', '할 것 · 갈 곳 · 살 것 · 챙길 것. 칩마다 몇 개 했는지 보여요. 누르면 체크, ✎로 메모 · 사진 · 장소 · 날짜 · 담당을 정해요.'],
-      ['준비물', '[🧳 준비물 목록]에서 여권 · 충전기 같은 기본 항목을 골라 "챙길 것"으로 한 번에 넣어요.'],
-      ['날짜 · 담당', '날짜를 정하면 일정 탭 그 날 "이 날 할 일"에도 보여요. [내 담당만]으로 내 것만 볼 수 있어요.'],
+      ['분류', '할 것 · 갈 곳 · 살 것 · 챙길 것. 칩마다 몇 개 했는지 보여요. 누르면 체크, [수정]으로 메모 · 사진 · 장소 · 날짜 · 담당을 정해요.'],
+      ['준비물', '더보기 › [준비물 목록에서 넣기]에서 여권 · 충전기 같은 기본 항목을 골라 "챙길 것"으로 한 번에 넣어요.'],
+      ['날짜 · 담당', '날짜를 정하면 일정 탭 그 날 "이 날 할 일"에도 보여요. 더보기 › [내 담당만 보기]로 내 것만 볼 수 있어요.'],
       ['장소 · 경비', '갈 곳을 체크하면 연결한 장소도 다녀옴이 되고, 살 것을 체크하면 알림의 [지출 기록]으로 경비에 바로 적어요.'],
-      ['정리', '왼쪽 손잡이를 끌어 순서를 바꾸고, [완료 숨기기]로 남은 것만 봐요. 지운 항목은 알림의 [되돌리기]로 살려요.'],
+      ['정리', '왼쪽 손잡이를 끌어 순서를 바꾸고, 더보기 › [완료한 항목 숨기기]로 남은 것만 봐요. 지운 항목은 알림의 [되돌리기]로 살려요.'],
     ],
   },
   {
-    icon: 'fa-image', color: '#38bdf8', title: '사진',
+    icon: 'image', title: '사진',
     items: [
       ['붙이기', '일정 · 가이드 · 할 일 편집 창 아래 [추가]. 바우처 · 티켓은 [문서]로 고르면 작은 글씨까지 선명해요.'],
       ['보관 기간', '여행이 끝나고 30일 뒤 자동으로 삭제돼요. 남길 사진은 크게 보기에서 [저장].'],
     ],
   },
   {
-    icon: 'fa-plane-circle-check', color: '#fb923c', title: '오프라인',
+    icon: 'plane', title: '오프라인',
     items: [
       ['자동 저장', '한 번 연 여행은 기기에 저장돼서 인터넷 없이도 보고 고칠 수 있어요. 연결되면 자동으로 맞춰져요.'],
       ['지도', '설정 탭 → 오프라인 지도 저장으로 여행지 지도를 미리 받아 두세요.'],
@@ -108,23 +108,23 @@ export function howToButtonHtml() {
 
 export function openHowTo() {
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1"><i class="fa-solid fa-book-open text-brand mr-1.5"></i>사용 방법</h3>
-    <p class="text-[11px] text-muted mb-3">여행 하나를 만들면 아래 탭으로 준비부터 정산까지 함께 써요.</p>
-    <div class="space-y-2">
+    <h3 class="text-headline font-semibold text-text">사용 방법</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-2 break-keep">여행 하나를 만들면 아래 탭으로 준비부터 정산까지 함께 써요.</p>
+    <div class="divide-y divide-line-3">
       ${SECTIONS().map((s) => html`
-        <details class="glass-card rounded-2xl group" ${s.open ? 'open' : ''}>
-          <summary class="px-3 py-2.5 flex items-center gap-2 cursor-pointer list-none">
-            <i class="fa-solid ${s.icon} w-4 text-center text-xs" data-ink style="--ink:${s.color}"></i>
-            <span class="flex-1 text-xs font-bold text-strong">${s.title}</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-faint group-open:rotate-180 transition"></i>
+        <details class="group" ${s.open ? 'open' : ''}>
+          <summary class="min-h-12 flex items-center gap-3 cursor-pointer list-none">
+            ${ic(s.icon, 20, 'text-text-2 flex-shrink-0')}
+            <span class="flex-1 text-body1 font-semibold text-text">${s.title}</span>
+            ${ic('chevD', 18, 'text-text-3 group-open:rotate-180 transition')}
           </summary>
-          <ul class="px-3 pb-3 space-y-2">
+          <dl class="pl-8 pb-3 space-y-3">
             ${s.items.filter(Boolean).map(([k, v]) => html`
-              <li class="text-[11px] leading-relaxed">
-                <span class="block text-[10px] font-bold" data-ink style="--ink:${s.color}">${k}</span>
-                <span class="text-soft">${v}</span>
-              </li>`)}
-          </ul>
+              <div>
+                <dt class="text-label1 font-semibold text-text">${k}</dt>
+                <dd class="text-label1 text-text-2 break-keep">${v}</dd>
+              </div>`)}
+          </dl>
         </details>`)}
     </div>
   `);

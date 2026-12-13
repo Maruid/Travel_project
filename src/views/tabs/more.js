@@ -1,5 +1,5 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
-import { openSheet, closeSheet, toast, copyText, confirmAction } from '../../components/ui.js';
+import { openSheet, closeSheet, toast, copyText, ask } from '../../components/ui.js';
 import { rpc, supabase, errorText } from '../../lib/supabase.js';
 import { changedFields } from '../../lib/patch.js';
 import { getUser, isAnonymous, linkGoogle } from '../../lib/auth.js';
@@ -18,7 +18,7 @@ import { canShare, shareContent } from '../../lib/native.js';
 import { appSectionHtml, appSectionActions } from '../../components/app-settings.js';
 import { openHowTo } from '../../components/how-to.js';
 import { dotDate } from '../../lib/format.js';
-import { ic } from '../../lib/icon-html.js';
+import { ic, faIc, faName } from '../../lib/icon-html.js';
 
 const CAT_KINDS = { food: '식당', cafe: '카페', bar: '술집', spot: '명소', shop: '쇼핑', lodging: '숙소', transit: '교통', etc: '기타' };
 const CAT_COLORS = ['#f43f5e', '#10b981', '#f59e0b', '#f97316', '#06b6d4', '#eab308', '#c084fc', '#3b82f6', '#94a3b8'];
@@ -110,7 +110,7 @@ export function mount(root, store) {
           ${row({ action: 'categories', icon: 'tag', title: '카테고리',
             sub: !allowCats ? '직접 만들기 꺼짐' : customCats.length ? `기본 + 직접 만든 ${customCats.length}개` : '기본 카테고리만 쓰는 중' })}
           ${row({ action: 'place-import', icon: 'download', title: '장소 가져오기', sub: '내 다른 여행이나 공유 코드에서 골라 복사해요' })}
-          ${owner ? row({ action: 'share-codes', icon: 'ext', title: '장소 공유 코드', sub: '이 여행 장소를 다른 여행에서 가져갈 수 있게 해요' }) : ''}
+          ${owner ? row({ action: 'share-codes', icon: 'ext', title: '장소 공유 코드', sub: '다른 여행에서 이 장소들을 가져가요' }) : ''}
           ${row({ action: 'geo', icon: 'location', title: '위치 검토', dim: !(geoReviewCount + geoAutoCount), warn: geoReviewCount > 0,
             sub: geoReviewCount + geoAutoCount ? `확인 필요 ${geoReviewCount}곳 · 자동으로 바뀜 ${geoAutoCount}곳` : '검토할 장소가 없어요' })}
           ${owner ? row({ action: 'google-bulk', icon: 'google', title: '구글 정보 일괄 채우기', sub: '구글 정보가 없는 장소에 영업시간 · 평점 · 좌표를 채워요' }) : ''}
@@ -118,14 +118,14 @@ export function mount(root, store) {
 
         ${groupTitle('이 기기')}
         ${group(html`
-          ${row({ icon: 'download', title: '오프라인 지도', sub: `장소 ${withCoords}곳 주변 · 와이파이에서 출발 전에 한 번`,
+          ${row({ icon: 'download', title: '오프라인 지도', sub: `장소 ${withCoords}곳 주변 · 출발 전 와이파이에서`,
             right: html`<button data-action="offline-map" class="btn btn-s btn-fill">저장</button>` })}
           ${row({ action: 'theme-settings', icon: 'moon', title: '화면 테마', sub: choiceLabel(themeChoice()) })}
           ${row({ action: 'map-settings', icon: 'map', title: '지도 설정', sub: settingsSummary(mapSettings()) })}
           <label class="${ROW} cursor-pointer">
             ${ic('filter', 22, 'text-text-2 flex-shrink-0')}
             <span class="flex-1 min-w-0"><span class="block text-body1 font-medium text-text">기준점 가까운 순</span>
-              <span class="block text-label2 text-text-2 break-keep">장소 탭 기준점 목록을 지도 중심에서 가까운 순으로</span></span>
+              <span class="block text-label2 text-text-2 break-keep">기준점 목록을 지도 중심 가까운 순으로</span></span>
             <input type="checkbox" data-action="anchor-near" ${anchorNear ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
           </label>
         `)}
@@ -182,42 +182,54 @@ export function mount(root, store) {
   }
 
   const linkBox = (url, copy, share) => html`
-    <div class="flex gap-1.5">
-      <input readonly class="input font-mono text-[10px]" value="${url || '불러오는 중...'}">
-      <button data-action="${copy}" class="btn-ghost flex-shrink-0">복사</button>
-      ${canShare() ? html`<button data-action="${share}" class="btn-ghost flex-shrink-0"><i class="fa-solid fa-share-nodes"></i></button>` : ''}
+    <div class="flex gap-2">
+      <input readonly class="input min-w-0 !text-label2" value="${url || '불러오는 중…'}" aria-label="링크">
+      <button data-action="${copy}" class="btn btn-l btn-fill !w-auto">복사</button>
+      ${canShare() ? html`<button data-action="${share}" class="btn btn-l btn-fill !w-auto">공유</button>` : ''}
     </div>`;
+  const sheetTitle = (text) => html`<h3 class="text-headline font-semibold text-text">${text}</h3>`;
+  const sheetDesc = (text) => html`<p class="text-label1 text-text-2 mt-1 mb-3 break-keep">${text}</p>`;
+  const toggle = (action, on, title, sub = '') => html`
+    <label class="flex items-center gap-3 min-h-12 cursor-pointer">
+      <span class="flex-1 min-w-0"><span class="block text-body1 font-medium text-text">${title}</span>${sub ? html`<span class="block text-label2 text-text-2">${sub}</span>` : ''}</span>
+      <input type="checkbox" data-action="${action}" ${on ? 'checked' : ''} class="accent-brand-check w-5 h-5 flex-shrink-0">
+    </label>`;
 
   const openInviteSheet = () => openLiveSheet(() => html`
-    <h3 class="text-base font-black text-strong mb-1"><i class="fa-solid fa-link text-brand mr-1"></i>초대 링크</h3>
-    <p class="text-[11px] text-muted mb-3">이 링크를 받은 사람은 누구나 참여해서 편집할 수 있어요.</p>
+    ${sheetTitle('초대 링크')}
+    ${sheetDesc('이 링크를 받은 사람은 누구나 참여해서 편집할 수 있어요.')}
     ${linkBox(inviteUrl(), 'copy-invite', 'share-invite')}
-    ${store.isOwner ? html`<button data-action="regen" class="mt-3 text-[11px] text-warn-300 underline">링크 재발급 (기존 링크는 더 이상 동작하지 않아요)</button>` : ''}`,
+    ${store.isOwner ? html`<button data-action="regen" class="btn btn-l btn-line mt-3">링크 재발급</button>
+      <p class="text-label2 text-text-2 mt-1 break-keep">재발급하면 기존 링크는 더 이상 동작하지 않아요.</p>` : ''}`,
   (draw) => ({
     'copy-invite': () => inviteUrl() && copyText(inviteUrl(), '초대 링크'),
     'share-invite': () => shareContent({ title: store.trip.title, url: inviteUrl() }),
-    regen: () => confirmAction('링크를 재발급하면 기존 링크로는 더 이상 참여할 수 없습니다. 계속할까요?')
-      && run(() => rpc('regenerate_invite', { p_trip: store.tripId }), '새 링크를 발급했어요.').then(draw),
+    regen: async () => {
+      if (!await ask({ title: '초대 링크를 재발급할까요?', desc: '기존 링크로는 더 이상 참여할 수 없어요.', ok: '재발급' })) return;
+      await run(() => rpc('regenerate_invite', { p_trip: store.tripId }), '새 링크를 발급했어요.');
+      draw();
+    },
   }));
 
   const openViewLinkSheet = () => openLiveSheet(() => {
     const on = !!store.viewLink?.enabled;
     return html`
-      <div class="flex items-center justify-between gap-2 mb-1">
-        <h3 class="text-base font-black text-strong"><i class="fa-solid fa-eye text-brand mr-1"></i>보기 전용 링크</h3>
-        ${store.isOwner ? html`<label class="flex items-center gap-1.5 text-[11px] text-soft">
-          <input type="checkbox" data-action="view-toggle" ${on ? 'checked' : ''} class="accent-brand-check w-4 h-4"> 켜기</label>`
-          : html`<span class="text-[10px] font-bold ${on ? 'text-ok-300' : 'text-faint'}">${on ? '켜짐' : '꺼짐'}</span>`}
-      </div>
-      <p class="text-[11px] text-muted mb-3">로그인 없이 일정 · 장소 · 가이드만 볼 수 있어요. 경비 · 할 일 · 멤버는 보이지 않고, 고칠 수 없어요. 부모님께 일정 공유할 때 좋아요.</p>
-      ${on ? html`${linkBox(viewUrl(), 'copy-view', 'share-view')}
-        ${store.isOwner ? html`<button data-action="view-regen" class="mt-3 text-[11px] text-warn-300 underline">링크 다시 만들기 (기존 링크는 더 이상 열리지 않아요)</button>` : ''}`
-        : store.isOwner ? '' : html`<p class="text-[11px] text-faint">방장이 켤 수 있어요.</p>`}`;
+      ${sheetTitle('보기 전용 링크')}
+      ${sheetDesc('로그인 없이 일정 · 장소 · 가이드만 볼 수 있어요. 경비 · 할 일 · 멤버는 보이지 않고, 고칠 수 없어요. 부모님께 일정 공유할 때 좋아요.')}
+      ${store.isOwner ? toggle('view-toggle', on, '링크 켜기') : html`<p class="text-label1 mb-2 ${on ? 'font-semibold text-brand-text' : 'text-text-3'}">${on ? '켜짐' : '꺼짐'}</p>`}
+      ${on ? html`<div class="mt-2">${linkBox(viewUrl(), 'copy-view', 'share-view')}</div>
+        ${store.isOwner ? html`<button data-action="view-regen" class="btn btn-l btn-line mt-3">링크 다시 만들기</button>
+          <p class="text-label2 text-text-2 mt-1 break-keep">다시 만들면 기존 링크는 더 이상 열리지 않아요.</p>` : ''}`
+        : store.isOwner ? '' : html`<p class="text-label2 text-text-2">방장이 켤 수 있어요.</p>`}`;
   }, (draw) => ({
     'copy-view': () => viewUrl() && copyText(viewUrl(), '보기 전용 링크'),
     'share-view': () => shareContent({ title: `${store.trip.title} 일정`, url: viewUrl() }),
     'view-toggle': (el) => setViewLink(el.checked, false, el).then(draw),
-    'view-regen': () => confirmAction('새 링크를 만들면 지금 링크로는 더 이상 볼 수 없어요. 계속할까요?') && setViewLink(true, true).then(draw),
+    'view-regen': async () => {
+      if (!await ask({ title: '링크를 다시 만들까요?', desc: '지금 링크로는 더 이상 볼 수 없어요.', ok: '다시 만들기' })) return;
+      await setViewLink(true, true);
+      draw();
+    },
   }));
 
   // 카테고리: 직접 만든 카테고리 목록 + (owner) 직접 만들기 허용 켜기 · 끄기
@@ -225,24 +237,17 @@ export function mount(root, store) {
     const allow = !!store.trip.allow_custom_categories;
     const cats = store.list('categories');
     return html`
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-base font-black text-strong"><i class="fa-solid fa-tags text-brand mr-1"></i>카테고리</h3>
-        ${allow ? html`<button data-action="add-cat" class="text-[11px] text-brand font-bold">+ 추가</button>` : ''}
-      </div>
-      <p class="text-[11px] text-muted mb-3">기본 카테고리(식당 · 카페 · 명소 등)에 더해 이 여행에서 쓸 카테고리를 만들어요.</p>
+      ${sheetTitle('카테고리')}
+      ${sheetDesc('기본 카테고리(식당 · 카페 · 명소 등)에 더해 이 여행에서 쓸 카테고리를 만들어요.')}
       ${allow ? html`
-        <div class="flex flex-wrap gap-1.5">
-          ${cats.length ? cats.map((c) => html`
-            <button data-action="edit-cat" data-id="${c.id}" class="text-[11px] px-2 py-1 rounded-lg bg-field border" data-ink style="--ink:${color(c.color)};border-color:${color(c.color)}55">
-              <i class="fa-solid ${icon(c.icon)} text-[10px]"></i> ${c.name}</button>`)
-          : html`<p class="text-[11px] text-faint">아직 직접 만든 카테고리가 없어요.</p>`}
-        </div>` : html`<p class="text-[11px] text-faint">${store.isOwner ? '직접 만들기가 꺼져 있어요.' : '방장이 직접 만들기를 꺼 두었어요.'}</p>`}
-      ${store.isOwner ? html`
-        <label class="flex items-start gap-2 mt-3 pt-3 border-t border-line-3 cursor-pointer">
-          <input type="checkbox" data-action="allow-cats" ${allow ? 'checked' : ''} class="accent-brand-check mt-0.5 w-4 h-4">
-          <span class="text-[11px] text-soft">카테고리 직접 만들기 허용
-            <span class="block text-[10px] text-faint">끄면 모든 멤버가 기본 카테고리만 써요.</span></span>
-        </label>` : ''}`;
+        <div class="flex flex-wrap gap-2">
+          ${cats.map((c) => html`
+            <button data-action="edit-cat" data-id="${c.id}" class="chip touch-area flex items-center gap-1.5">
+              <span class="flex" data-ink style="--ink:${color(c.color)}">${faIc(c.icon, 16)}</span>${c.name}</button>`)}
+          <button data-action="add-cat" class="btn btn-s btn-line">${ic('plus', 16)}추가</button>
+        </div>` : html`<p class="text-label1 text-text-2">${store.isOwner ? '직접 만들기가 꺼져 있어요.' : '방장이 직접 만들기를 꺼 두었어요.'}</p>`}
+      ${store.isOwner ? html`<div class="mt-3 pt-3 border-t border-line-3">
+        ${toggle('allow-cats', allow, '카테고리 직접 만들기 허용', '끄면 모든 멤버가 기본 카테고리만 써요.')}</div>` : ''}`;
   }, (draw) => ({
     'add-cat': () => openCategoryEditor(store, null),
     'edit-cat': (el) => openCategoryEditor(store, el.dataset.id),
@@ -262,12 +267,12 @@ export function mount(root, store) {
     const go = (type) => openGeoReview(store, type, { onDone: () => closeSheet() });
     if (!review || !auto) { go(review ? 'review' : 'auto'); return; }
     openSheet(html`
-      <h3 class="text-base font-black text-strong mb-3"><i class="fa-solid fa-location-dot text-warn-300 mr-1"></i>위치 검토</h3>
+      <h3 class="text-headline font-semibold text-text mb-3">위치 검토</h3>
       <div class="grid grid-cols-2 gap-2">
-        <button data-action="go" data-type="review" class="btn-ghost py-2.5 text-warn-200">확인 필요 ${review}곳</button>
-        <button data-action="go" data-type="auto" class="btn-ghost py-2.5">자동으로 바뀜 ${auto}곳</button>
+        <button data-action="go" data-type="review" class="btn btn-m btn-fill !text-caution-text">확인 필요 ${review}곳</button>
+        <button data-action="go" data-type="auto" class="btn btn-m btn-fill">자동으로 바뀜 ${auto}곳</button>
       </div>
-      <p class="text-[10px] text-faint mt-2">자동으로 바뀐 곳은 구글 좌표가 기존 핀과 300m 이내라 바로 반영한 곳이에요. 비교해 보고 되돌릴 수 있어요.</p>`,
+      <p class="text-label2 text-text-2 mt-2 break-keep">자동으로 바뀐 곳은 구글 좌표가 기존 핀과 300m 이내라 바로 반영한 곳이에요. 비교해 보고 되돌릴 수 있어요.</p>`,
     (el) => delegate(el, { go: (b) => go(b.dataset.type) }));
   }
 
@@ -280,25 +285,26 @@ export function mount(root, store) {
     categories: () => openCategories(),
     geo: () => openGeo(),
     'how-to': () => openHowTo(),
-    'rename-other': (el) => {
+    'rename-other': async (el) => {
       const m = store.member(el.dataset.id);
-      const name = prompt('동행자 이름', m?.display_name || '');
-      if (name?.trim() && name.trim() !== m?.display_name) run(() => rpc('rename_placeholder_member', { p_member: el.dataset.id, p_display_name: name.trim() }), '이름을 바꿨어요.');
+      const name = await ask({ title: '동행자 이름 변경', ok: '저장', cancel: '그대로 두기', input: { value: m?.display_name, maxlength: 20 } });
+      if (name && name !== m?.display_name) run(() => rpc('rename_placeholder_member', { p_member: el.dataset.id, p_display_name: name }), '이름을 바꿨어요.');
     },
-    rename: () => {
-      const name = prompt('새 이름', store.me?.display_name || '');
-      if (name?.trim()) run(() => rpc('update_my_name', { p_trip: store.tripId, p_display_name: name.trim() }), '이름을 바꿨어요.');
+    rename: async () => {
+      const name = await ask({ title: '내 이름 변경', ok: '저장', input: { value: store.me?.display_name, maxlength: 20 } });
+      if (name && name !== store.me?.display_name) run(() => rpc('update_my_name', { p_trip: store.tripId, p_display_name: name }), '이름을 바꿨어요.');
     },
-    'add-placeholder': () => {
-      const name = prompt('동행자 이름 (앱을 쓰지 않는 사람도 결제자로 지정할 수 있어요)');
-      if (name?.trim()) run(() => rpc('add_placeholder_member', { p_trip: store.tripId, p_display_name: name.trim() }), '추가했어요.');
+    'add-placeholder': async () => {
+      const name = await ask({ title: '동행자 추가', desc: '앱을 쓰지 않는 사람도 결제자로 지정할 수 있어요.', ok: '추가', cancel: '닫기', input: { placeholder: '이름', maxlength: 20 } });
+      if (name) run(() => rpc('add_placeholder_member', { p_trip: store.tripId, p_display_name: name }), '추가했어요.');
     },
     'member-menu': (el) => openMemberMenu(store, el.dataset.id, run),
     'edit-trip': () => openTripEditor(store, run),
     'google-bulk': () => openGoogleBulk(store),
     'delete-trip': async () => {
-      if (!confirmAction(`"${store.trip.title}" 여행과 모든 데이터를 삭제합니다. 되돌릴 수 없어요. 계속할까요?`)) return;
-      if (prompt('확인을 위해 여행 이름을 입력하세요') !== store.trip.title) { toast('이름이 일치하지 않아요.', 'error'); return; }
+      const typed = await ask({ title: '여행을 삭제할까요?', desc: `'${store.trip.title}' 여행과 모든 데이터가 삭제되고 되돌릴 수 없어요. 확인을 위해 여행 이름을 입력해 주세요.`, ok: '삭제', danger: true, input: { placeholder: store.trip.title } });
+      if (!typed) return;
+      if (typed !== store.trip.title.trim()) { toast('이름이 일치하지 않아요.', 'error'); return; }
       // 사진 파일을 먼저 지움 (여행 행이 지워지면 권한 확인이 안 되므로). 남은 건 서버 정리가 지움
       const { removeTripFiles } = await import('../../lib/images.js');
       await removeTripFiles(store.tripId, store.list('trip_images', { includeDeleted: true }));
@@ -322,7 +328,8 @@ export function mount(root, store) {
       if (!navigator.onLine) { toast('온라인 상태에서 받아주세요.', 'error'); return; }
       const points = store.list('places').filter((p) => p.lat != null);
       if (!points.length) { toast('위치가 등록된 장소가 없어요.', 'error'); return; }
-      if (!confirmAction(`등록된 장소 ${points.length}곳 주변 지도를 오프라인용으로 저장할까요?\n(와이파이 환경을 권장해요)`)) return;
+      if (!await ask({ title: '오프라인 지도를 저장할까요?', desc: `등록한 장소 ${points.length}곳 주변 지도를 받아요. 와이파이를 권장해요.`, ok: '저장', cancel: '닫기' })) return;
+      if (btn.dataset.busy) return;
       btn.dataset.busy = '1';
       const label = btn.innerHTML;
       try {
@@ -335,8 +342,10 @@ export function mount(root, store) {
         btn.innerHTML = label;
       }
     },
-    leave: () => confirmAction('이 여행에서 나갈까요?')
-      && run(async () => { await rpc('leave_trip', { p_trip: store.tripId }); navigate('/'); }, '여행에서 나왔어요.'),
+    leave: async () => {
+      if (!await ask({ title: '이 여행에서 나갈까요?', ok: '나가기', danger: true })) return;
+      run(async () => { await rpc('leave_trip', { p_trip: store.tripId }); navigate('/'); }, '여행에서 나왔어요.');
+    },
   });
 
   // 앱 버전 · 새 APK 확인 결과가 오면 다시 그림
@@ -347,45 +356,53 @@ export function mount(root, store) {
 
 function openMemberMenu(store, memberId, run) {
   const m = store.member(memberId);
+  const item = (action, title, desc, cls = 'text-text') => html`
+    <button data-action="${action}" class="w-full py-3 text-left">
+      <span class="block text-body1 font-medium ${cls}">${title}</span>
+      <span class="block text-label2 text-text-2 break-keep">${desc}</span></button>`;
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">${m.display_name}</h3>
-    <p class="text-[11px] text-muted mb-3">방장만 쓸 수 있는 기능이에요</p>
-    <div class="space-y-2">
+    <h3 class="text-headline font-semibold text-text">${m.display_name}</h3>
+    <p class="text-label2 text-text-2 mb-1">방장만 쓸 수 있는 기능이에요</p>
+    <div class="divide-y divide-line-3">
       ${store.deviceCount(memberId) > 0 ? html`
-        <button data-action="unlink" class="btn-ghost w-full py-2.5 text-left">
-          <b>연결 해제</b><span class="block text-[10px] text-muted font-normal">브라우저를 초기화해 접근을 잃은 경우. 이 이름에 연결된 모든 기기가 끊기고, 같은 링크로 들어와 이 이름을 다시 선택할 수 있게 됩니다.</span></button>
-        <button data-action="transfer" class="btn-ghost w-full py-2.5 text-left">
-          <b>방장 넘기기</b><span class="block text-[10px] text-muted font-normal">나는 일반 멤버가 돼요.</span></button>` : ''}
-      <button data-action="kick" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold text-left px-3">
-        강퇴 + 링크 재발급<span class="block text-[10px] text-danger-300/70 font-normal">지출 기록은 남고, 기존 링크로는 재참여할 수 없게 됩니다.</span></button>
-    </div>`, (el) => delegate(el, {
-    unlink: () => confirmAction('연결을 해제할까요?') && run(() => rpc('unlink_member', { p_member: memberId }), '연결을 해제했습니다.').then((ok) => ok && closeSheet()),
-    transfer: () => confirmAction(`${m.display_name} 님에게 방장을 넘길까요?`)
-      && run(() => rpc('transfer_owner', { p_member: memberId }), '방장을 넘겼어요.').then((ok) => ok && closeSheet()),
-    kick: () => confirmAction(`${m.display_name} 님을 강퇴하고 링크를 재발급할까요?`)
-      && run(async () => {
-        await rpc('kick_member', { p_member: memberId });
-        await rpc('regenerate_invite', { p_trip: store.tripId });
-      }, '강퇴하고 새 링크를 발급했습니다. 남은 멤버에게 새 링크를 공유하세요.').then((ok) => ok && closeSheet()),
-  }));
+        ${item('unlink', '연결 해제', '브라우저를 초기화해 접근을 잃은 경우. 이 이름에 연결된 모든 기기가 끊기고, 같은 링크로 들어와 이 이름을 다시 선택할 수 있게 돼요.')}
+        ${item('transfer', '방장 넘기기', '나는 일반 멤버가 돼요.')}` : ''}
+      ${item('kick', '강퇴 + 링크 재발급', '지출 기록은 남고, 기존 링크로는 재참여할 수 없게 돼요.', 'text-negative-text')}
+    </div>`, (el) => {
+    const act = async (confirm, fn, okMsg) => {
+      if (!await ask(confirm)) return;
+      if (await run(fn, okMsg)) closeSheet();
+    };
+    return delegate(el, {
+      unlink: () => act({ title: '연결을 해제할까요?', desc: `${m.display_name}의 모든 기기 연결이 끊겨요.`, ok: '해제' },
+        () => rpc('unlink_member', { p_member: memberId }), '연결을 해제했어요.'),
+      transfer: () => act({ title: `${m.display_name}에게 방장을 넘길까요?`, desc: '나는 일반 멤버가 돼요.', ok: '넘기기' },
+        () => rpc('transfer_owner', { p_member: memberId }), '방장을 넘겼어요.'),
+      kick: () => act({ title: `'${m.display_name}' 멤버를 강퇴할까요?`, desc: '초대 링크도 재발급돼요. 지출 기록은 남아요.', ok: '강퇴', danger: true },
+        async () => {
+          await rpc('kick_member', { p_member: memberId });
+          await rpc('regenerate_invite', { p_trip: store.tripId });
+        }, '강퇴하고 새 링크를 발급했어요. 남은 멤버에게 새 링크를 공유해 주세요.'),
+    });
+  });
 }
 
 function openTripEditor(store, run) {
   const t = store.trip;
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">여행 정보</h3>
+    <h3 class="text-headline font-semibold text-text mb-3">여행 정보</h3>
     <form id="trip-form" class="space-y-2.5">
       <div class="grid grid-cols-[1fr_auto] gap-2">
         <div><label class="label">이름</label><input name="title" class="input" required maxlength="80" value="${t.title}"></div>
-        <div><label class="label">이모지</label><input name="cover_emoji" class="input w-16 text-center" maxlength="4" value="${t.cover_emoji || ''}"></div>
+        <div><label class="label">이모지</label><input name="cover_emoji" class="input !w-16 text-center" maxlength="4" value="${t.cover_emoji || ''}"></div>
       </div>
       <div><label class="label">여행지</label><input name="destination" class="input" maxlength="80" value="${t.destination || ''}"></div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="label">시작일</label><input type="date" name="start_date" class="input" value="${t.start_date || ''}"></div>
         <div><label class="label">종료일</label><input type="date" name="end_date" class="input" value="${t.end_date || ''}"></div>
       </div>
-      <div><label class="label">현지 시간대</label><input name="timezone" class="input font-mono" value="${t.timezone}"></div>
-      <button class="btn-primary">저장</button>
+      <div><label class="label">현지 시간대</label><input name="timezone" class="input" value="${t.timezone}"></div>
+      <button class="btn btn-l btn-brand">저장</button>
     </form>`, (el) => {
     $('#trip-form', el).addEventListener('submit', (e) => {
       e.preventDefault();
@@ -396,7 +413,7 @@ function openTripEditor(store, run) {
       if (!navigator.onLine) { toast('여행 정보는 인터넷에 연결된 상태에서 저장할 수 있어요. 입력한 내용은 그대로 둘게요.', 'error'); return; }
       const patch = changedFields(t, v);
       if (!Object.keys(patch).length) { closeSheet(); return; }
-      const btn = e.target.querySelector('button.btn-primary');
+      const btn = e.target.querySelector('button.btn-brand');
       btn.disabled = true;
       run(async () => {
         const { error } = await supabase.from('trips').update(patch).eq('id', store.tripId);
@@ -408,22 +425,27 @@ function openTripEditor(store, run) {
 
 function openCategoryEditor(store, id) {
   const c = id ? store.get('categories', id) : { name: '', kind: 'food', color: CAT_COLORS[0], icon: CAT_ICONS[0] };
+  // 같은 그림으로 보이는 예전 아이콘 이름은 하나만 보여줌 (저장된 값은 그대로 둠)
+  const icons = CAT_ICONS.filter((x, i) => CAT_ICONS.findIndex((y) => faName(y) === faName(x)) === i)
+    .map((x) => (faName(x) === faName(c.icon) ? icon(c.icon) : x));
+  const ICON_ON = ['bg-brand', 'text-on-brand'];
+  const ICON_OFF = ['bg-fill', 'text-text-2'];
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">${id ? '카테고리 수정' : '새 카테고리'}</h3>
-    <form id="cat-form" class="space-y-2.5">
+    <h3 class="text-headline font-semibold text-text mb-3">${id ? '카테고리 수정' : '새 카테고리'}</h3>
+    <form id="cat-form" class="space-y-3">
       <div class="grid grid-cols-2 gap-2">
         <div><label class="label">이름 *</label><input name="name" class="input" required maxlength="20" value="${c.name}"></div>
         <div><label class="label">종류</label><select name="kind" class="input">
           ${Object.entries(CAT_KINDS).map(([k, t]) => html`<option value="${k}" ${k === c.kind ? 'selected' : ''}>${t}</option>`)}</select></div>
       </div>
-      <div><label class="label">색상</label><div class="flex gap-1.5 flex-wrap">
-        ${CAT_COLORS.map((x) => html`<button type="button" data-action="pick-color" data-v="${x}" class="w-7 h-7 rounded-full border-2 ${x === c.color ? 'border-strong' : 'border-transparent'}" style="background:${x}"></button>`)}
+      <div><label class="label">색상</label><div class="flex gap-3 flex-wrap">
+        ${CAT_COLORS.map((x, i) => html`<button type="button" data-action="pick-color" data-v="${x}" aria-label="색 ${i + 1}" class="touch-area w-8 h-8 rounded-full border-2 ${x === c.color ? 'border-text' : 'border-transparent'}" style="background:${x}"></button>`)}
       </div><input type="hidden" name="color" value="${color(c.color)}"></div>
-      <div><label class="label">아이콘</label><div class="flex gap-1.5 flex-wrap">
-        ${CAT_ICONS.map((x) => html`<button type="button" data-action="pick-icon" data-v="${x}" class="w-8 h-8 rounded-lg ${x === c.icon ? 'bg-brand text-on-brand' : 'bg-field text-soft'}"><i class="fa-solid ${x} text-xs"></i></button>`)}
+      <div><label class="label">아이콘</label><div class="flex gap-2 flex-wrap">
+        ${icons.map((x) => html`<button type="button" data-action="pick-icon" data-v="${x}" aria-label="아이콘 ${faName(x)}" class="w-11 h-11 flex items-center justify-center rounded-12 ${(x === icon(c.icon) ? ICON_ON : ICON_OFF).join(' ')}">${faIc(x, 20)}</button>`)}
       </div><input type="hidden" name="icon" value="${icon(c.icon)}"></div>
-      <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
+      <button class="btn btn-l btn-brand">${id ? '저장' : '추가'}</button>
+      ${id ? html`<button type="button" data-action="delete" class="btn btn-l btn-fill !text-negative-text">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#cat-form', el);
     const pick = (attr, cls) => (b) => {
@@ -435,11 +457,12 @@ function openCategoryEditor(store, id) {
       });
     };
     const off = delegate(el, {
-      'pick-color': pick('color', { on: ['border-strong'], off: ['border-transparent'] }),
-      'pick-icon': pick('icon', { on: ['bg-brand', 'text-on-brand'], off: ['bg-field', 'text-soft'] }),
-      delete: () => {
-        if (!confirmAction('삭제할까요? 이 카테고리의 장소는 "카테고리 없음"으로 표시됩니다.')) return;
-        store.remove('categories', id); closeSheet();
+      'pick-color': pick('color', { on: ['border-text'], off: ['border-transparent'] }),
+      'pick-icon': pick('icon', { on: ICON_ON, off: ICON_OFF }),
+      delete: async () => {
+        if (!await ask({ title: '카테고리를 삭제할까요?', desc: '이 카테고리의 장소는 "카테고리 없음"으로 표시돼요.', ok: '삭제', danger: true })) return;
+        store.remove('categories', id);
+        setTimeout(closeSheet, 120);   // 확인 창의 뒤로가기 처리가 끝난 뒤 시트 닫기
       },
     });
     form.addEventListener('submit', (e) => {
@@ -472,20 +495,20 @@ async function openGoogleBulk(store) {
   const need = targets.length;
 
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">구글 정보 일괄 가져오기</h3>
-    <div class="text-[11px] text-soft leading-relaxed space-y-1 mb-3">
-      <p>구글 정보가 없는 장소 <b class="text-strong">${need}곳</b>에 영업시간, 평점, 폐업 여부, 정확한 좌표 등을 채워요.</p>
-      <p class="text-muted">이름·소개·메뉴처럼 직접 쓴 내용은 그대로 두고, 빈 칸만 채워요.</p>
-      <p class="text-muted">구글 분당 한도 때문에 장소당 약 3초씩 걸려요. (${need}곳 ≈ ${Math.ceil(need * 3.5 / 60)}분)</p>
-      ${left != null ? html`<p class="text-muted">이번 달 남은 조회: <b class="${left < need ? 'text-warn-300' : 'text-ok-300'}">${left}건</b> / ${quota.limit}건 (장소당 2건)</p>` : ''}
-      ${left != null && left < need ? html`<p class="text-warn-300">남은 한도만큼만 처리하고 멈춰요.</p>` : ''}
+    <h3 class="text-headline font-semibold text-text mb-2">구글 정보 일괄 채우기</h3>
+    <div class="text-label1 text-text-2 space-y-1 mb-3 break-keep">
+      <p>구글 정보가 없는 장소 <b class="text-text">${need}곳</b>에 영업시간, 평점, 폐업 여부, 정확한 좌표 등을 채워요.</p>
+      <p>이름·소개·메뉴처럼 직접 쓴 내용은 그대로 두고, 빈 칸만 채워요.</p>
+      <p>구글 분당 한도 때문에 장소당 약 3초씩 걸려요. (${need}곳 ≈ ${Math.ceil(need * 3.5 / 60)}분)</p>
+      ${left != null ? html`<p>이번 달 남은 조회: <b class="${left < need ? 'text-caution-text' : 'text-text'}">${left}건</b> / ${quota.limit}건 (장소당 2건)</p>` : ''}
+      ${left != null && left < need ? html`<p class="text-caution-text">남은 한도만큼만 처리하고 멈춰요.</p>` : ''}
     </div>
     <div id="bulk-progress" class="hidden mb-3">
-      <div class="w-full h-2 rounded-full bg-field overflow-hidden"><div id="bulk-bar" class="h-full bg-brand transition-all" style="width:0%"></div></div>
-      <p id="bulk-text" class="text-[11px] text-muted mt-1"></p>
+      <div class="w-full h-2 rounded-full bg-fill overflow-hidden"><div id="bulk-bar" class="h-full bg-brand transition-all" style="width:0%"></div></div>
+      <p id="bulk-text" class="text-label2 text-text-2 mt-1"></p>
     </div>
     <div id="bulk-result" class="space-y-1.5"></div>
-    <button data-action="start" class="btn-primary mt-2">시작하기</button>
+    <button data-action="start" class="btn btn-l btn-brand mt-2">시작하기</button>
   `, (el) => {
     let stopped = false;
     const off = delegate(el, {
@@ -528,17 +551,17 @@ async function openGoogleBulk(store) {
           await new Promise((r) => setTimeout(r, 3000));
         }
         const row = (x, note) => html`
-          <button data-action="open" data-id="${x.id || ''}" class="w-full text-left text-[11px] px-2 py-1.5 rounded-lg bg-field/80 text-body">
-            ${x.name}${note ? html` <span class="text-muted">· ${note}</span>` : ''}</button>`;
+          <button data-action="open" data-id="${x.id || ''}" class="w-full min-h-11 text-left text-label1 px-3 py-2 rounded-8 bg-fill text-text">
+            ${x.name}${note ? html` <span class="text-text-2">· ${note}</span>` : ''}</button>`;
         setHTML($('#bulk-result', el), html`
-          <p class="text-xs text-ok-300 font-bold">완료 ${result.ok}곳</p>
-          ${result.review.length ? html`<p class="text-xs text-warn-300 font-bold mt-2">확인 필요 ${result.review.length}곳 (구글 위치가 기존 핀과 멀어 좌표를 바꾸지 않음)</p>
-            <button data-action="review-now" data-type="review" class="w-full py-2 rounded-xl bg-warn-500/20 text-warn-100 text-[11px] font-bold border border-warn-500/40">지도에서 비교하며 검토하기</button>
-            <p class="text-[10px] text-faint">나중에 장소 탭 위 배너나 설정 → 위치 검토에서도 이어서 볼 수 있어요.</p>` : ''}
-          ${result.auto ? html`<p class="text-[11px] text-muted mt-2">구글 좌표로 자동 조정 ${result.auto}곳 · <button data-action="review-now" data-type="auto" class="text-brand underline">확인하기</button></p>` : ''}
-          ${result.notFound.length ? html`<p class="text-xs text-soft font-bold mt-2">구글에서 찾지 못함 ${result.notFound.length}곳</p>
+          <p class="text-label1 text-positive-text font-semibold">완료 ${result.ok}곳</p>
+          ${result.review.length ? html`<p class="text-label1 text-caution-text font-semibold mt-2">확인 필요 ${result.review.length}곳 (구글 위치가 기존 핀과 멀어 좌표를 바꾸지 않음)</p>
+            <button data-action="review-now" data-type="review" class="btn btn-l btn-fill">지도에서 비교하며 검토하기</button>
+            <p class="text-label2 text-text-2">나중에 장소 탭 위 배너나 설정 → 위치 검토에서도 이어서 볼 수 있어요.</p>` : ''}
+          ${result.auto ? html`<p class="text-label1 text-text-2 mt-2">구글 좌표로 자동 조정 ${result.auto}곳 · <button data-action="review-now" data-type="auto" class="touch-area text-brand-text underline">확인하기</button></p>` : ''}
+          ${result.notFound.length ? html`<p class="text-label1 text-text font-semibold mt-2">구글에서 찾지 못함 ${result.notFound.length}곳</p>
             ${result.notFound.map((x) => row(x, '장소 수정에서 링크를 넣어 다시 시도'))}` : ''}
-          ${result.failed.length ? html`<p class="text-xs text-danger-300 font-bold mt-2">실패 ${result.failed.length}건</p>
+          ${result.failed.length ? html`<p class="text-label1 text-negative-text font-semibold mt-2">가져오지 못함 ${result.failed.length}건</p>
             ${result.failed.map((x) => row(x, x.msg || ''))}` : ''}`);
         b.textContent = '완료';
         $('#bulk-text', el).textContent = `${i} / ${need} 처리`;

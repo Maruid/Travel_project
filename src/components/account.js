@@ -1,5 +1,5 @@
 import { html, delegate, formValues, $ } from '../lib/dom.js';
-import { openSheet, toast, confirmAction } from './ui.js';
+import { openSheet, toast, ask } from './ui.js';
 import { getUser, isAnonymous, signInWithGoogle, linkGoogle, signOut, pendingChanges } from '../lib/auth.js';
 import { rpc, errorText } from '../lib/supabase.js';
 import { ic } from '../lib/icon-html.js';
@@ -35,16 +35,16 @@ export async function startGoogleLogin({ hasLocalTrips = false } = {}) {
     return signInWithGoogle().catch((e) => toast(errorText(e), 'error'));
   }
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">Google 로그인</h3>
-    <p class="text-[11px] text-muted mb-3">이 기기에서 이미 참여 중인 여행이 있어요. 어떤 경우인가요?</p>
-    <div class="space-y-2">
-      <button data-action="link" class="w-full text-left glass-card p-3 rounded-2xl">
-        <b class="text-xs text-strong">처음으로 Google 계정을 쓰는 경우</b>
-        <span class="block text-[10px] text-muted mt-0.5">지금 이 기기의 참여 기록을 Google 계정에 그대로 연결합니다. 이후 다른 기기에서 같은 계정으로 로그인하면 됩니다.</span>
+    <h3 class="text-headline font-semibold text-text">Google 로그인</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-2 break-keep">이 기기에서 이미 참여 중인 여행이 있어요. 어떤 경우인가요?</p>
+    <div class="divide-y divide-line-3">
+      <button data-action="link" class="w-full text-left py-3">
+        <span class="block text-body1 font-medium text-text">처음으로 Google 계정을 쓰는 경우</span>
+        <span class="block text-label2 text-text-2 break-keep">지금 이 기기의 참여 기록을 Google 계정에 그대로 연결해요. 이후 다른 기기에서 같은 계정으로 로그인하면 돼요.</span>
       </button>
-      <button data-action="login" class="w-full text-left glass-card p-3 rounded-2xl">
-        <b class="text-xs text-strong">이미 다른 기기에서 Google 로 쓰고 있는 경우</b>
-        <span class="block text-[10px] text-muted mt-0.5">그 계정으로 로그인합니다. 이 기기에서 임시로 참여한 이름은 그 계정과 합쳐지지 않아요.</span>
+      <button data-action="login" class="w-full text-left py-3">
+        <span class="block text-body1 font-medium text-text">이미 다른 기기에서 Google 로 쓰고 있는 경우</span>
+        <span class="block text-label2 text-text-2 break-keep">그 계정으로 로그인해요. 이 기기에서 임시로 참여한 이름은 그 계정과 합쳐지지 않아요.</span>
       </button>
     </div>`, (el) => delegate(el, {
     link: () => linkGoogle().catch((e) => toast(errorText(e), 'error')),
@@ -54,19 +54,19 @@ export async function startGoogleLogin({ hasLocalTrips = false } = {}) {
 
 export function openAccountMenu(user) {
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">내 계정</h3>
-    <p class="text-[11px] text-muted mb-3">${user?.email || ''}</p>
-    <p class="text-[11px] text-soft leading-relaxed mb-3">다른 기기에서도 같은 Google 계정으로 로그인하면 같은 사람으로 인식돼요.</p>
-    <button data-action="logout" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">로그아웃</button>
+    <h3 class="text-headline font-semibold text-text">내 계정</h3>
+    <p class="text-label2 text-text-2 break-all">${user?.email || ''}</p>
+    <p class="text-label1 text-text-2 my-3 break-keep">다른 기기에서도 같은 Google 계정으로 로그인하면 같은 사람으로 인식돼요.</p>
+    <button data-action="logout" class="btn btn-l btn-fill !text-negative-text">로그아웃</button>
   `, (el) => delegate(el, {
     logout: async () => {
       const pending = pendingChanges();
-      const msg = pending
-        ? `아직 서버로 보내지 못한 변경이 ${pending}건 있어요. 로그아웃하면 사라집니다. 계속할까요?`
-        : '로그아웃할까요? 이 기기에 저장된 여행 데이터도 함께 지워집니다.';
-      if (!confirmAction(msg)) return;
+      const desc = pending
+        ? `아직 서버로 보내지 못한 변경이 ${pending}건 있어요. 로그아웃하면 사라져요.`
+        : '이 기기에 저장된 여행 데이터도 함께 지워져요.';
+      if (!await ask({ title: '로그아웃할까요?', desc, ok: '로그아웃', danger: true })) return;
       await signOut();
-      toast('로그아웃했습니다.');
+      toast('로그아웃했어요.');
       navigate('/', { replace: true });
     },
   }));
@@ -75,13 +75,13 @@ export function openAccountMenu(user) {
 // 다른 기기에서 받은 코드 입력 → 같은 멤버로 연결
 export function openDeviceCodeEntry() {
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">기기 추가 코드 입력</h3>
-    <p class="text-[11px] text-muted mb-3 leading-relaxed">
-      이미 쓰고 있는 기기에서 <b class="text-body">설정 탭 → 기기 추가 코드</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
-    <form id="device-code-form" class="space-y-2.5">
-      <input name="code" class="input text-center font-mono text-lg tracking-[0.3em] uppercase" maxlength="12"
+    <h3 class="text-headline font-semibold text-text">기기 추가 코드 입력</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-3 break-keep">
+      이미 쓰고 있는 기기에서 <b class="text-text">설정 탭 → 기기 추가 코드</b>를 누르면 8자리 코드가 나와요. (10분간 유효)</p>
+    <form id="device-code-form" class="space-y-3">
+      <input name="code" class="input text-center !text-title3 tracking-widest uppercase" maxlength="12" aria-label="기기 추가 코드"
              autocomplete="off" autocapitalize="characters" placeholder="ABCD2345" required>
-      <button class="btn-primary">연결하기</button>
+      <button class="btn btn-l btn-brand">연결하기</button>
     </form>`, (el) => {
     const form = $('#device-code-form', el);
     form.elements.code.focus();
@@ -92,7 +92,7 @@ export function openDeviceCodeEntry() {
       btn.disabled = true;
       try {
         const tripId = await rpc('redeem_device_code', { p_code: code });
-        toast('이 기기를 연결했습니다.');
+        toast('이 기기를 연결했어요.');
         navigate(`/trip/${tripId}/places`);   // 시트는 이동과 함께 닫힘 (closeSheet 를 먼저 부르면 뒤로가기가 이동을 되돌림)
       } catch (err) {
         toast(errorText(err), 'error');
@@ -110,13 +110,13 @@ export async function openDeviceCodeIssue(tripId) {
   const expires = new Date(res.expires_at).getTime();
   let timer;
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1">기기 추가 코드</h3>
-    <p class="text-[11px] text-muted mb-3 leading-relaxed">새 기기에서 이 사이트를 열고 <b class="text-body">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력해 주세요.</p>
-    <div class="glass-card rounded-2xl p-5 text-center">
-      <div class="text-3xl font-black font-mono tracking-[0.25em] text-brand select-all">${pretty}</div>
-      <div id="code-timer" class="text-[11px] text-muted mt-2 font-mono"></div>
+    <h3 class="text-headline font-semibold text-text">기기 추가 코드</h3>
+    <p class="text-label1 text-text-2 mt-1 mb-3 break-keep">새 기기에서 이 사이트를 열고 <b class="text-text">홈 → 기기 추가 코드</b>(또는 초대 링크 화면)에 아래 코드를 입력해 주세요.</p>
+    <div class="rounded-16 bg-fill p-5 text-center">
+      <div class="text-title2 font-bold tabular-nums tracking-widest text-brand-text select-all">${pretty}</div>
+      <div id="code-timer" class="text-label2 text-text-2 mt-2 tabular-nums"></div>
     </div>
-    <p class="text-[10px] text-faint mt-2">한 번만 쓸 수 있어요. 코드를 다른 사람에게 보내면 그 사람도 내 이름으로 연결되니 주의하세요.</p>
+    <p class="text-label2 text-text-2 mt-2 break-keep">한 번만 쓸 수 있어요. 코드를 다른 사람에게 보내면 그 사람도 내 이름으로 연결되니 주의해 주세요.</p>
   `, (el) => {
     const tick = () => {
       const left = Math.max(0, Math.round((expires - Date.now()) / 1000));

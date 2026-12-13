@@ -6,8 +6,6 @@ import { openSheet } from '../components/ui.js';
 import { MAP_OPTIONS, mapSettings, saveMapSettings, densestSpot } from '../lib/map-theme.js';
 
 const ZOOM = 15;
-const seg = 'flex-1 min-w-0 py-2 rounded-lg text-[11px] font-bold whitespace-nowrap';
-
 export function openMapSettings(store, { onChange } = {}) {
   const places = store.list('places').filter((p) => p.lat != null && p.lng != null);
   const spot = densestSpot(places);
@@ -22,27 +20,27 @@ export function openMapSettings(store, { onChange } = {}) {
   let view = views[0]?.id;
 
   const controls = () => html`
-    ${views.length > 1 ? html`<div class="flex gap-1.5">
-      ${views.map((v) => html`<button data-action="map-view" data-id="${v.id}" aria-pressed="${v.id === view ? 'true' : 'false'}" class="px-3 py-1 rounded-full text-[11px] font-bold ${v.id === view ? 'bg-brand/15 text-brand border border-brand/50' : 'glass-card text-muted'}">${v.label}</button>`)}
+    ${views.length > 1 ? html`<div class="flex gap-2">
+      ${views.map((v) => html`<button data-action="map-view" data-id="${v.id}" aria-pressed="${v.id === view ? 'true' : 'false'}" class="touch-area ${v.id === view ? 'chip-active' : 'chip'}">${v.label}</button>`)}
     </div>` : ''}
     ${MAP_OPTIONS.map(({ key, label, items }) => html`
       <div class="flex items-center gap-2">
-        <span class="w-8 flex-shrink-0 text-[11px] font-bold text-muted">${label}</span>
-        <div class="flex-1 flex gap-1 p-1 rounded-xl bg-field" role="radiogroup" aria-label="${label}">
+        <span class="w-10 flex-shrink-0 text-label1 font-medium text-text-2">${label}</span>
+        <div class="flex-1 flex gap-1 p-1 rounded-12 bg-fill" role="radiogroup" aria-label="${label}">
           ${items.map(([id, text]) => { const on = settings[key] === id; return html`
-            <button data-action="map-option" data-key="${key}" data-id="${id}" role="radio" aria-checked="${on ? 'true' : 'false'}" class="${seg} ${on ? 'bg-brand text-on-brand' : 'text-soft'}">${text}</button>`; })}
+            <button data-action="map-option" data-key="${key}" data-id="${id}" role="radio" aria-checked="${on ? 'true' : 'false'}" class="touch-area flex-1 min-w-0 py-2 rounded-8 text-label2 whitespace-nowrap ${on ? 'bg-surface text-brand-text font-bold shadow-float' : 'text-text-2 font-medium'}">${text}</button>`; })}
         </div>
       </div>`)}`;
 
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-1"><i class="fa-solid fa-map text-brand mr-1"></i>지도 설정</h3>
-    <p class="text-[11px] text-muted mb-3">${places.length ? '등록한 장소로 미리 보여줘요.' : '위치가 있는 장소를 등록하면 그 주변으로 미리 보여줘요.'} 바꾸면 이 기기에 바로 저장돼요.</p>
-    <div class="relative h-[34vh] min-h-48 rounded-2xl overflow-hidden border border-line-2">
+    <h3 class="text-headline font-semibold text-text mb-1">지도 설정</h3>
+    <p class="text-label1 text-text-2 mb-3 break-keep">${places.length ? '등록한 장소로 미리 보여줘요.' : '위치가 있는 장소를 등록하면 그 주변으로 미리 보여줘요.'} 바꾸면 이 기기에 바로 저장돼요.</p>
+    <div class="relative h-56 rounded-16 overflow-hidden border border-line-3">
       <div id="ms-map" class="absolute inset-0"></div>
-      <p id="ms-status" role="status" class="absolute left-2 right-2 bottom-2 z-[1000] hidden rounded-lg bg-page/90 px-2 py-1 text-center text-[11px] text-soft"></p>
+      <p id="ms-status" role="status" class="absolute left-2 right-2 bottom-2 z-[1000] hidden rounded-8 bg-surface px-2 py-1 text-center text-label2 text-text-2"></p>
     </div>
     <div id="ms-controls" class="mt-3 space-y-2"></div>
-    <p class="text-[10px] text-faint mt-3 break-keep">한글 이름이 없는 곳은 원래 표기로 보여요. 오프라인에서 쓸 설정은 인터넷이 될 때 지도를 한 번 열어 두세요. 결산 지도 이미지는 바뀌지 않아요.</p>
+    <p class="text-label2 text-text-2 mt-3 break-keep">한글 이름이 없는 곳은 원래 표기로 보여요. 오프라인에서 쓸 설정은 인터넷이 될 때 지도를 한 번 열어 두세요. 결산 지도 이미지는 바뀌지 않아요.</p>
   `, (el) => {
     let map = null; let closed = false; let drawPins = () => {}; let timer = null;
     const render = () => setHTML($('#ms-controls', el), controls());

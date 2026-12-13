@@ -4,7 +4,7 @@
 //  - 그 외: 웹 앱 설치 안내 · 공통: 화면 정보
 import { html, setHTML, delegate } from '../lib/dom.js';
 import { ic } from '../lib/icon-html.js';
-import { openSheet, toast, copyText, confirmAction } from './ui.js';
+import { openSheet, toast, copyText, ask } from './ui.js';
 import { canInstall, promptInstall, isIOS, screenInfo, SCREEN_LABEL } from '../lib/install.js';
 import { isStandalone } from '../lib/back-nav.js';
 import { isApp, isAndroid, APK_URL, canKeepAwake, keepAwakeOn, setKeepAwake, appUpdateInfo, openExternal } from '../lib/native.js';
@@ -69,10 +69,10 @@ export function appSectionActions(rerender) {
       rerender();
     },
     'get-apk': () => { location.href = APK_URL; },
-    'get-apk-app': () => {
+    'get-apk-app': async () => {
       const u = appUpdateInfo();
-      if (u.state === 'latest' && !confirmAction(`지금 최신 버전${u.version ? `(${u.version})` : ''}이에요. 업데이트가 필요하지 않아요.\n그래도 앱을 다시 받을까요?`)) return;
-      if (u.state === 'unknown' && !confirmAction('최신 버전인지 아직 확인하지 못했어요. 앱을 받을까요?')) return;
+      if (u.state === 'latest' && !await ask({ title: '앱을 다시 받을까요?', desc: `지금 최신 버전${u.version ? `(${u.version})` : ''}이라 업데이트가 필요하지 않아요.`, ok: '다시 받기', cancel: '닫기' })) return;
+      if (u.state === 'unknown' && !await ask({ title: '앱을 받을까요?', desc: '최신 버전인지 아직 확인하지 못했어요.', ok: '받기', cancel: '닫기' })) return;
       openExternal(u.apk);
     },
     'keep-awake': async (el) => {
