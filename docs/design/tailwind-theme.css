@@ -1,0 +1,66 @@
+/*
+ * Tailwind v4 연결 (여행 · 서재처럼 Tailwind 를 쓰는 앱)
+ * 순서: @import "tailwindcss"; → @import "./tokens.css"; → @import "./brand.css"; → @import "./tailwind-theme.css";
+ * Tailwind 기본 팔레트·글자 크기·라운드를 지우고 우리 토큰만 클래스로 남긴다.
+ * → slate-400, text-sm, rounded-lg 같은 클래스는 아예 만들어지지 않음 (규칙 1장을 빌드가 지켜 줌)
+ */
+@theme inline {
+  /* 기본값 지우기 */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+
+  /* 색: bg-bg, bg-surface, bg-fill, text-text-2, border-line, bg-brand, text-on-brand … */
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-fill: var(--fill);
+  --color-fill-2: var(--fill-2);
+  --color-fill-disabled: var(--fill-disabled);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-disabled: var(--text-disabled);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+  --color-positive: var(--positive);
+  --color-positive-text: var(--positive-text);
+  --color-positive-soft: var(--positive-soft);
+  --color-caution: var(--caution);
+  --color-caution-text: var(--caution-text);
+  --color-caution-soft: var(--caution-soft);
+  --color-negative: var(--negative);
+  --color-negative-text: var(--negative-text);
+  --color-negative-soft: var(--negative-soft);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* 글자: text-body2, text-label1 … (줄 높이·자간 같이 들어감) */
+  --font-sans: var(--font);
+  --text-caption2: var(--fs-caption2); --text-caption2--line-height: var(--lh-caption2); --text-caption2--letter-spacing: var(--ls-caption2);
+  --text-caption1: var(--fs-caption1); --text-caption1--line-height: var(--lh-caption1); --text-caption1--letter-spacing: var(--ls-caption1);
+  --text-label2: var(--fs-label2); --text-label2--line-height: var(--lh-label2); --text-label2--letter-spacing: var(--ls-label2);
+  --text-label1: var(--fs-label1); --text-label1--line-height: var(--lh-label1); --text-label1--letter-spacing: var(--ls-label1);
+  --text-body2: var(--fs-body2); --text-body2--line-height: var(--lh-body2); --text-body2--letter-spacing: var(--ls-body2);
+  --text-body1: var(--fs-body1); --text-body1--line-height: var(--lh-body1); --text-body1--letter-spacing: var(--ls-body1);
+  --text-headline: var(--fs-headline); --text-headline--line-height: var(--lh-headline); --text-headline--letter-spacing: var(--ls-headline);
+  --text-heading: var(--fs-heading); --text-heading--line-height: var(--lh-heading); --text-heading--letter-spacing: var(--ls-heading);
+  --text-title3: var(--fs-title3); --text-title3--line-height: var(--lh-title3); --text-title3--letter-spacing: var(--ls-title3);
+  --text-title2: var(--fs-title2); --text-title2--line-height: var(--lh-title2); --text-title2--letter-spacing: var(--ls-title2);
+
+  /* 라운드: rounded-4 … rounded-24, rounded-full */
+  --radius-4: var(--r-4); --radius-8: var(--r-8); --radius-12: var(--r-12); --radius-16: var(--r-16);
+  --radius-20: var(--r-20); --radius-24: var(--r-24); --radius-full: var(--r-full);
+
+  --shadow-float: var(--shadow);
+
+  /* 간격은 Tailwind 기본(4px 단위)을 그대로 쓰되 아래 단계만 쓴다 (규칙 1장)
+     0.5=2 · 1=4 · 1.5=6 · 2=8 · 2.5=10 · 3=12 · 4=16 · 5=20 · 6=24 · 8=32 · 10=40 */
+}
