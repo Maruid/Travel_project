@@ -15,7 +15,7 @@ import { hoursIssueAt } from '../../lib/hours.js';
 import { transportCardsHtml, openTransportEditor } from '../../components/transports.js';
 import { ic, faIc, faName } from '../../lib/icon-html.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
-import { toggleTodo, KIND_ICONS as TODO_ICON } from './todos.js';
+import { toggleTodo } from './todos.js';
 import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
 
 const ICONS = ['fa-location-dot', 'fa-utensils', 'fa-mug-saucer', 'fa-train-subway', 'fa-taxi', 'fa-plane-departure',
@@ -96,8 +96,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
         ${selected ? html`
           <div data-action="${readOnly ? 'none' : 'edit-day'}" class="${readOnly ? '' : 'cursor-pointer'}">
             <div class="flex items-center gap-2">
-              <span class="text-label2 text-text-2">${dotDate(selected)}</span>
-              ${header?.badge ? html`<span class="text-caption1 px-2 py-0.5 rounded-full bg-fill text-text-2 font-medium">${header.badge}</span>` : ''}
+              <span class="text-label2 text-text-2 min-w-0">${[dotDate(selected), header?.badge].filter(Boolean).join(' · ')}</span>
               ${readOnly ? '' : html`<span class="edit-btn ml-auto" role="button" aria-label="날짜 정보 수정">${ic('edit', 16)}</span>`}
             </div>
             ${header?.title
@@ -124,27 +123,27 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
               ${dayTodos.map((t) => html`
                 <button data-action="todo-toggle" data-id="${t.id}" aria-pressed="${t.done ? 'true' : 'false'}" class="w-full min-h-11 flex items-center gap-2 text-left border-t border-line-3">
                   ${t.done ? ic('todo', 20, 'text-brand-text') : ic('square', 20, 'text-text-3')}
-                  ${ic(TODO_ICON[t.kind] || 'flag', 16, 'text-text-2')}
                   <span class="flex-1 min-w-0 py-2 text-body2 ${t.done ? 'line-through text-text-3' : 'text-text'}">${t.title}</span>
                 </button>`)}
             </div>` : ''}
 
-          <div class="space-y-2">
+          <div class="divide-y divide-line-3">
             ${items.length ? items.map((it, idx) => {
               const place = store.get('places', it.place_id);
               const gap = idx ? moveLine(store.get('places', items[idx - 1].place_id), place) : '';
               const no = route.open ? plan.stops.find((st) => st.itemIds.includes(it.id))?.no : null;
               const closed = place ? hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time)) : null;
-              return html`${gap}
-              <div class="p-4 rounded-16 border border-line-2 bg-surface flex items-start gap-3">
+              return html`<div>${gap ? html`<div class="pt-3">${gap}</div>` : ''}
+              <div class="py-3 flex items-start gap-3">
                 <div class="relative w-10 h-10 rounded-12 bg-fill flex items-center justify-center text-text-2 flex-shrink-0">
                   ${faIc(it.icon, 20)}
                   ${no ? html`<span class="absolute -top-1.5 -left-1.5 min-w-5 h-5 px-1 rounded-full bg-text text-bg text-caption2 font-semibold text-center tabular-nums leading-5">${no}</span>` : ''}</div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-start gap-2">
                     <div class="flex-1 min-w-0">
-                      ${it.start_time ? html`<p class="text-label2 font-semibold text-brand-text tabular-nums">${shortTime(it.start_time)}</p>` : ''}
-                      <h5 class="text-body2 font-semibold text-text break-words">${it.title}${it.ai_plan ? html` <span class="align-middle text-caption2 px-1.5 py-0.5 rounded-full bg-ai-soft text-ai-text font-semibold">AI</span>` : ''}</h5>
+                      ${it.start_time || it.ai_plan ? html`<p class="text-label2 tabular-nums text-text-2">
+                        ${it.start_time ? html`<span class="font-semibold text-brand-text">${shortTime(it.start_time)}</span>` : ''}${it.start_time && it.ai_plan ? ' · ' : ''}${it.ai_plan ? 'AI' : ''}</p>` : ''}
+                      <h5 class="text-body2 font-semibold text-text break-words">${it.title}</h5>
                     </div>
                     ${readOnly ? '' : html`<button data-action="edit" data-id="${it.id}" class="edit-btn" aria-label="일정 수정">${ic('edit', 16)}</button>`}
                   </div>
@@ -153,11 +152,11 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
                   ${photoThumbsHtml(store, 'item', it.id)}
                   ${closed ? html`
                     <div class="mt-2 py-2 px-3 rounded-12 bg-negative-soft text-label2 text-negative-text flex gap-1.5">${ic('clock', 16)}<span class="min-w-0">${place.name}: ${closed}</span></div>` : ''}
-                  ${place ? html`<div class="mt-3 flex">
-                    <button data-action="place" data-id="${place.id}" class="btn btn-s btn-line max-w-full">${ic('location', 16)}<span class="truncate">${place.name}</span></button>
+                  ${place ? html`<div class="mt-2 flex">
+                    <button data-action="place" data-id="${place.id}" class="touch-area max-w-full min-w-0 flex items-center gap-1 text-label2 font-semibold text-brand-text">${ic('location', 16)}<span class="truncate">${place.name}</span></button>
                   </div>` : ''}
                 </div>
-              </div>`;
+              </div></div>`;
             }) : emptyCard(readOnly ? '아직 일정이 없어요' : '아직 일정이 없어요 · [일정 추가]로 넣어 보세요')}
           </div>
         ` : emptyCard('아직 여행 날짜가 없어요 · 설정 › 여행 정보에서 정하거나 날짜를 추가해 주세요')}

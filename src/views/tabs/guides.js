@@ -41,7 +41,7 @@ export function mount(root, store, { readOnly = false } = {}) {
             <div class="flex items-start justify-between mb-2 gap-2">
               <h3 class="text-body2 font-semibold text-text flex items-center gap-1.5 min-w-0">
                 <span class="flex" data-ink style="--ink:${color(g.color)}">${faIc(icon(g.icon, 'fa-lightbulb'), 20)}</span><span class="truncate">${g.title}</span>
-                ${g.ai_guide ? html`<span class="flex-shrink-0 text-caption2 px-1.5 rounded-4 bg-ai-soft text-ai-text font-semibold">AI</span>` : ''}
+                ${g.ai_guide ? html`<span class="flex-shrink-0 text-caption1 font-normal text-text-2">· AI</span>` : ''}
               </h3>
               <div class="flex items-center gap-2 flex-shrink-0">
                 ${g.pinned ? html`<span class="flex text-text-3" role="img" aria-label="상단 고정">${ic('pin', 16)}</span>` : ''}
