@@ -30,8 +30,9 @@ function appUpdateBlock() {
   return html`
     <div class="flex items-center gap-3">
       <span class="flex-1 min-w-0">
-        <span class="block text-label1 text-text break-keep">안드로이드 앱으로 쓰고 있어요${u.state === 'latest' ? ' · 최신 버전' : ''}.</span>
-        <span class="block text-caption1 text-text-3 break-keep">${ver} · 화면은 웹을 고치면 자동으로 받아요.</span>
+        <span class="block text-label1 text-text break-keep">안드로이드 앱으로 쓰고 있어요</span>
+        <span class="block text-caption1 text-text-3 break-keep">${u.state === 'latest' ? '최신 버전 · ' : ''}${ver}</span>
+        <span class="block text-caption1 text-text-3 break-keep">화면은 웹을 고치면 자동으로 받아요.</span>
       </span>
       <button data-action="get-apk-app" class="btn btn-s btn-fill">다시 받기</button>
     </div>`;
@@ -41,7 +42,7 @@ export function appSectionHtml({ showApk = true } = {}) {
   const note = (text) => html`<p class="text-label2 text-text-2 break-keep">${text}</p>`;
   return html`
     ${isApp() ? html`${appUpdateBlock()}
-    ${(() => { const l = bundleLog(); return l ? html`<p class="text-caption1 text-text-3 break-all">화면 업데이트: ${l.step}${l.error ? ` · ${l.error}` : ''} · 서버 ${l.server || '-'} · 실행 ${l.running || l.current || '-'}</p>` : ''; })()}
+    ${(() => { const l = bundleLog(); return l ? html`<p class="text-caption1 text-text-3 break-all">화면 업데이트: ${l.step}${l.error ? ` · ${l.error}` : ''}<span class="block">서버 ${l.server || '-'}</span><span class="block">실행 ${l.running || l.current || '-'}</span></p>` : ''; })()}
         ${canKeepAwake() ? html`
           <label class="flex items-start gap-3 pt-3 border-t border-line-3 cursor-pointer">
             <span class="flex-1"><span class="block text-body1 font-medium text-text">화면 켜두기</span>

@@ -26,7 +26,7 @@ function donut(m) {
     <ul class="flex-1 min-w-40 space-y-1.5">${m.cats.map((c) => html`<li class="flex items-center gap-1.5 text-label2">
       <span class="w-2.5 h-2.5 rounded-4 flex-shrink-0" style="background:${catVar(c)}"></span>
       <b class="w-7 flex-shrink-0">${c.key}</b><span class="flex-1 text-right text-report-sub whitespace-nowrap">${c.amount}</span>
-      <b class="w-10 flex-shrink-0 text-right">${c.percent}</b></li>`)}</ul></div>`;
+      <b class="w-12 flex-shrink-0 text-right">${c.percent}</b></li>`)}</ul></div>`;
 }
 
 function dayChart(m) {
@@ -69,7 +69,7 @@ export const reportPaperHtml = (m, theme) => {
     <div><p class="text-label2 text-report-sub">${m.hero.label}</p>
       <p class="text-title2 font-bold break-words">${m.hero.value}</p>
       <p class="text-caption1 text-report-sub">${m.hero.note}</p></div>
-    <div class="grid grid-cols-3 gap-1.5 ${flat ? 'border-t border-report-line' : ''}">${m.kpis.map((k) => html`<div class="min-w-0 py-2 ${flat ? '' : 'border border-report-line rounded-8 px-2'}">
+    <div class="grid grid-cols-3 gap-1.5 ${flat ? 'border-t border-report-line' : ''}">${m.kpis.map((k) => html`<div class="min-w-0 py-2 ${flat ? '' : 'border border-report-line rounded-8 px-1.5'}">
       <p class="text-caption1 text-report-sub">${k.label}</p><p class="text-label1 font-bold">${k.value}</p>
       <p class="text-caption1 text-report-sub">${k.sub}</p></div>`)}</div>
     ${m.sections.map((s) => html`<section class="space-y-2.5 ${flat ? 'border-t border-report-line pt-3' : ''}">

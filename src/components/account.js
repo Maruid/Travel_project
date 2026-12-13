@@ -15,13 +15,13 @@ import { navigate } from '../router.js';
 export function accountChip(user) {
   if (user?.offline) {
     const label = navigator.onLine ? '연결 확인 중' : '오프라인';
-    return html`<button data-action="account-offline" class="btn btn-s btn-fill max-w-40">
+    return html`<button data-action="account-offline" class="btn btn-s btn-fill max-w-40 min-w-0 shrink!">
       <span class="truncate">${user.email && !isAnonymous(user) ? `${user.email} · ` : ''}${label}</span></button>`;
   }
   if (!user || isAnonymous(user)) {
     return html`<button data-action="account-login" class="btn btn-s btn-fill">${ic('google', 16)}로그인</button>`;
   }
-  return html`<button data-action="account-menu" class="btn btn-s btn-fill max-w-40">${ic('person', 16)}<span class="truncate">${user.email || 'Google 계정'}</span></button>`;
+  return html`<button data-action="account-menu" class="btn btn-s btn-fill max-w-40 min-w-0 shrink!">${ic('person', 16)}<span class="truncate">${user.email || 'Google 계정'}</span></button>`;
 }
 
 // 익명 상태에서 Google 로그인을 누른 경우

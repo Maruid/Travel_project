@@ -33,10 +33,10 @@ export async function render(app) {
 
   setHTML(app, html`
     <header class="px-4 sticky top-0 z-40 bg-bg border-b border-line-3 flex items-center justify-between" style="height:calc(var(--h-header) + var(--sat)); padding-top:var(--sat)">
-      <h1 class="text-title2 font-bold text-text">내 여행</h1>
-      <div class="flex items-center gap-1">
-        <span id="chip-slot"></span>
-        <button data-action="admin" class="touch-area px-2 text-label2 text-text-3">관리자</button>
+      <h1 class="flex-shrink-0 whitespace-nowrap text-title2 font-bold text-text">내 여행</h1>
+      <div class="flex items-center justify-end gap-1 min-w-0 pl-2">
+        <span id="chip-slot" class="flex min-w-0"></span>
+        <button data-action="admin" class="touch-area flex-shrink-0 whitespace-nowrap px-2 text-label2 text-text-3">관리자</button>
         <button data-action="app-settings" aria-label="앱 설정" class="icon-btn -mr-2.5">${ic('setting', 22)}</button>
       </div>
     </header>
@@ -82,7 +82,7 @@ export async function render(app) {
     const el = slot('#list-slot');
     if (!trips.length) {
       setHTML(el, navigator.onLine && !fresh && !failed ? spinner() : emptyCard(navigator.onLine
-        ? '아직 참여 중인 여행이 없어요 · 초대 링크로 들어오거나 생성 코드로 새 여행을 만들어 주세요'
+        ? html`아직 참여 중인 여행이 없어요<span class="block">초대 링크로 들어오거나 생성 코드로 새 여행을 만들어 주세요</span>`
         : '이 기기에 저장된 여행이 없어요. 인터넷에 연결된 뒤 다시 열어 주세요.'));
       return;
     }
@@ -136,9 +136,9 @@ export async function render(app) {
         </div>
         <p class="text-label2 text-text-2 break-keep">앱은 크롬과 저장 공간이 따로라, 크롬에서 쓰던 여행은 아래 방법으로 이어서 쓸 수 있어요.</p>
         <ul class="text-label2 text-text-2 space-y-1 break-keep">
-          <li><b class="text-text">Google 로 쓰고 있었다면</b> → Google 로그인</li>
-          <li><b class="text-text">로그인 없이 쓰고 있었다면</b> → 크롬에서 설정 탭 › 기기 추가 코드를 눌러 코드를 받고, 여기 [기기 코드]에 입력</li>
-          <li><b class="text-text">처음이라면</b> → 받은 초대 링크를 붙여 넣기</li>
+          <li><b class="block text-text">Google 로 쓰고 있었다면</b>Google 로그인</li>
+          <li><b class="block text-text">로그인 없이 쓰고 있었다면</b>크롬에서 설정 탭 › 기기 추가 코드를 눌러 코드를 받고, 여기 <span class="whitespace-nowrap">[기기 코드]에</span> 입력</li>
+          <li><b class="block text-text">처음이라면</b>받은 초대 링크를 붙여 넣기</li>
         </ul>
         <div class="grid grid-cols-3 gap-1.5 pt-1">
           <button data-action="account-login" class="btn btn-s btn-fill">로그인</button>

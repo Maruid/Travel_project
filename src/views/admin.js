@@ -16,7 +16,7 @@ const LEVEL_CLS = { ok: 'text-positive-text', warn: 'text-caution-text', thumbs:
 const bar = (v, max, cls = 'bg-brand') => html`<div class="w-full h-1.5 rounded-full bg-fill overflow-hidden">
   <div class="h-full ${cls}" style="width:${Math.min(100, max ? (v / max) * 100 : 0).toFixed(1)}%"></div></div>`;
 const meter = (label, value, v, max, cls) => html`<div>
-  <div class="flex justify-between gap-2 text-label2 text-text-2 mb-1"><span>${label}</span><span class="tabular-nums text-right">${value}</span></div>
+  <div class="flex justify-between gap-2 text-label2 text-text-2 mb-1"><span class="min-w-0">${label}</span><span class="tabular-nums text-right whitespace-nowrap">${value}</span></div>
   ${bar(v, max, cls)}</div>`;
 const md = (d) => (d ? `${Number(String(d).slice(5, 7))}.${Number(String(d).slice(8, 10))}` : '-');
 

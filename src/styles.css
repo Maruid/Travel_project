@@ -162,6 +162,10 @@
 .md .copy-card button::after { content: ""; position: absolute; inset: calc((var(--h-btn-s) - var(--touch)) / 2 - 1px) 0; }
 .md .copy-card pre { padding-right: 4.5em; white-space: pre-wrap; font-family: inherit; }
 
+/* 한글은 띄어쓰기에서만 줄바꿈(긴 링크는 넘치지 않게 꺾음), 문단은 끝에 한두 글자만 남지 않게 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+p, li { text-wrap: pretty; }
+
 /* 화면보다 넓은 내용이 있어도 페이지 전체가 옆으로 밀리거나 확대되지 않게 (안쪽 가로 스크롤은 그대로 동작) */
 html, body { overflow-x: clip; }
 
