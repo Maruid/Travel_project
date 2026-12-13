@@ -76,3 +76,6 @@ export function groupExpenses(list, sort, toLocal) {
   });
   return groups.sort(sort === 'cat' ? (a, b) => b.total - a.total : (a, b) => String(b.key).localeCompare(String(a.key)));
 }
+
+// 지갑 종류를 구분하는 데이터 색
+export const WALLET_COLOR = { card: '#38bdf8', cash: '#fbbf24' };

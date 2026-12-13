@@ -1,9 +1,9 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
-import { openSheet, closeSheet, toast, emptyCard, confirmAction, removeWithUndo } from '../../components/ui.js';
-import { money, todayIn, shortTime, dayLabel, dotDate } from '../../lib/format.js';
+import { openSheet, closeSheet, toast, emptyCard, ask, segment, removeWithUndo } from '../../components/ui.js';
+import { money, todayIn, shortTime, dotDate } from '../../lib/format.js';
 import { ic, faIc } from '../../lib/icon-html.js';
 import { openPicker } from '../../components/picker.js';
-import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFilter, expenseFilterCount, filterExpenses, groupExpenses, locState } from '../../lib/expense-view.js';
+import { EXPENSE_CATS, CAT_ICON, CAT_COLOR, WALLET_COLOR, EMPTY_EXPENSE_FILTER, parseExpenseFilter, expenseFilterCount, filterExpenses, groupExpenses, locState } from '../../lib/expense-view.js';
 import { attachSlideSheet } from '../../components/slide-sheet.js';
 import { sheetMaxOff } from '../../lib/sheet-scroll.js';
 import { getPrefStr, setPrefStr } from '../../lib/prefs.js';
@@ -35,7 +35,6 @@ export const MONEY_MODES = [
   ['pool_card', '공금 카드 + 현금', '트래블월렛 같은 충전식 카드를 함께 써요'],
 ];
 const WALLET_ICON = { card: 'fa-credit-card', cash: 'fa-money-bill-wave' };
-const WALLET_COLOR = { card: '#38bdf8', cash: '#fbbf24' };
 // 평균 환율은 이상한 기록(설정과 2배 넘게 차이)을 빼고 계산
 const saneCharges = (topups, rate) => topups.filter((t) => chargeRate(t, Number(rate)).status !== 'odd');
 
@@ -172,7 +171,7 @@ export function mount(root, store) {
           <button data-action="move-charge" class="btn btn-s btn-fill flex-1">${ic('plus', 16)}충전 · 환전</button>
           ${hasCard || canTransfer ? html`<button data-action="move-more" class="btn btn-s btn-fill" title="더보기" aria-label="더보기">${ic('more', 16)}</button>` : ''}
         </div>
-        ${odd.map((t) => html`<button data-action="move-edit" data-id="${t.id}" class="w-full min-h-11 text-left flex items-center gap-1.5 text-label2 text-caution-text">${ic('warn', 16)}${dayLabel(t.topup_date)} 충전의 원화 금액을 확인해 주세요 (눌러서 수정)</button>`)}
+        ${odd.map((t) => html`<button data-action="move-edit" data-id="${t.id}" class="w-full min-h-11 text-left flex items-center gap-1.5 text-label2 text-caution-text">${ic('warn', 16)}${dotDate(t.topup_date)} 충전의 원화 금액을 확인해 주세요 (눌러서 수정)</button>`)}
         ${prepaidLine(d, totalSpent)}
       </div>`);
   }
@@ -478,73 +477,71 @@ function openBudgetSettings(store) {
   const wallets = walletsOf(store);
   const nameOf = (id) => store.member(id)?.display_name || '정하지 않음';
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">예산 · 환율 · 공금</h3>
-    <div class="glass-card p-3 rounded-2xl mb-3">
+    <h3 class="text-headline font-semibold text-text mb-3">예산 · 환율 · 공금</h3>
+    <section class="mb-4">
       <span class="label">돈 쓰는 방식</span>
       ${ready ? html`
-        <div class="space-y-1.5">${MONEY_MODES.map(([k, t, desc]) => html`
-          <button type="button" data-action="set-mode" data-mode="${k}" class="w-full p-2.5 rounded-xl border text-left flex items-center gap-2 ${mode === k ? 'bg-brand/10 border-brand/50' : 'bg-page/60 border-line-2'}">
-            <i class="fa-solid ${mode === k ? 'fa-circle-dot text-brand' : 'fa-circle text-ghost'} text-xs"></i>
-            <span class="flex-1 min-w-0"><span class="block text-xs font-bold ${mode === k ? 'text-strong' : 'text-soft'}">${t}</span>
-              <span class="block text-[10px] text-faint">${desc}</span></span>
+        <div class="divide-y divide-line-3">${MONEY_MODES.map(([k, t, desc]) => html`
+          <button type="button" data-action="set-mode" data-mode="${k}" aria-pressed="${mode === k}" class="w-full min-h-11 py-2.5 text-left flex items-center gap-3">
+            <span class="flex-1 min-w-0"><span class="block text-body2 ${mode === k ? 'font-semibold text-brand-text' : 'text-text'}">${t}</span>
+              <span class="block text-caption1 text-text-2">${desc}</span></span>
+            ${mode === k ? ic('check', 20, 'text-brand-text') : ''}
           </button>`)}</div>
         ${pool ? html`
-          <div class="mt-3 space-y-1.5">
+          <div class="mt-4">
             <span class="label">공금 지갑</span>
-            ${wallets.map((w) => html`
-              <button type="button" data-action="wallet-edit" data-id="${w.id}" class="w-full p-2.5 rounded-xl bg-page/60 border border-line-2 flex items-center gap-2 text-left">
-                <i class="fa-solid ${WALLET_ICON[w.kind]} w-4 text-center text-xs" data-ink style="--ink:${WALLET_COLOR[w.kind]}"></i>
-                <span class="flex-1 min-w-0 text-xs text-strong truncate">${w.name}</span>
-                <span class="text-[10px] ${w.personal ? 'text-info-300' : 'text-muted'}">${w.personal ? `개인 · ${nameOf(w.holder)}` : `들고 있는 사람 · ${nameOf(w.holder)}`}</span>
-                <i class="fa-solid fa-pen text-[10px] text-faint"></i>
-              </button>`)}
-            <button type="button" data-action="wallet-add" class="btn-ghost w-full py-2 text-xs"><i class="fa-solid fa-plus mr-1"></i>지갑 추가</button>
-            <p class="text-[10px] text-faint leading-relaxed">카드 이름은 쓰는 카드로 바꿔 주세요 (트래블월렛 · 트래블로그 등). 들고 있는 사람이 남은 공금을 나눠 돌려주는 것으로 정산해요. 내 용돈 카드 · 현금은 [지갑 추가]에서 "개인"으로 만들면 잔액만 따로 보고 정산에는 내가 낸 돈으로 들어가요.</p>
+            <div class="divide-y divide-line-3">${wallets.map((w) => html`
+              <button type="button" data-action="wallet-edit" data-id="${w.id}" class="w-full min-h-11 py-2.5 flex items-center gap-3 text-left">
+                <span class="flex" data-ink style="--ink:${WALLET_COLOR[w.kind]}">${faIc(WALLET_ICON[w.kind], 20)}</span>
+                <span class="flex-1 min-w-0"><span class="block text-body2 text-text truncate">${w.name}</span>
+                  <span class="block text-caption1 text-text-2 truncate">${w.personal ? '개인' : '들고 있는 사람'} · ${nameOf(w.holder)}</span></span>
+                ${ic('edit', 16, 'text-text-3')}
+              </button>`)}</div>
+            <button type="button" data-action="wallet-add" class="btn btn-m btn-fill w-full mt-2">${ic('plus', 16)}지갑 추가</button>
+            <p class="text-label2 text-text-2 mt-2 break-keep">남은 공금은 들고 있는 사람이 나눠 돌려주는 걸로 정산해요.</p>
           </div>` : ''}`
-        : html`<p class="text-[11px] text-warn-200">공금 기능을 쓰려면 Supabase 에서 <b>migration_018_wallets.sql</b> 을 먼저 실행해 주세요.</p>`}
-    </div>
-    <form id="budget-form" class="glass-card p-3 rounded-2xl space-y-2.5 mb-3">
-      <div class="grid grid-cols-2 gap-2">
-        <div class="col-span-2"><label class="label">현지 통화</label><select name="local_currency" class="input">${curOpts(b.local_currency, [], 'JPY')}</select></div>
-        <div class="col-span-2"><label class="label">내 통화</label><select name="home_currency" class="input">${curOpts(b.home_currency, [], 'KRW')}</select></div>
-      </div>
+        : html`<p class="text-label2 text-caution-text">공금 기능을 쓰려면 Supabase 에서 <b>migration_018_wallets.sql</b> 을 먼저 실행해 주세요.</p>`}
+    </section>
+    <form id="budget-form" class="border-t border-line-3 pt-4 space-y-3">
+      <div><label class="label">현지 통화</label><select name="local_currency" class="input">${curOpts(b.local_currency, [], 'JPY')}</select></div>
+      <div><label class="label">내 통화</label><select name="home_currency" class="input">${curOpts(b.home_currency, [], 'KRW')}</select></div>
       <div>
         <div class="flex items-center justify-between">
           <label class="label">환율 (<span id="rate-unit">${baseLabel(b.local_currency, b.home_currency)}</span>)</label>
-          <button type="button" data-action="fetch-rate" class="text-[10px] text-brand font-bold"><i class="fa-solid fa-rotate mr-0.5"></i>최신 환율로</button>
+          <button type="button" data-action="fetch-rate" class="touch-area flex items-center gap-1 mb-1.5 text-label2 font-semibold text-brand-text">${ic('refresh', 16)}최신 환율로</button>
         </div>
-        <input name="rate" type="number" step="any" min="0" inputmode="decimal" class="input font-mono" value="${rateInBase(b.rate, b.local_currency)}">
-        <p id="rate-note" class="text-[10px] text-faint mt-1">환율은 바꿀 때만 적용돼요. 이미 적은 지출의 환산액도 새 환율로 다시 계산돼요.</p>
+        <input name="rate" type="number" step="any" min="0" inputmode="decimal" class="input tabular-nums" value="${rateInBase(b.rate, b.local_currency)}">
+        <p id="rate-note" class="text-label2 text-text-2 mt-1 break-keep">환율을 바꾸면 이미 적은 지출의 환산액도 다시 계산돼요.</p>
       </div>
       ${spentNote(store, b, pool)}
-      ${pool ? '' : html`<div><label class="label">기본 환전금 (현지 통화)</label><input name="base_amount" type="number" step="any" min="0" class="input font-mono" value="${b.base_amount}"></div>`}
-      ${pool && chargedRate(saneCharges(store.list('budget_topups'), b.rate)) ? html`<button type="button" data-action="use-charged-rate" class="text-[10px] text-ok-300 font-bold"><i class="fa-solid fa-equals mr-0.5"></i>충전 기록의 평균 환율로 맞추기</button>` : ''}
+      ${pool ? '' : html`<div><label class="label">기본 환전금 (현지 통화)</label><input name="base_amount" type="number" step="any" min="0" class="input tabular-nums" value="${b.base_amount}"></div>`}
+      ${pool && chargedRate(saneCharges(store.list('budget_topups'), b.rate)) ? html`<button type="button" data-action="use-charged-rate" class="btn btn-s btn-fill">충전 평균 환율로 맞추기</button>` : ''}
       <button class="btn-primary">저장</button>
     </form>
-    ${pool ? '' : html`<div class="glass-card p-3 rounded-2xl">
-      <span class="text-xs font-bold text-soft block mb-2">추가 환전 / 카드 충전</span>
-      <div class="space-y-1.5 mb-2">
+    ${pool ? '' : html`<section class="border-t border-line-3 mt-4 pt-4">
+      <span class="label">추가 환전 / 카드 충전</span>
+      <div class="divide-y divide-line-3 mb-2">
         ${topups.length ? topups.map((t) => html`
-          <details class="p-2 rounded-xl bg-page/60 text-xs">
-            <summary class="flex items-center justify-between cursor-pointer">
-              <span><b class="text-brand font-mono">+${money(t.amount, b.local_currency)}</b>
-                <span class="text-[10px] text-muted block">${t.note || ''} (${t.topup_date})</span></span>
-              <i class="fa-solid fa-pen text-[10px] text-faint"></i></summary>
-            <div class="grid grid-cols-2 gap-1.5 pt-2" data-topup="${t.id}">
-              <input data-f="amount" type="number" step="any" min="0" class="input font-mono" value="${t.amount}">
+          <details>
+            <summary class="flex items-center gap-3 min-h-11 py-2 cursor-pointer">
+              <span class="flex-1 min-w-0"><b class="block text-body2 font-semibold tabular-nums text-text">+${money(t.amount, b.local_currency)}</b>
+                <span class="block text-caption1 text-text-2 truncate">${[dotDate(t.topup_date), t.note].filter(Boolean).join(' · ')}</span></span>
+              ${ic('edit', 16, 'text-text-3')}</summary>
+            <div class="grid grid-cols-2 gap-2 pb-3" data-topup="${t.id}">
+              <input data-f="amount" type="number" step="any" min="0" class="input tabular-nums" value="${t.amount}">
               <input data-f="topup_date" type="date" class="input" value="${t.topup_date}">
               <input data-f="note" class="input col-span-2" maxlength="100" placeholder="메모" value="${t.note || ''}">
-              <button type="button" data-action="save-topup" data-id="${t.id}" class="btn-ghost">수정 저장</button>
-              <button type="button" data-action="del-topup" data-id="${t.id}" class="btn-ghost text-danger-300">삭제</button>
+              <button type="button" data-action="save-topup" data-id="${t.id}" class="btn btn-m btn-fill">수정 저장</button>
+              <button type="button" data-action="del-topup" data-id="${t.id}" class="btn btn-m btn-fill !text-negative-text">삭제</button>
             </div>
-          </details>`) : html`<p class="text-[11px] text-faint">내역이 없어요.</p>`}
+          </details>`) : html`<p class="text-label2 text-text-2 py-2">내역이 없어요.</p>`}
       </div>
-      <form id="topup-form" class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
-        <input name="amount" type="number" step="any" min="0" class="input font-mono" placeholder="금액" required>
+      <form id="topup-form" class="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+        <input name="amount" type="number" step="any" min="0" class="input tabular-nums" placeholder="금액" required>
         <input name="note" class="input" maxlength="100" placeholder="메모">
-        <button class="btn-ghost">추가</button>
+        <button class="btn btn-m btn-fill">추가</button>
       </form>
-    </div>`}`, (el) => {
+    </section>`}`, (el) => {
     // 환율 자동 채우기: 통화를 바꾸거나 [최신 환율로]를 누를 때만 (자동 갱신 없음)
     const form = $('#budget-form', el);
     let seq = 0;
@@ -554,19 +551,19 @@ function openBudgetSettings(store) {
       $('#rate-unit', el).textContent = baseLabel(from, to);
       const note = $('#rate-note', el);
       const my = ++seq;
-      note.className = 'text-[10px] text-muted mt-1';
+      note.className = 'text-label2 text-text-2 mt-1';
       note.textContent = '환율 가져오는 중...';
       try {
         const r = await fetchRate(from, to);
         if (my !== seq) return;   // 그 사이 통화를 또 바꿨으면 무시
         form.elements.rate.value = rateInBase(r.rate, from);
         $('#rate-unit', el).textContent = baseLabel(from, to);
-        note.className = 'text-[10px] text-ok-300 mt-1';
+        note.className = 'text-label2 text-positive-text mt-1';
         setHTML(note, r.source === 'same' ? html`같은 통화예요.`
           : html`자동 · ${r.date || '오늘'} 기준${r.attribution ? html` · <a href="${r.attribution}" target="_blank" rel="noopener" class="underline">Rates By Exchange Rate API</a>` : ''} (저장해야 적용돼요)`);
       } catch (err) {
         if (my !== seq) return;
-        note.className = 'text-[10px] text-warn-300 mt-1';
+        note.className = 'text-label2 text-caution-text mt-1';
         note.textContent = err.message;
       }
     }
@@ -574,7 +571,7 @@ function openBudgetSettings(store) {
     form.elements.rate.addEventListener('input', () => {
       seq++;
       const note = $('#rate-note', el);
-      note.className = 'text-[10px] text-muted mt-1';
+      note.className = 'text-label2 text-text-2 mt-1';
       note.textContent = '직접 입력 (저장해야 적용돼요)';
     });
 
@@ -606,7 +603,7 @@ function openBudgetSettings(store) {
         if (!r) return;
         form.elements.rate.value = rateInBase(r, form.elements.local_currency.value);
         const note = $('#rate-note', el);
-        note.className = 'text-[10px] text-ok-300 mt-1';
+        note.className = 'text-label2 text-positive-text mt-1';
         note.textContent = '충전 기록의 평균 환율이에요 (저장해야 적용돼요)';
       },
       'fetch-rate': () => fillRate(),
@@ -620,7 +617,7 @@ function openBudgetSettings(store) {
         toast('수정했어요.');
         openBudgetSettings(store);
       },
-      'del-topup': (btn) => { closeSheet(); removeWithUndo(store, 'budget_topups', btn.dataset.id, '환전 기록을 지웠어요.'); },
+      'del-topup': (btn) => { closeSheet(); removeWithUndo(store, 'budget_topups', btn.dataset.id, '환전 기록을 삭제했어요.'); },
     });
   });
 }
@@ -652,26 +649,27 @@ function openWalletEditor(store, id) {
   const used = id && (store.list('expenses').some((e) => e.wallet_id === id)
     || store.list('budget_topups').some((t) => t.wallet_id === id || t.from_wallet === id));
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-3">${id ? '지갑 수정' : '지갑 추가'}</h3>
-    <form id="wallet-form" class="space-y-2.5">
-      <div><label class="label">종류</label>
-        <div class="grid grid-cols-2 gap-2">
-          <select name="personal" class="input"><option value="">공금 (함께 씀)</option><option value="1" ${w.personal ? 'selected' : ''}>개인 (내 용돈)</option></select>
-          <select name="kind" class="input"><option value="card">충전식 카드</option><option value="cash" ${w.kind === 'cash' ? 'selected' : ''}>현금</option></select>
+    <h3 class="text-headline font-semibold text-text mb-3">${id ? '지갑 수정' : '지갑 추가'}</h3>
+    <form id="wallet-form" class="space-y-3">
+      <div><span class="label">종류</span>
+        <div class="space-y-2">
+          ${segment('personal', [['', '공금 (함께 씀)'], ['1', '개인 (내 용돈)']], w.personal ? '1' : '')}
+          ${segment('kind', [['card', '충전식 카드'], ['cash', '현금']], w.kind === 'cash' ? 'cash' : 'card')}
         </div>
-        <p class="text-[10px] text-faint mt-1">${id ? '바꾸면 이 지갑의 충전 · 지출 기록도 새 기준으로 다시 정산돼요.' : '개인 지갑은 잔액만 따로 보고, 그 지갑으로 낸 돈은 주인이 낸 것으로 정산해요.'}</p></div>
+        <p class="text-label2 text-text-2 mt-2 break-keep">${id ? '바꾸면 이 지갑의 충전 · 지출 기록도 새 기준으로 다시 정산돼요.' : '개인 지갑은 잔액만 따로 보고, 그 지갑으로 낸 돈은 주인이 낸 것으로 정산해요.'}</p></div>
       <div><label class="label">이름 *</label><input name="name" class="input" required maxlength="20" value="${w.name || ''}" placeholder="예: 트래블월렛"></div>
       <div><label class="label">${w.personal ? '주인' : '들고 있는 사람 (개인 지갑은 주인)'}</label><select name="holder" class="input">
         ${w.personal ? '' : html`<option value="">정하지 않음 (모두 같이)</option>`}
         ${members.map((m) => html`<option value="${m.id}" ${m.id === w.holder ? 'selected' : ''}>${m.display_name}</option>`)}</select></div>
       <button class="btn-primary">${id ? '수정 저장' : '추가'}</button>
-      ${id ? html`<button type="button" data-action="delete" ${used ? 'disabled' : ''} class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold disabled:opacity-40">삭제</button>
-        ${used ? html`<p class="text-[10px] text-faint">이 지갑을 쓴 기록이 있어서 지울 수 없어요.</p>` : ''}` : ''}
+      ${id ? html`<button type="button" data-action="delete" ${used ? 'disabled' : ''} class="btn btn-l btn-fill !text-negative-text">삭제</button>
+        ${used ? html`<p class="text-label2 text-text-2">이 지갑을 쓴 기록이 있어서 지울 수 없어요.</p>` : ''}` : ''}
     </form>`, (el) => {
     const off = delegate(el, {
-      delete: () => {
-        if (used || !confirmAction('이 지갑을 지울까요?')) return;
-        store.remove('trip_wallets', id); openBudgetSettings(store);
+      delete: async () => {
+        if (used || !(await ask({ title: '이 지갑을 삭제할까요?', ok: '삭제', danger: true }))) return;
+        store.remove('trip_wallets', id);
+        setTimeout(() => openBudgetSettings(store), 120);   // 확인 창이 닫히며 생기는 뒤로가기를 기다림
       },
     });
     $('#wallet-form', el).addEventListener('submit', (ev) => {

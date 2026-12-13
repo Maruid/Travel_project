@@ -116,6 +116,11 @@ export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger 
 }
 
 // ---------- 공통 조각 ----------
+// 둘 중 하나 고르기: 나란한 두 버튼. 폼 값은 name 으로 읽음
+export const segment = (name, options, cur) => html`<div class="flex p-1 gap-1 rounded-12 bg-fill">${options.map(([v, label]) => html`
+  <label class="flex-1 min-w-0"><input type="radio" name="${name}" value="${v}" ${v === cur ? 'checked' : ''} class="sr-only peer">
+    <span class="flex h-9 items-center justify-center rounded-8 text-label2 text-text-2 cursor-pointer peer-checked:bg-surface peer-checked:text-text peer-checked:font-semibold peer-focus-visible:outline peer-focus-visible:outline-brand">${label}</span></label>`)}</div>`;
+
 export const spinner = (text = '불러오는 중…') => html`
   <div class="p-10 text-center text-text-2 text-label1 flex flex-col items-center gap-3">
     ${ic('refresh', 24, 'animate-spin text-brand-text')}<span>${text}</span>

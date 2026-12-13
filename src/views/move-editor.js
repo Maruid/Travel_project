@@ -5,10 +5,11 @@
 //  옮기기(transfer): 용돈(개인 지갑) → 공금. 저장은 kind withdraw, 주인이 공금을 더 낸 것으로 정산
 // =====================================================================
 import { html, setHTML, delegate, formValues, $ } from '../lib/dom.js';
-import { openSheet, closeSheet, toast, confirmAction, removeWithUndo } from '../components/ui.js';
-import { money, todayIn, dayLabel } from '../lib/format.js';
+import { openSheet, closeSheet, toast, ask, removeWithUndo } from '../components/ui.js';
+import { money, todayIn, dotDate } from '../lib/format.js';
 import { unitOf, CURRENCY_MONEY } from '../lib/currency.js';
 import { color } from '../lib/safe.js';
+import { ic } from '../lib/icon-html.js';
 import { roundFor } from '../lib/settle.js';
 import { chargeRate } from '../lib/fx-settle.js';
 import { findFee, FEE_NAME } from '../lib/ledger.js';
@@ -16,8 +17,7 @@ import { changedFields } from '../lib/patch.js';
 import { walletsOf, hasV20, hasV21 } from '../lib/ledger-data.js';
 
 const unitText = (c) => unitOf(c) ?? c;
-const chipCls = (on) => `h-8 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${on
-  ? 'bg-brand/15 text-brand border-brand/50' : 'bg-field text-soft border-line-2'}`;
+const chipCls = (on) => `${on ? 'chip-active' : 'chip'} touch-area whitespace-nowrap`;
 
 // prefill: 새로 만들 때 채울 값 (공금 부족 안내에서 열 때)
 export function openMoveEditor(store, kind, id = null, prefill = {}) {
@@ -39,7 +39,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
   const withdraw = !transfer && !charge;
   const title = charge ? '충전 · 환전' : transfer ? '용돈 → 공금 옮기기' : '현금 인출';
   if (transfer && !id && (!own.length || !poolW.length)) {
-    toast(own.length ? '공금 지갑이 없어요.' : '경비 ⚙ → 지갑 추가에서 "개인" 지갑을 만들고 환전 금액을 먼저 적어 주세요.', 'error'); return;
+    toast(own.length ? '공금 지갑이 없어요.' : '경비 설정 → 지갑 추가에서 "개인" 지갑을 만들고 환전 금액을 먼저 적어 주세요.', 'error'); return;
   }
   // 옮기기 기본값: 받는 지갑을 들고 있는 사람의 용돈
   const toDefault = t.wallet_id || poolW[0]?.id;
@@ -61,35 +61,35 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
   const nameOf = (mid) => store.member(mid)?.display_name || '?';
 
   openSheet(html`
-    <h3 class="text-base font-black text-strong mb-2">${title}${id ? ' 수정' : ''}</h3>
-    <form id="move-form" class="space-y-2.5">
-      ${charge ? html`<div><span class="label">어느 지갑에 넣었나</span><div id="m-wallets" class="flex flex-wrap gap-1.5"></div></div>` : transfer ? html`
+    <h3 class="text-headline font-semibold text-text mb-3">${title}${id ? ' 수정' : ''}</h3>
+    <form id="move-form" class="space-y-3">
+      ${charge ? html`<div><span class="label">어느 지갑에 넣었나</span><div id="m-wallets" class="flex flex-wrap gap-2"></div></div>` : transfer ? html`
         <div class="grid grid-cols-2 gap-2">
           <div><label class="label">어느 용돈에서</label><select name="from_wallet" class="input">${wOpt(own, ownDefault)}</select></div>
           <div><label class="label">어느 공금으로</label><select name="wallet_id" class="input">${wOpt(poolW, toDefault)}</select></div>
         </div>
-        <p id="m-own" class="text-[11px] text-info-200"></p>` : html`
+        <p id="m-own" class="text-label2 text-text-2 break-keep"></p>` : html`
         <div class="grid grid-cols-2 gap-2">
           <div><label class="label">빼는 곳</label><select name="from_wallet" class="input">${wOpt(withCurrent(cards, t.from_wallet), t.from_wallet || cards[0]?.id)}</select></div>
           <div><label class="label">넣는 곳</label><select name="wallet_id" class="input">${wOpt(withCurrent(cashes, t.wallet_id), t.wallet_id || cashes[0]?.id)}</select></div>
         </div>`}
       <div><label class="label">${charge ? '받은 금액' : transfer ? '공금으로 쓴 금액' : '뽑은 금액'} (${unitText(L)}) *</label>
-        <input name="amount" type="number" min="0" step="any" inputmode="decimal" class="input !text-2xl font-black font-mono" required value="${t.amount ?? ''}"></div>
+        <input name="amount" type="number" min="0" step="any" inputmode="decimal" class="input !text-title3 font-bold tabular-nums" required value="${t.amount ?? ''}"></div>
       ${charge && L !== H ? html`<div>
-        <div class="flex gap-1.5 mb-1.5">
+        <div class="flex gap-2 mb-2">
           <button type="button" data-rm="home">빠져나간 ${unitText(H)}</button>
           <button type="button" data-rm="rate">환율로 입력</button></div>
-        <input name="home_amount" type="number" min="0" step="any" inputmode="decimal" class="input font-mono" value="${t.home_amount != null ? Number(t.home_amount) : ''}" placeholder="실제로 낸 원화 (원화 정산에 써요)">
-        <input name="rate_in" type="number" min="0" step="any" inputmode="decimal" class="input font-mono hidden" placeholder="${base.toLocaleString('ko-KR')}${unitText(L)} = ?${unitText(H)}">
-        <p id="m-rate" class="text-[11px] mt-1"></p></div>` : ''}
+        <input name="home_amount" type="number" min="0" step="any" inputmode="decimal" class="input tabular-nums" value="${t.home_amount != null ? Number(t.home_amount) : ''}" placeholder="실제로 낸 원화 (원화 정산에 써요)">
+        <input name="rate_in" type="number" min="0" step="any" inputmode="decimal" class="input tabular-nums hidden" placeholder="${base.toLocaleString('ko-KR')}${unitText(L)} = ?${unitText(H)}">
+        <p id="m-rate" class="text-label2 mt-1 break-keep"></p></div>` : ''}
       ${withdraw ? html`<div><label class="label">ATM 수수료 (${unitText(L)}, 선택)</label>
-        <input name="fee" type="number" min="0" step="any" inputmode="decimal" class="input font-mono" value="${fee ? Number(fee.amount) : ''}"></div>` : ''}
+        <input name="fee" type="number" min="0" step="any" inputmode="decimal" class="input tabular-nums" value="${fee ? Number(fee.amount) : ''}"></div>` : ''}
       ${charge && members.length > 1 ? html`<div id="share-box"></div>` : ''}
-      <details ${id || t.note ? 'open' : ''}><summary class="label cursor-pointer">날짜 · 메모 <span class="font-mono text-body">${dayLabel(t.topup_date)}</span> <i class="fa-solid fa-chevron-down text-[9px] ml-1"></i></summary>
+      <details ${id || t.note ? 'open' : ''}><summary class="label cursor-pointer min-h-11 flex items-center gap-1 !mb-0">날짜 · 메모 <span class="tabular-nums text-text">${dotDate(t.topup_date)}</span> ${ic('chevD', 16)}</summary>
         <div class="space-y-2 pt-1"><input type="date" name="topup_date" class="input" value="${t.topup_date}">
         <input name="note" class="input" maxlength="100" placeholder="메모" value="${t.note || ''}"></div></details>
       <button class="btn-primary">${id ? '수정 저장' : '저장'}</button>
-      ${id ? html`<button type="button" data-action="delete" class="w-full py-2.5 rounded-xl bg-danger-500/10 text-danger-300 border border-danger-500/30 text-xs font-bold">삭제</button>` : ''}
+      ${id ? html`<button type="button" data-action="delete" class="btn btn-l btn-fill !text-negative-text">삭제</button>` : ''}
     </form>`, (el) => {
     const form = $('#move-form', el);
     const amountNow = () => Number(form.elements.amount.value) || 0;
@@ -114,9 +114,9 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       form.elements.rate_in.classList.toggle('hidden', rateMode !== 'rate');
       const h = homeNow();
       const setting = `설정 환율 ${money((Number(b.rate) || 0) * base, H)}`;
-      if (!h || !amountNow()) { n.className = 'text-[11px] mt-1 text-faint'; n.textContent = `${setting} · 비워 두면 이 값으로 정산해요.`; return; }
+      if (!h || !amountNow()) { n.className = 'text-label2 mt-1 text-text-2 break-keep'; n.textContent = `${setting} · 비워 두면 이 값으로 정산해요.`; return; }
       const odd = chargeRate({ amount: amountNow(), home_amount: h }, Number(b.rate)).status === 'odd';
-      n.className = `text-[11px] mt-1 ${odd ? 'text-warn-300 font-bold' : 'text-ok-300'}`;
+      n.className = `text-label2 mt-1 break-keep ${odd ? 'text-caution-text font-semibold' : 'text-positive-text'}`;
       n.textContent = `${base.toLocaleString('ko-KR')}${unitText(L)} = ${money((h / amountNow()) * base, H)}${rateMode === 'rate' ? ` · 원화 ${money(h, H)}` : ''}${odd ? ` · ${setting}과 크게 달라요. 금액을 확인해 주세요.` : ''}`;
     }
     function drawShares() {
@@ -124,20 +124,20 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       if (!box) return;
       const w = walletNow();
       if (w?.personal) {
-        setHTML(box, html`<p class="text-[11px] text-muted">개인 지갑은 ${nameOf(w.holder)} 돈이라 나눠 적지 않아요. 같이 낸 돈이면 위에서 공금 지갑을 골라 주세요.</p>`);
+        setHTML(box, html`<p class="text-label2 text-text-2 break-keep">개인 지갑은 ${nameOf(w.holder)} 돈이라 나눠 적지 않아요. 같이 낸 돈이면 위에서 공금 지갑을 골라 주세요.</p>`);
         return;
       }
-      const fundBox = v21 ? html`<label class="flex items-start gap-2 text-[11px] text-info-200 mb-1.5">
-        <input type="checkbox" data-fund ${fromFund ? 'checked' : ''} class="accent-info-400 mt-0.5"><span>모은 여행비에서 환전 · 충전했어요
-        <span class="block text-[10px] text-faint">누가 더 낸 것으로 치지 않아요. 위에 실제로 낸 원화를 적어 주세요.</span></span></label>` : '';
+      const fundBox = v21 ? html`<label class="flex items-start gap-2 min-h-11 py-1 mb-2 text-label1 text-text">
+        <input type="checkbox" data-fund ${fromFund ? 'checked' : ''} class="w-5 h-5 flex-shrink-0 accent-brand"><span>모은 여행비에서 환전 · 충전했어요
+        <span class="block text-label2 text-text-2 break-keep">누가 더 낸 것으로 치지 않아요. 위에 실제로 낸 원화를 적어 주세요.</span></span></label>` : '';
       if (v21 && fromFund) { setHTML(box, html`${fundBox}`); return; }
       setHTML(box, html`${fundBox}<div class="flex items-center justify-between"><span class="label">누가 얼마 넣었나</span>
-          <span class="flex gap-1"><button type="button" data-mode="equal" class="${chipCls(!custom)}">똑같이</button><button type="button" data-mode="custom" class="${chipCls(custom)}">직접</button></span></div>
-        ${custom ? html`<div class="space-y-1.5 mt-1.5">${members.map((m) => html`<div class="flex items-center gap-2">
-            <span class="w-16 text-[11px] truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
-            <input data-share-id="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input font-mono !py-1.5" value="${shares.get(m.id) || ''}"></div>`)}</div>
-          <p id="share-sum" class="text-[10px] mt-1"></p>`
-          : html`<p class="text-[11px] text-muted mt-1">${members.length}명이 ${money(amountNow() / members.length, L)}씩</p>`}`);
+          <span class="flex gap-2"><button type="button" data-mode="equal" class="${chipCls(!custom)}">똑같이</button><button type="button" data-mode="custom" class="${chipCls(custom)}">직접</button></span></div>
+        ${custom ? html`<div class="space-y-2 mt-2">${members.map((m) => html`<div class="flex items-center gap-2">
+            <span class="w-20 flex-shrink-0 text-label2 truncate" data-ink style="--ink:${color(m.color, 'var(--color-member-fallback)')}">${m.display_name}</span>
+            <input data-share-id="${m.id}" type="number" min="0" step="any" inputmode="decimal" class="input min-w-0 tabular-nums" value="${shares.get(m.id) || ''}"></div>`)}</div>
+          <p id="share-sum" class="text-label2 mt-1"></p>`
+          : html`<p class="text-label2 text-text-2 mt-2">${members.length}명이 ${money(amountNow() / members.length, L)}씩</p>`}`);
       sumNote();
     }
     function sumNote() {
@@ -145,7 +145,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       if (!n) return;
       const diff = amountNow() - [...shares.values()].reduce((a, v) => a + v, 0);
       const ok = Math.abs(diff) < 1;
-      n.className = `text-[10px] mt-1 ${ok ? 'text-ok-300' : 'text-warn-300'}`;
+      n.className = `text-label2 mt-1 ${ok ? 'text-positive-text' : 'text-caution-text'}`;
       n.textContent = ok ? '받은 금액과 합이 맞아요.' : `받은 금액과 ${money(diff, L)} 차이`;
     }
     const onClick = (ev) => {
@@ -184,7 +184,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       const n = $('#m-own', el);
       if (!n) return;
       const w = wallets.find((x) => x.id === form.elements.from_wallet.value);
-      n.textContent = `${nameOf(w?.holder)}이(가) 공금에 더 낸 것으로 정산해요. 환율은 이 용돈 지갑의 환전 환율이고, 환전 기록이 없으면 설정 환율이에요. 용돈 지갑 잔액은 그만큼 줄어요.`;
+      n.textContent = `${nameOf(w?.holder)}이(가) 공금에 더 낸 걸로 정산해요. 환율은 용돈 환전 환율(없으면 설정 환율)이에요.`;
     }
     form.elements.from_wallet?.addEventListener('change', drawOwn);
     drawOwn();
@@ -193,19 +193,22 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
     const offActions = delegate(el, {
       delete: () => {
         closeSheet();
-        removeWithUndo(store, 'budget_topups', id, fee ? '인출과 수수료 지출을 지웠어요.' : `${charge ? '충전' : transfer ? '옮기기' : '인출'} 기록을 지웠어요.`,
+        removeWithUndo(store, 'budget_topups', id, fee ? '인출과 수수료 지출을 삭제했어요.' : `${charge ? '충전' : transfer ? '옮기기' : '인출'} 기록을 삭제했어요.`,
           fee ? [['expenses', fee.id]] : []);
       },
     });
 
-    form.addEventListener('submit', (ev) => {
+    form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const v = formValues(form);
       const amount = Number(v.amount);
       if (!(amount > 0)) { toast('금액을 입력해 주세요.', 'error'); return; }
       const home = charge && L !== H ? homeNow() : null;
-      if (home && chargeRate({ amount, home_amount: home }, Number(b.rate)).status === 'odd'
-        && !confirmAction(`${money(amount, L)}에 ${money(home, H)}이 맞나요? 설정 환율과 크게 달라요.`)) return;
+      if (home && chargeRate({ amount, home_amount: home }, Number(b.rate)).status === 'odd') {
+        document.activeElement?.blur();   // 확인 창이 떠 있는 동안 Enter 로 다시 저장되지 않게
+        if (!(await ask({ title: `${money(amount, L)}에 ${money(home, H)}이 맞나요?`, desc: '설정 환율과 크게 달라요.', ok: '그대로 저장', cancel: '다시 확인' }))) return;
+        await new Promise((r) => setTimeout(r, 120));   // 확인 창이 닫히며 생기는 뒤로가기를 기다림
+      }
       const data = {
         kind: charge ? 'charge' : 'withdraw', amount, topup_date: v.topup_date || todayIn(store.trip.timezone), note: v.note || null,
         wallet_id: (charge ? walletId : v.wallet_id) || null, from_wallet: charge ? null : v.from_wallet || null,
@@ -233,7 +236,7 @@ export function openMoveEditor(store, kind, id = null, prefill = {}) {
       }
       if (withdraw) saveFee(Number(v.fee) || 0, data, fromW, moveId);
       closeSheet();
-      toast(id ? '수정했습니다.' : charge ? '충전을 기록했어요.' : transfer ? '용돈에서 공금으로 옮겼어요.' : '인출을 기록했어요.');
+      toast(id ? '수정했어요.' : charge ? '충전을 기록했어요.' : transfer ? '용돈에서 공금으로 옮겼어요.' : '인출을 기록했어요.');
     });
 
     function saveFee(value, data, fromW, moveId) {
