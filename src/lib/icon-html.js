@@ -21,7 +21,7 @@ export const FA_ALIAS = {
   'shield-halved': 'lock', 'credit-card': 'pouch', wallet: 'pouch', receipt: 'doc', 'yen-sign': 'pouch',
   'money-bill-wave': 'pouch', 'piggy-bank': 'pouch', 'triangle-exclamation': 'warn', 'circle-play': 'ticket',
   'flag-checkered': 'flag', 'calendar-day': 'calendar', 'calendar-days': 'calendar', 'list-check': 'todo',
-  map: 'map', 'wand-magic-sparkles': 'wand', pen: 'edit', youtube: 'youtube', 'trash-can': 'trash', rotate: 'refresh', 'arrow-turn-down': 'turnR', xmark: 'close', user: 'person',
+  map: 'map', 'wand-magic-sparkles': 'wand', pen: 'edit', youtube: 'youtube', 'trash-can': 'trash', rotate: 'refresh', 'arrow-turn-down': 'turnR', xmark: 'close', user: 'person', 'eye-slash': 'eyeSlash', list: 'list',
 };
 export const faName = (fa) => FA_ALIAS[String(fa || '').replace(/^fa-/, '')] || 'location';
 

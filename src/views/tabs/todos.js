@@ -31,17 +31,11 @@ export function mount(root, store) {
     const c = counts[filter] || counts.all;
     const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
     const canDrag = open.length > 1;
-    const toggleBtn = (action, on, iconName, label) => html`
-      <button data-action="${action}" aria-pressed="${on ? 'true' : 'false'}" class="btn btn-s ${on ? 'bg-brand-soft text-brand-text' : 'btn-fill'}">${ic(iconName, 16)}${label}</button>`;
-
     setHTML(root, html`
       <div class="px-5 py-4 space-y-3">
-        <div class="bg-surface border border-line-2 p-4 rounded-16">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-label1 font-semibold text-text-2">${filter === 'all' ? '할 일' : KINDS[filter]}${mine ? ' · 내 담당' : ''}</span>
-            <span class="text-label1 tabular-nums font-bold text-brand-text">${c.done}/${c.total} (${pct}%)</span>
-          </div>
-          <div class="w-full h-2 rounded-full bg-fill overflow-hidden">
+        <div class="flex items-center gap-3">
+          <span class="text-label1 font-semibold text-text-2 whitespace-nowrap">${filter === 'all' ? '할 일' : KINDS[filter]}${mine ? ' · 내 담당' : ''} <span class="tabular-nums text-brand-text">${c.done}/${c.total}</span></span>
+          <div class="flex-1 h-1 rounded-full bg-fill overflow-hidden">
             <div class="h-full bg-brand transition-all" style="width:${pct}%"></div>
           </div>
         </div>
@@ -50,16 +44,14 @@ export function mount(root, store) {
             <button data-action="filter" data-k="${k}" class="${filter === k ? 'chip-active' : 'chip'} touch-area flex items-center gap-1 whitespace-nowrap">${t}
               <span class="tabular-nums text-caption1">${counts[k].done}/${counts[k].total}</span></button>`)}
         </div>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-3 py-1">
-          ${toggleBtn('hide-done', hideDone, 'eyeSlash', '완료 숨기기')}
-          ${multi && me ? toggleBtn('mine', mineOnly, 'person', '내 담당만') : ''}
-          <button data-action="template" class="btn btn-s btn-fill">${ic('list', 16)}준비물 목록</button>
-          <button data-action="add" class="btn btn-s btn-brand ml-auto">${ic('plus', 16)}추가</button>
+        <div class="flex justify-end gap-2">
+          <button data-action="more" class="btn btn-s btn-fill" title="더보기" aria-label="더보기">${ic('more', 16)}</button>
+          <button data-action="add" class="btn btn-s btn-brand">${ic('plus', 16)}추가</button>
         </div>
-        <div class="space-y-2" id="todo-list">
-          ${shown.length ? shown.map((t) => rowHtml(store, t, { open: !t.done, canDrag, expanded: expanded.has(t.id), multi })) : emptyCard(hiddenDone ? '남은 항목이 없어요. 다 했어요!' : '아직 항목이 없어요 · [추가]로 넣어 보세요')}
-          ${hiddenDone ? html`<button data-action="hide-done" class="w-full min-h-11 text-label2 text-text-2">완료 ${hiddenDone}개 숨김 · 보기</button>` : ''}
+        <div class="divide-y divide-line-3" id="todo-list">
+          ${shown.length ? shown.map((t) => rowHtml(store, t, { open: !t.done, canDrag, expanded: expanded.has(t.id), multi, showKind: filter === 'all' })) : emptyCard(hiddenDone ? '남은 항목이 없어요. 다 했어요!' : '아직 항목이 없어요 · [추가]로 넣어 보세요')}
         </div>
+        ${hiddenDone ? html`<button data-action="hide-done" class="w-full min-h-11 text-label2 text-text-2">완료 ${hiddenDone}개 숨김 · 보기</button>` : ''}
       </div>`);
     hydratePhotos(root, store);
   }
@@ -119,7 +111,6 @@ export function mount(root, store) {
   const off = delegate(root, {
     filter: (el) => { filter = el.dataset.k; update(); },
     'hide-done': () => { hideDone = !hideDone; setPref(PREF_TODO_HIDE_DONE, hideDone); update(); },
-    mine: () => { mineOnly = !mineOnly; setPref(PREF_TODO_MINE, mineOnly); update(); },
     grip: () => {},
     toggle: (el) => toggleTodo(store, el.dataset.id),
     expand: (el) => {
@@ -131,7 +122,23 @@ export function mount(root, store) {
     edit: (el) => openTodoEditor(store, el.dataset.id, filter),
     photo: (el) => openPhotoViewer(store, el.dataset.img),
     add: () => openTodoEditor(store, null, filter),
-    template: () => openPackTemplate(store, () => { filter = 'pack'; update(); }),
+    more: () => {
+      const me = store.me?.id && store.activeMembers().length > 1;
+      openPicker({
+        title: '더보기',
+        top: [
+          { id: 'hide', title: hideDone ? '완료한 항목 보기' : '완료한 항목 숨기기', icon: 'fa-eye-slash' },
+          ...(me ? [{ id: 'mine', title: mineOnly ? '모두의 항목 보기' : '내 담당만 보기', icon: 'fa-user' }] : []),
+          { id: 'pack', title: '준비물 목록에서 넣기', icon: 'fa-list' },
+        ],
+        onPick: (id) => {
+          if (id === 'hide') { hideDone = !hideDone; setPref(PREF_TODO_HIDE_DONE, hideDone); update(); }
+          else if (id === 'mine') { mineOnly = !mineOnly; setPref(PREF_TODO_MINE, mineOnly); update(); }
+          // 고르기 창의 history.back 이 끝난 뒤에 시트를 엶
+          else setTimeout(() => openPackTemplate(store, () => { filter = 'pack'; update(); }), 120);
+        },
+      });
+    },
   });
 
   update();
@@ -147,24 +154,24 @@ export function mount(root, store) {
   };
 }
 
-function rowHtml(store, t, { open, canDrag, expanded, multi }) {
+function rowHtml(store, t, { open, canDrag, expanded, multi, showKind }) {
   const place = t.place_id ? store.get('places', t.place_id) : null;
   const who = multi && t.assignee ? store.member(t.assignee) : null;
   const long = noteIsLong(t.note);
-  const chip = 'inline-flex items-center gap-1 h-6 px-2 rounded-4 bg-fill text-caption1 whitespace-nowrap';
+  // 부가 정보는 뱃지 대신 글자 한 줄 (DESIGN_RULES 2장)
+  const meta = [showKind ? KINDS[t.kind] || KINDS.todo : null, t.day_date ? dotDate(t.day_date) : null, who?.display_name].filter(Boolean).join(' · ');
   return html`
-    <div data-action="toggle" data-id="${t.id}" ${open ? html`data-open-row` : ''} class="bg-surface border border-line-2 p-3 rounded-16 flex items-start gap-3 cursor-pointer">
-      ${open && canDrag ? html`<span data-action="grip" data-grip class="touch-area -ml-1 -mr-1 w-6 self-stretch flex items-center justify-center text-text-3 cursor-grab" style="touch-action:none" title="끌어서 순서 바꾸기">${ic('handle', 20)}</span>` : ''}
+    <div data-action="toggle" data-id="${t.id}" ${open ? html`data-open-row` : ''} class="bg-bg py-3 flex items-start gap-3 cursor-pointer">
+      ${canDrag ? (open ? html`<span data-action="grip" data-grip class="touch-area -ml-1 -mr-1 w-6 self-stretch flex items-center justify-center text-text-3 cursor-grab" style="touch-action:none" title="끌어서 순서 바꾸기">${ic('handle', 20)}</span>` : html`<span class="-ml-1 -mr-1 w-6 flex-shrink-0"></span>`) : ''}
       <div role="checkbox" aria-checked="${t.done ? 'true' : 'false'}" aria-label="${t.title}" class="w-6 h-6 rounded-8 border-2 ${t.done ? 'bg-brand border-brand text-on-brand' : 'border-line'} flex items-center justify-center flex-shrink-0">
         ${t.done ? ic('check', 16) : ''}</div>
       <div class="flex-1 min-w-0 space-y-1">
         <h5 class="text-body2 font-medium ${expanded ? 'break-keep' : 'truncate'} ${t.done ? 'line-through text-text-3' : 'text-text'}">${t.title}</h5>
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="${chip} text-text-2">${ic(KIND_ICONS[t.kind] || KIND_ICONS.todo, 16)}${KINDS[t.kind] || KINDS.todo}</span>
-          ${t.day_date ? html`<span class="${chip} text-text-2">${ic('calendar', 16)}${dotDate(t.day_date)}</span>` : ''}
-          ${who ? html`<span class="${chip} text-text-2">${ic('person', 16)}${who.display_name}</span>` : ''}
-          ${place ? html`<button data-action="place" data-id="${place.id}" class="touch-area ${chip} text-brand-text font-semibold max-w-full">${ic('location', 16)}<span class="truncate">${place.name}</span>${place.visited_at ? ic('check', 16) : ''}</button>` : ''}
-        </div>
+        ${meta || place ? html`<div class="flex items-center gap-1 text-caption1 text-text-2 whitespace-nowrap">
+          ${meta ? html`<span>${meta}</span>` : ''}
+          ${meta && place ? html`<span>·</span>` : ''}
+          ${place ? html`<button data-action="place" data-id="${place.id}" class="touch-area min-w-0 flex items-center gap-1 text-brand-text font-semibold"><span class="truncate">${place.name}</span>${place.visited_at ? ic('check', 16) : ''}</button>` : ''}
+        </div>` : ''}
         ${t.note ? html`<div class="flex items-start gap-1">
           <p class="flex-1 min-w-0 text-label2 ${expanded ? 'whitespace-pre-line break-all' : 'truncate'} ${t.done ? 'text-text-3' : 'text-text-2'}">${noteHtml(t.note)}</p>
           ${long ? html`<button data-action="expand" data-id="${t.id}" class="touch-area flex-shrink-0 px-1 text-text-3" title="${expanded ? '접기' : '펼치기'}" aria-label="${expanded ? '접기' : '펼치기'}">${ic(expanded ? 'chevU' : 'chevD', 16)}</button>` : ''}

@@ -60,7 +60,7 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
         <input data-q type="search" class="input !pl-10" placeholder="${placeholder}" value="${q}" autocomplete="off" enterkeyhint="search">
       </div>
       ${usedCats.length > 1 ? html`<div data-cats class="flex gap-1.5 overflow-x-auto no-scrollbar py-1.5 flex-shrink-0"></div>` : ''}` : ''}
-    <div data-list class="overflow-y-auto no-scrollbar min-h-[30vh]"></div>`);
+    <div data-list class="overflow-y-auto no-scrollbar ${sections.length ? 'min-h-[30vh]' : ''}"></div>`);
 
   const row = (it) => {
     const on = it.id === selected;
@@ -104,7 +104,7 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
     } else {
       body = secs.length ? html`${secs.map((s) => html`
         ${s.label ? html`<p class="text-label2 font-semibold text-text-2 pt-3 pb-1 px-2">${s.label}</p>` : ''}
-        ${s.items.map(row)}`)}` : html`<p class="text-center text-label1 text-text-2 py-6">${emptyText}</p>`;
+        ${s.items.map(row)}`)}` : sections.length ? html`<p class="text-center text-label1 text-text-2 py-6">${emptyText}</p>` : '';
     }
     setHTML(panel.querySelector('[data-list]'), html`${filtering ? '' : top.map(row)}${body}`);
   }
