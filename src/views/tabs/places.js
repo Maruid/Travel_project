@@ -77,8 +77,7 @@ export function aiEvidence(r) {
 }
 
 // 뱃지: 아이콘이 있어도 높이가 같도록 고정 높이 + 가운데 정렬
-const BADGE = 'inline-flex items-center gap-1 h-5 px-1.5 rounded-4 text-caption2 font-semibold leading-none whitespace-nowrap';
-const BADGE_COLLAPSED_MAX = 3;   // 접힌 카드에서 보이는 뱃지 수 (나머지는 +N, 펼치면 전부)
+const BADGE = 'inline-flex items-center gap-1 h-5 px-2 rounded-full text-caption1 font-semibold leading-none whitespace-nowrap';
 const NEUTRAL = 'bg-fill text-text-2';
 
 // 영업 상태 뱃지 색
@@ -90,6 +89,15 @@ const HOURS_CLS = {
   closed_today: 'bg-negative-soft text-negative-text',
 };
 
+// 목록 카드의 뱃지는 하나만: 주의 문구 > 오늘 휴무 > 곧 마감 (DESIGN_RULES 2장)
+function listBadge(p, hs) {
+  // 직접 적은 주의 문구는 길면 줄이고, 시각이 든 영업 뱃지는 끝까지 보임 (이름이 대신 줄어듦)
+  if (p.warn_badge) return html`<span class="${BADGE} bg-negative-soft text-negative-text min-w-0 max-w-1/2">${ic('warn', 16)}<span class="truncate">${p.warn_badge}</span></span>`;
+  if (hs?.state === 'closed_today' || hs?.state === 'closing') return html`<span class="${BADGE} ${HOURS_CLS[hs.state]} flex-shrink-0">${ic('warn', 16)}${hs.text}</span>`;
+  return null;
+}
+
+// 상세 화면의 뱃지
 export function placeBadges(p, cat, tz) {
   const out = [];
   // 영업 상태 (구글 영업시간이 있는 곳만, 여행지 시간 기준)
@@ -479,10 +487,17 @@ export function mount(root, store) {
     setHTML($('#place-list', root), shown.length ? html`${shown.map(({ p, walk, cat }) => {
       const selected = p.id === state.selectedId;
       const clamp = !selected || state.mapCard;   // 지도 보기 카드는 설명 2줄 (전체는 상세에서)
-      const badges = placeBadges(p, cat, store.trip?.timezone);
-      // 2줄: 별점(리뷰 수) · 가격 · 지역 — 지금 정렬 기준은 진하게
+      const tz = store.trip?.timezone;
+      const hs = tz ? hoursStatus(p.opening_hours, tz) : null;
+      const badge = listBadge(p, hs);
+      // 펼친 카드에만: 뱃지로 안 올라간 영업 상태 · 기준점 · 출처
+      const badgeIsHours = !p.warn_badge && ['closed_today', 'closing'].includes(hs?.state);
+      const more = selected ? [hs && !badgeIsHours ? hs.text : null, p.is_anchor ? '기준점' : null, p.source].filter(Boolean) : [];
+      // 2줄: 다녀옴 · 분류 · 별점(리뷰 수) · 가격 · 지역 — 지금 정렬 기준은 진하게
       const star = p.rating ? html`<span class="flex items-center gap-0.5 flex-shrink-0 ${sk === 'rating' ? 'text-text font-bold' : 'text-text-2 font-semibold'}">${ic('starFill', 16, 'text-caution')}${Number(p.rating).toFixed(1)}</span>` : null;
       const meta = [
+        p.visited_at ? html`<span class="flex-shrink-0">다녀옴</span>` : null,
+        cat && state.filter.cats.length !== 1 ? html`<span class="flex-shrink-0">${cat.name}</span>` : null,
         p.rating ? html`<span class="flex items-center gap-1 flex-shrink-0">${star}${p.rating_count != null ? html`<span class="text-text-3">(${Number(p.rating_count).toLocaleString()})</span>` : ''}</span>` : null,
         // 원화 환산은 펼친 카드에서만 (목록에서는 동네가 잘리지 않게)
         priceRange(p) ? html`<span class="tabular-nums flex-shrink-0 ${sk === 'price' ? 'text-text font-bold' : 'text-text-2 font-semibold'}">${priceRange(p)}</span>${selected && priceInHome(p, store.budget) ? html`<span class="flex-shrink-0 text-text-3">(${priceInHome(p, store.budget)})</span>` : ''}` : null,
@@ -504,19 +519,19 @@ export function mount(root, store) {
       <div data-action="select" data-id="${p.id}" id="card-${p.id}" class="bg-surface border p-3 rounded-16 cursor-pointer ${selected ? 'border-brand' : 'border-line-2'} ${dim}">
         <div class="flex gap-2">
           <div class="flex-1 min-w-0 space-y-1">
-            <h4 class="text-body2 font-semibold text-text truncate">${p.name}</h4>
+            <div class="flex items-center gap-2 min-w-0">
+              <h4 class="text-body2 font-semibold text-text min-w-0 ${selected ? 'break-keep' : 'truncate'}">${p.name}</h4>
+              ${badge || ''}
+            </div>
             ${meta.length ? html`<div class="flex items-center gap-1 text-caption1 text-text-2 min-w-0 ${selected ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap'}">
               ${meta.map((m, i) => html`${i ? html`<span class="text-text-3">·</span>` : ''}${m}`)}</div>` : ''}
-            ${badges.length ? html`<div class="flex items-center gap-1 ${selected ? 'flex-wrap' : 'overflow-hidden'}">
-              ${selected ? badges : badges.slice(0, BADGE_COLLAPSED_MAX)}
-              ${!selected && badges.length > BADGE_COLLAPSED_MAX ? html`<span class="${BADGE} ${NEUTRAL}">+${badges.length - BADGE_COLLAPSED_MAX}</span>` : ''}
-            </div>` : ''}
-            ${p.signature || p.description ? html`<p class="text-label2 ${clamp ? 'line-clamp-2' : ''}">
+            ${more.length ? html`<p class="text-caption1 text-text-2">${more.join(' · ')}</p>` : ''}
+            ${p.signature || p.description ? html`<p class="text-label2 ${!selected ? 'line-clamp-1' : clamp ? 'line-clamp-2' : ''}">
               ${p.signature ? html`<span class="font-semibold text-brand-text">${p.signature}</span>` : ''}
               ${p.description ? html`<span class="text-text-2">${p.signature ? ' · ' : ''}${p.description}</span>` : ''}</p>` : ''}
           </div>
           <div class="flex flex-col items-end justify-between gap-2 flex-shrink-0">
-            ${walk.text ? html`<span class="${BADGE} ${sk === 'distance' ? 'bg-brand-soft text-brand-text' : NEUTRAL}">${walk.text}</span>`
+            ${walk.text ? html`<span class="text-caption1 whitespace-nowrap ${sk === 'distance' ? 'text-text font-bold' : 'text-text-2'}">${walk.text}</span>`
               : p.lat == null ? html`<span class="text-caption1 text-text-3">위치 없음</span>` : html`<span></span>`}
             <div class="flex items-center gap-2">
               ${likeButton(likes.get(p.id) || [], meId, p.id)}
