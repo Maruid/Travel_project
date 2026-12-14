@@ -3,7 +3,7 @@
  *   600px 미만: 휴대폰 (지금 그대로) · 600~1023px: 본문 640px · 1024px 이상: PC
  *   PC 규칙은 1024px 이상에서만 덧붙임
  * ===================================================================== */
-:root { --col-w: 448px; --menu-w: 240px; --menu-off: 0px; --win-w: 480px; }
+:root { --col-w: 448px; --menu-w: 240px; --menu-off: 0px; --win-w: 480px; --list-w: 400px; }
 @media (min-width: 600px) { :root { --col-w: 640px; } }
 
 /* 앱 폭: 본문 · 아래 탭바 · 시트 · 안내 띠가 같이 씀 */
@@ -52,4 +52,16 @@
   /* 떠 있는 것들: 탭바가 없으니 아래에 붙이고, 왼쪽 메뉴를 빼고 가운데 */
   .add-fab-box { bottom: var(--sp-24); }
   #update-banner { left: var(--menu-off); bottom: var(--sp-24) !important; }
+
+  /* 장소: 왼쪽 목록 + 오른쪽 지도, 화면 끝까지 (규칙 8장 여행) */
+  #app > #tab-root:has(> #map-wrap) { max-width: none; }
+  #app:has(#map-wrap) > header { padding-inline: var(--page-x); }
+  #tab-root > #map-wrap { left: var(--list-w); height: 100% !important; }
+  #tab-root > #list-sheet {
+    right: auto; width: var(--list-w); top: 0 !important; height: 100% !important; transform: none !important;
+    border-radius: 0; border-top: 0; border-right: 1px solid var(--line-2);
+  }
+  /* 손잡이 줄은 [자세히 · 간단히] 버튼만 남김 */
+  #map-handle { cursor: default; }
+  #map-handle > span, #map-handle > [data-action="toggle-map"] { display: none; }
 }

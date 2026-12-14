@@ -11,7 +11,7 @@ export function loadMapLib() {
   }
   return mapLibPromise;
 }
-import { bottomNavHeight } from '../../lib/screen.js';
+import { bottomNavHeight, isPcWidth } from '../../lib/screen.js';
 import { expenseCatOf } from '../../lib/expense-view.js';
 import { openSheet, closeSheet, toast, emptyCard, ask } from '../../components/ui.js';
 import { changedFields, placeLinkFields, fitMapsUrl, isLongMapsUrl, MAPS_URL_MAX } from '../../lib/patch.js';
@@ -203,7 +203,19 @@ export function mount(root, store) {
     root.style.overflow = 'hidden';
   };
   fitHeight();
-  const onResize = () => { fitHeight(); layoutSheet(); map?.invalidateSize(); };
+  // PC 는 왼쪽 목록 + 오른쪽 지도 (styles/layout.css): 지도 접기 · 올라오는 목록 판 · 지도 보기 카드가 없음
+  const collapsed = () => state.collapsed && !isPcWidth();
+  let wasPc = isPcWidth();
+  const onResize = () => {
+    fitHeight();
+    if (wasPc !== isPcWidth()) {
+      wasPc = isPcWidth();
+      stopFling(); sheetOff = 0; cardPx = null;
+      applyCollapsed();
+      renderList(filtered());
+    } else layoutSheet();
+    map?.invalidateSize();
+  };
   window.addEventListener('resize', onResize);
 
   // ---------- 지도 (라이브러리가 준비되면 생성. 그 전에는 map = null 이고 리스트만 동작) ----------
@@ -284,7 +296,7 @@ export function mount(root, store) {
     if (v === 'gps') { locate(); return; }
     state.anchorId = v || null;
     const a = anchorPoint();
-    if (a && !state.collapsed) map?.flyTo([a.lat, a.lng], ZOOM_ANCHOR, { duration: 0.6 });
+    if (a && !collapsed()) map?.flyTo([a.lat, a.lng], ZOOM_ANCHOR, { duration: 0.6 });
     state.resetNext = 'all';
     renderResetButton();
     update();
@@ -430,7 +442,7 @@ export function mount(root, store) {
         if (act === 'jump') {
           const id = b.dataset.id;
           closeSheet();
-          if (state.collapsed && store.get('places', id)?.lat != null) setCollapsed(false);
+          if (collapsed() && store.get('places', id)?.lat != null) setCollapsed(false);
           select(id);
           return;
         }
@@ -553,8 +565,8 @@ export function mount(root, store) {
             ${actions}
           </div>
           ${desc}
-          <div class="grid ${state.collapsed && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-3 border-t border-line-3">
-            ${state.collapsed && p.lat != null ? html`
+          <div class="grid ${collapsed() && p.lat != null ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-3 border-t border-line-3">
+            ${collapsed() && p.lat != null ? html`
               <button data-action="show-on-map" data-id="${p.id}" class="btn btn-s btn-fill">${ic('map', 16)}지도에서 보기</button>` : ''}
             <button data-action="detail" data-id="${p.id}" class="btn btn-s btn-fill">${ic('info', 16)}상세 보기</button>
           </div>` : html`
@@ -581,7 +593,7 @@ export function mount(root, store) {
   function select(id, { from = 'list' } = {}) {
     state.selectedId = id;
     const p = id ? store.get('places', id) : null;
-    const onMap = !!p && p.lat != null && !state.collapsed;
+    const onMap = !!p && p.lat != null && !collapsed();
     if (!onMap) setMapCard(false);
     // 카드를 고르면 목록 판을 내려 지도를 다 보여 줌
     stopFling();
@@ -605,6 +617,7 @@ export function mount(root, store) {
 
   // ---------- 지도 보기 카드 ----------
   function cardFits(id) {
+    if (isPcWidth()) return true;
     const card = document.getElementById(`card-${id}`);
     return !card || card.offsetHeight + 8 <= rootH() - mapPx() - headH();
   }
@@ -619,7 +632,7 @@ export function mount(root, store) {
   }
   // 선택한 채로 목록 판을 끝까지 내렸는데 카드가 안 들어가면 다시 지도 보기 카드로
   function settleDown() {
-    if (state.mapCard || state.collapsed || sheetOff > 0) return;
+    if (state.mapCard || collapsed() || sheetOff > 0) return;
     const id = state.selectedId;
     if (!id || store.get('places', id)?.lat == null || cardFits(id)) return;
     setMapCard(true);
@@ -666,16 +679,16 @@ export function mount(root, store) {
 
   // ---------- 지도 접기 / 펼치기 ----------
   function applyCollapsed() {
-    if (state.collapsed) setMapCard(false);
-    $('#map-wrap', root).classList.toggle('hidden', state.collapsed);
-    $('#map-handle', root).classList.toggle('hidden', state.collapsed);
-    $('#map-bar', root).classList.toggle('hidden', !state.collapsed);
-    sheet.classList.toggle('rounded-t-16', !state.collapsed);
-    sheet.classList.toggle('border-t', !state.collapsed);
+    if (collapsed() || isPcWidth()) setMapCard(false);
+    $('#map-wrap', root).classList.toggle('hidden', collapsed());
+    $('#map-handle', root).classList.toggle('hidden', collapsed());
+    $('#map-bar', root).classList.toggle('hidden', !collapsed());
+    sheet.classList.toggle('rounded-t-16', !collapsed());
+    sheet.classList.toggle('border-t', !collapsed());
     layoutSheet();
     const a = anchorPoint();
     $('#map-bar-text', root).textContent = `지도 펼치기${a?.name ? ` · ${a.name} 기준` : ''}`;
-    if (!state.collapsed) setTimeout(() => map?.invalidateSize(), 50);
+    if (!collapsed()) setTimeout(() => map?.invalidateSize(), 50);
   }
   // ---------- 지도 + 목록 판 ----------
   //  지도: 위에 기본 높이로 고정 (크기가 안 바뀜). 목록 판: 지도 바로 아래에서 시작해 손가락을 따라
@@ -686,9 +699,10 @@ export function mount(root, store) {
   let drag = null;   // 손잡이를 끄는 중
   let cardPx = null; // 지도 보기 카드일 때의 지도 높이
   const rootH = () => root.clientHeight || 1;
-  const mapPx = () => (state.collapsed ? 0 : cardPx ?? Math.max(MAP_COMPACT_PX, Math.round((rootH() * state.mapPct) / 100)));
+  const mapPx = () => (collapsed() || isPcWidth() ? 0 :   // PC: 지도가 옆이라 목록 위에 없음
+     cardPx ?? Math.max(MAP_COMPACT_PX, Math.round((rootH() * state.mapPct) / 100)));
   const headH = () => $('#map-handle', root).offsetHeight + $('#map-bar', root).offsetHeight + $('#sheet-head', root).offsetHeight;
-  const maxOff = () => (state.collapsed ? 0 : sheetMaxOff({
+  const maxOff = () => (collapsed() || isPcWidth() ? 0 : sheetMaxOff({
     mapPx: mapPx(), compact: MAP_COMPACT_PX, rootH: rootH(), headerH: headH(),
     contentH: $('#place-list', root).offsetHeight + 12,
   }));
@@ -698,6 +712,10 @@ export function mount(root, store) {
     sheet.style.transform = `translate3d(0, ${-sheetOff}px, 0)`;
   }
   function applyHeights() {
+    if (isPcWidth()) {   // 크기는 CSS 가 정함
+      $('#map-wrap', root).style.height = ''; sheet.style.top = ''; sheet.style.height = '';
+      return;
+    }
     const m = mapPx();
     const wrap = $('#map-wrap', root);
     const changed = wrap.style.height !== `${m}px`;
@@ -749,7 +767,7 @@ export function mount(root, store) {
   let g = null;
   sheet.addEventListener('touchstart', (e) => {
     stopFling();
-    if (state.collapsed || e.touches.length !== 1) { g = null; return; }
+    if (collapsed() || e.touches.length !== 1) { g = null; return; }
     if (e.target.closest('#map-handle')) { g = null; return; }   // 손잡이: 지도 높이 조절 (목록은 움직이지 않음)
     const t = e.touches[0];
     g = { fromOff: sheetOff, x: t.clientX, y: t.clientY, last: t.clientY, mode: null, samples: [{ y: t.clientY, t: e.timeStamp }] };
@@ -791,7 +809,7 @@ export function mount(root, store) {
   sheet.addEventListener('touchcancel', onTouchEnd);
   // PC 휠: 같은 순서
   sheet.addEventListener('wheel', (e) => {
-    if (state.collapsed || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (collapsed() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     if (state.mapCard) { e.preventDefault(); if (d > 0) leaveMapCard(); return; }
     if (!sheetTakesGesture(d > 0, { off: sheetOff, max: maxOff(), scrollTop: scroller.scrollTop })) return;
@@ -803,7 +821,7 @@ export function mount(root, store) {
   // 손잡이: 끌면 지도와 목록의 경계가 손가락을 따라감(놓은 높이를 기억). 누르면 판 올리기 ↔ 내리기
   const handle = $('#map-handle', root);
   const onHandleDown = (e) => {
-    if (e.target.closest('button')) return;
+    if (isPcWidth() || e.target.closest('button')) return;
     stopFling();
     drag = { y: e.clientY, startPct: state.mapPct, savedPct: state.mapPct, moved: false };
     handle.setPointerCapture?.(e.pointerId);
@@ -929,7 +947,7 @@ export function mount(root, store) {
       state.gps = { ...(await currentPosition()), name: '내 위치' };
       state.anchorId = 'gps';
       drawGps();
-      if (!state.collapsed) map?.flyTo([state.gps.lat, state.gps.lng], ZOOM_ANCHOR);
+      if (!collapsed()) map?.flyTo([state.gps.lat, state.gps.lng], ZOOM_ANCHOR);
       state.resetNext = 'all';
       renderResetButton();
       update();

@@ -209,6 +209,8 @@
 ### 여행 (Trip Guide · Vite + Tailwind v4 · Capacitor · Supabase)
 
 - 용어집: 화면 이름은 **할 일**(투두 아님), **설정 탭**(멤버 탭 아님). 그 밖의 용어는 `docs/PROJECT_GUIDE.md`를 따른다
+- **PC 화면 폭(9장의 예외):** 본문을 칸으로 나눠 넓게 쓴다. 장소·일정은 화면 끝까지, 나머지는 1440px까지. 칸이 비좁으면(1024px 근처) 한 칸으로 둔다
+  - 장소: 왼쪽 목록 400px + 오른쪽 지도 · 일정: 왼쪽 일정 + 오른쪽 그날 동선 지도 · 경비·정산: 왼쪽 요약 + 오른쪽 내역 · 가이드·할 일·홈: 카드 2~3칸 · 설정: 카드 2칸
 
 - 화면 테마 5개(네온·어둡게·밝게·파스텔·여행 노트)를 **밝게 / 어둡게 / 폰 설정 따르기**로 줄인다. 기본은 폰 설정 따르기. 지금 `theme.css`의 역할 색(`page` `card` `field` `body` `muted` …)은 공통 토큰으로 옮긴다
   - 옮기기: `page`→`bg-2`, `bar`→`bg`, `card`→`surface`, `field`→`fill`, `strong`/`title`→`text`, `body`/`soft`→`text-2`, `muted`/`faint`→`text-3`, `line`→`line`, `brand`→`brand`, `ok-*`→`positive`, `warn-*`→`caution`, `danger-*`→`negative`
