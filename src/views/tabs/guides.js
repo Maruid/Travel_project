@@ -32,7 +32,7 @@ export function mount(root, store, { readOnly = false } = {}) {
     const places = store.list('places');
     const guides = store.list('guides').sort((a, b) => (b.pinned - a.pinned) || (a.sort_order - b.sort_order));
     setHTML(root, html`
-      <div class="px-5 py-4 space-y-4 ${readOnly ? '' : 'pb-20'}">
+      <div id="guides-wrap" class="px-5 py-4 space-y-4 ${readOnly ? '' : 'pb-20'}">
         ${readOnly
           ? html`<h2 class="text-headline font-semibold text-text">가이드 카드</h2>`
           : addBarHtml({ title: '가이드 카드', aiAction: 'ai-guide', aiLabel: 'AI 가이드', addLabel: '카드 추가' })}

@@ -3,7 +3,7 @@
  *   600px 미만: 휴대폰 (지금 그대로) · 600~1023px: 본문 640px · 1024px 이상: PC
  *   PC 규칙은 1024px 이상에서만 덧붙임
  * ===================================================================== */
-:root { --col-w: 448px; --menu-w: 240px; --menu-off: 0px; --win-w: 480px; --list-w: 400px; }
+:root { --col-w: 448px; --menu-w: 240px; --menu-off: 0px; --win-w: 480px; --list-w: 400px; --wide-w: 1440px; }
 @media (min-width: 600px) { :root { --col-w: 640px; } }
 
 /* 앱 폭: 본문 · 아래 탭바 · 시트 · 안내 띠가 같이 씀 */
@@ -88,4 +88,18 @@
   #route-panel > #route-list { max-height: 40%; overflow-y: auto; border-top: 1px solid var(--line-3); }
   /* 따라오는 [+] 는 일정 칸 오른쪽 아래 */
   :root:has(#sched-wrap) .add-fab-box { right: auto; left: calc(var(--menu-off) + var(--list-w) - var(--h-btn-l) + var(--sp-16)); }
+
+  /* 가이드 · 할 일 · 설정: 1440px 까지, 카드 여러 칸 */
+  #app > #tab-root:has(> :is(#guides-wrap, #todos-wrap, #more-wrap)) { max-width: var(--wide-w); }
+  #app:has(:is(#guides-wrap, #todos-wrap, #more-wrap)) > header { padding-inline: max(var(--page-x), calc((100% - var(--wide-w)) / 2)); }
+  :root:has(:is(#guides-wrap, #todos-wrap)) .add-fab-box { right: max(var(--sp-16), calc((100% - var(--menu-off) - var(--wide-w)) / 2 + var(--sp-16))); }
+  #guides-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-16); align-items: start; }
+  #guides-wrap > * { margin: 0; min-width: 0; }
+  #guides-wrap > :not(article) { grid-column: 1 / -1; }
+  #todo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-12); }
+  #todo-list > * { margin: 0; min-width: 0; grid-column: 1 / -1; }
+  #todo-list > [data-action="toggle"] { grid-column: auto; padding: var(--sp-12); border: 1px solid var(--line-2); border-radius: var(--r-16); }
+  #more-wrap { columns: 2; column-gap: var(--sp-20); }
+  #more-wrap > .set-all { column-span: all; }
+  #more-wrap > .set-block { break-inside: avoid; }
 }

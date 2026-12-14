@@ -67,8 +67,8 @@ export function mount(root, store) {
     const when = t.start_date ? `${dotDate(t.start_date)}${t.end_date && t.end_date !== t.start_date ? ` ~ ${dotDate(t.end_date)}` : ''}` : '';
 
     setHTML(root, html`
-      <div class="p-4 space-y-3">
-        <section class="rounded-16 border border-line-3 bg-surface p-4 flex items-center gap-3">
+      <div id="more-wrap" class="p-4 space-y-3">
+        <section class="set-all rounded-16 border border-line-3 bg-surface p-4 flex items-center gap-3">
           <span class="text-title2 flex-shrink-0">${t.cover_emoji || '✈️'}</span>
           <div class="flex-1 min-w-0">
             <p class="text-headline font-semibold text-text truncate">${t.title}</p>
@@ -77,6 +77,7 @@ export function mount(root, store) {
           ${owner ? html`<button data-action="edit-trip" class="edit-btn" aria-label="여행 정보 수정">${ic('edit', 16)}</button>` : ''}
         </section>
 
+        <div class="set-block space-y-3">
         ${groupTitle('함께하기')}
         ${group(html`
           ${row({ action: 'invite', nested: true, icon: 'link', title: '초대 링크', sub: '받은 사람은 누구나 참여해서 편집할 수 있어요',
@@ -106,6 +107,9 @@ export function mount(root, store) {
           })}
         `)}
 
+        </div>
+
+        <div class="set-block space-y-3">
         ${groupTitle('장소')}
         ${group(html`
           ${row({ action: 'categories', icon: 'tag', title: '카테고리',
@@ -117,6 +121,9 @@ export function mount(root, store) {
           ${owner ? row({ action: 'google-bulk', icon: 'google', title: '구글 정보 일괄 채우기', sub: '구글 정보가 없는 장소에 영업시간 · 평점 · 좌표를 채워요' }) : ''}
         `)}
 
+        </div>
+
+        <div class="set-block space-y-3">
         ${groupTitle('이 기기')}
         ${group(html`
           ${row({ icon: 'download', title: '오프라인 지도', sub: `장소 ${withCoords}곳 주변 · 출발 전 와이파이에서`,
@@ -134,6 +141,9 @@ export function mount(root, store) {
           ${appSectionHtml()}
         </section>
 
+        </div>
+
+        <div class="set-block space-y-3">
         ${groupTitle('계정')}
         ${group(html`
           ${anonymous
@@ -145,7 +155,9 @@ export function mount(root, store) {
           ${row({ action: 'how-to', icon: 'book', title: '사용 방법', sub: '장소 · 일정 · 가이드 · 경비 · 할 일 · 오프라인' })}
         `)}
 
-        <div class="pt-3">
+        </div>
+
+        <div class="set-all pt-3">
           ${owner
             ? html`<button data-action="delete-trip" class="btn btn-l btn-fill !text-negative-text">여행 삭제</button>`
             : html`<button data-action="leave" class="btn btn-l btn-line !text-negative-text">이 여행에서 나가기</button>`}

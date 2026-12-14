@@ -1,4 +1,5 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
+import { isPcWidth } from '../../lib/screen.js';
 import { openSheet, closeSheet, toast, emptyCard } from '../../components/ui.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
 import { openPicker, placeItem } from '../../components/picker.js';
@@ -32,7 +33,7 @@ export function mount(root, store) {
     const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
     const canDrag = open.length > 1;
     setHTML(root, html`
-      <div class="px-5 py-4 space-y-3">
+      <div id="todos-wrap" class="px-5 py-4 space-y-3">
         <div class="flex items-center gap-3">
           <span class="text-label1 font-semibold text-text-2 whitespace-nowrap">${filter === 'all' ? '할 일' : KINDS[filter]}${mine ? ' · 내 담당' : ''} <span class="tabular-nums text-brand-text">${c.done}/${c.total}</span></span>
           <div class="flex-1 h-1 rounded-full bg-fill overflow-hidden">
@@ -68,7 +69,7 @@ export function mount(root, store) {
     try { grip.setPointerCapture(e.pointerId); } catch {}
     const rects = rows.map((r) => r.getBoundingClientRect());
     const gap = rects.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 8;
-    drag = { grip, rows, rowEl, from, to: from, rects, step: rects[from].height + gap, startY: e.clientY, id: e.pointerId };
+    drag = { grip, rows, rowEl, from, to: from, rects, step: rects[from].height + gap, startX: e.clientX, startY: e.clientY, id: e.pointerId };
     rowEl.style.zIndex = '5';
     rowEl.style.position = 'relative';
     rowEl.classList.add('ring-2', 'ring-brand');
@@ -77,6 +78,7 @@ export function mount(root, store) {
     if (!drag || e.pointerId !== drag.id) return;
     const { rows, rowEl, from, rects, step } = drag;
     const dy = e.clientY - drag.startY;
+    if (isPcWidth()) { moveInGrid(e.clientX - drag.startX, dy); return; }
     rowEl.style.transform = `translateY(${dy}px)`;
     const center = rects[from].top + rects[from].height / 2 + dy;
     let to = from;
@@ -91,6 +93,22 @@ export function mount(root, store) {
       const s = from < to && i > from && i <= to ? -step : to < from && i >= to && i < from ? step : 0;
       r.style.transition = 'transform 120ms';
       r.style.transform = s ? `translateY(${s}px)` : '';
+    });
+  }
+  // PC 는 카드가 여러 칸: 가장 가까운 자리로, 사이의 카드는 앞 · 뒤 자리로 한 칸씩
+  function moveInGrid(dx, dy) {
+    const { rows, rowEl, from, rects } = drag;
+    rowEl.style.transform = `translate(${dx}px, ${dy}px)`;
+    const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+    const [cx, cy] = mid(rects[from]);
+    const dist = (r) => Math.hypot(mid(r)[0] - cx - dx, mid(r)[1] - cy - dy);
+    const to = rects.reduce((best, r, i) => (dist(r) < dist(rects[best]) ? i : best), from);
+    drag.to = to;
+    rows.forEach((r, i) => {
+      if (i === from) return;
+      const next = from < to && i > from && i <= to ? i - 1 : to < from && i >= to && i < from ? i + 1 : i;
+      r.style.transition = 'transform 120ms';
+      r.style.transform = next === i ? '' : `translate(${rects[next].left - rects[i].left}px, ${rects[next].top - rects[i].top}px)`;
     });
   }
   function endDrag(save) {
