@@ -5,7 +5,7 @@
 > 기능을 바꾸면 이 문서의 해당 부분도 같이 고쳐 주세요.
 > **최신 코드와 문서의 기준은 GitHub `Maruid/travel_project`의 `main` 브랜치입니다.**
 > 채팅 프로젝트에 올린 사본, 예전 zip, 이전 대화의 코드는 오래됐을 수 있으니 근거로 쓰지 않습니다.
-> 마지막 정리: 2026-11-29 (택스리펀 · 모은 여행비 · 지출 지도 · 탭 이름 "경비", migration_021)
+> 마지막 정리: 2026-12-14 (PC · 태블릿 화면 폭, §3-10)
 
 ---
 
@@ -68,7 +68,7 @@ src/
   router.js                해시 라우터: / · /create · /join/:token · /trip/:id/:tab? · /admin · /view/:token
   config.js                공개 설정 (VITE_SUPABASE_URL/KEY, MAP_STYLE, APP_URL)
   fonts/                   내장 글꼴: PretendardVariable.woff2 하나 (SIL OFL, 외부 글꼴 안 씀)
-  styles/                  공통 토큰 tokens.css · brand.css · tailwind-theme.css (docs/design 사본)
+  styles/                  공통 토큰 tokens.css · brand.css · tailwind-theme.css (docs/design 사본) · layout.css(화면 폭, §3-10)
   theme.css                여행 전용 색 — §3-9
   styles.css               글꼴 · @utility(btn-*, chip, input …) · 지도/마크다운 스타일. styles/ 와 theme.css 를 불러옴
   components/
@@ -164,6 +164,10 @@ public/privacy.html, terms.html   ※ [운영자 이름], [연락처 이메일] 
      - 모든 화면이 새 디자인입니다. 새 화면 파일은 `tests/design-rules.test.js` 목록에 더합니다(임의 값 · Font Awesome · 이모지 검사).
      - **데이터 구분색을 글자색으로 쓸 때는** `style="color:…"` 대신 `data-ink style="--ink:…"` (밝은 테마에서 진하게 섞어 읽히게 함, `styles.css`). 채움색 위 글자는 `on-color`.
      - 항상 어두운 곳(사진 크게 보기, 사진 위 표시)은 `data-surface="dark"`.
+10. **화면 폭** (2026-12-14, `DESIGN_RULES.md` 9장, `styles/layout.css`)
+    - 600px 미만: 휴대폰(448px 칸) · 600~1023px: 본문 640px · 1024px 이상: PC(왼쪽 240px 메뉴, 시트는 가운데 창). **PC 는 폭으로만** 판단하므로 가로로 1024px 이상인 휴대폰도 PC 배치가 됩니다.
+    - PC 배치: 장소(목록 400px | 지도) · 일정(일정 | 동선 지도)은 화면 끝까지. 나머지는 1440px 까지: 경비(요약 | 내역) · 정산(보낼 돈 | 내역) · 가이드 · 할 일 · 홈(카드 여러 칸) · 설정 2칸 · 관리자(여러 칸, 생성 코드는 발급 | 목록).
+    - PC 규칙은 `layout.css` 의 `@media (min-width: 1024px)` 안에만 씁니다. 화면은 `#…-wrap` 같은 id 를 `:has()` 로 골라 적용합니다. JS 에서 필요하면 `lib/screen.js`(`isPcWidth`, `bottomNavHeight`).
 
 ---
 

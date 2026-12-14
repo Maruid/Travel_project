@@ -291,7 +291,7 @@ export async function render(app) {
     const stat = (k, v) => html`<div class="min-w-0"><span class="block text-headline font-semibold tabular-nums text-text">${v}</span><span class="block text-caption1 text-text-2">${k}</span></div>`;
 
     setHTML(app, html`${header}
-      <main class="p-4 space-y-4 pb-10">
+      <main id="admin-wrap" class="p-4 space-y-4 pb-10">
         <section class="rounded-16 border border-line-3 p-4 space-y-3">
           <div class="grid grid-cols-3 gap-2 text-center">
             ${[['여행', stats.trips], ['7일 활성', stats.active_7d], ['DB', mb(stats.db_size_bytes)]].map(([k, v]) => stat(k, v))}

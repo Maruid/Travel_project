@@ -30,7 +30,7 @@ export function mount(root, store) {
       ['할 일', store.list('todos').length], ['사진', store.list('trip_images').length],
     ];
     setHTML(root, html`
-      <div class="p-4 space-y-5">
+      <div id="admin-info-wrap" class="p-4 space-y-5">
         <section class="flex items-center gap-3">
           <span class="text-title2 flex-shrink-0">${t.cover_emoji || '✈️'}</span>
           <div class="flex-1 min-w-0">

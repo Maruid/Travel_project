@@ -122,4 +122,23 @@
   #list-slot > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-16); border: 0; background: none; overflow: visible; }
   #list-slot > ul > li { margin: 0; min-width: 0; border: 1px solid var(--line-3); border-radius: var(--r-16); background: var(--surface); overflow: hidden; }
   #list-slot > ul > li > button { height: 100%; }
+
+  /* 관리자 화면: 1440px 까지. 여행 · AI 권한 · 사용량은 여러 칸, 생성 코드는 발급 | 목록 */
+  #app > #admin-wrap { max-width: var(--wide-w); }
+  #app:has(> #admin-wrap) > header { padding-inline: max(var(--sp-8), calc((100% - var(--wide-w)) / 2)); }
+  #admin-wrap > :is(section, nav), #trip-q { max-width: var(--col-w); }
+  #trip-list > section, [data-panel="ai"] > section > .space-y-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-12); align-items: start; }
+  #trip-list > section > *, [data-panel="ai"] > section > .space-y-2 > * { margin: 0; min-width: 0; }
+  #trip-list > section > * { padding-inline: var(--sp-12); border: 1px solid var(--line-3); border-radius: var(--r-16); }
+  [data-panel="codes"]:not(.hidden) { display: grid; grid-template-columns: var(--list-w) minmax(0, 1fr); gap: var(--page-x); align-items: start; }
+  [data-panel="usage"]:not(.hidden) { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--sp-16); align-items: start; }
+  [data-panel="codes"] > *, [data-panel="usage"] > * { margin: 0; min-width: 0; }
+
+  /* 관리자 보기의 [관리] 탭 */
+  #app > #tab-root:has(> #admin-info-wrap) { max-width: var(--wide-w); }
+  #app:has(#admin-info-wrap) > header { padding-inline: max(var(--page-x), calc((100% - var(--wide-w)) / 2)); }
+  #admin-info-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-20); align-items: start; }
+  #admin-info-wrap > * { margin: 0; min-width: 0; }
+  #admin-info-wrap > :is(section:first-child, p, button) { grid-column: 1 / -1; }
+  #admin-info-wrap > button { max-width: var(--list-w); }
 }
