@@ -102,4 +102,16 @@
   #more-wrap { columns: 2; column-gap: var(--sp-20); }
   #more-wrap > .set-all { column-span: all; }
   #more-wrap > .set-block { break-inside: avoid; }
+
+  /* 경비 · 정산: 왼쪽 요약 + 오른쪽 내역, 1440px 까지 */
+  #app > #tab-root:has(#bd-top, #st-cols) { max-width: var(--wide-w); }
+  #app:has(#bd-top, #st-cols) > header { padding-inline: max(var(--page-x), calc((100% - var(--wide-w)) / 2)); }
+  #tab-root > #bd-top { right: auto; bottom: 0; width: var(--list-w); overflow-y: auto; border-right: 1px solid var(--line-2); }
+  #tab-root > #bd-sheet {
+    left: var(--list-w); top: 0 !important; height: 100% !important; transform: none !important;
+    border: 0; border-radius: 0; box-shadow: none; padding-top: var(--sp-8);
+  }
+  #bd-grip { display: none !important; }
+  #st-cols { display: grid; grid-template-columns: minmax(0, var(--list-w)) minmax(0, 1fr); column-gap: var(--page-x); align-items: start; }
+  #st-cols > * { border-width: 0; min-width: 0; }
 }

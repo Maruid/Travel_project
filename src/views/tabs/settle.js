@@ -104,7 +104,7 @@ export function mount(root, store) {
       ...(v21 ? flowWarnings(d) : []),
     ];
 
-    return html`
+    return html`<div id="st-cols" class="divide-y divide-line-3"><div class="divide-y divide-line-3">
       ${warns.length ? html`<section class="py-3 space-y-3">${warns}</section>` : ''}
 
       <section class="py-4">
@@ -120,6 +120,7 @@ export function mount(root, store) {
       </section>
 
       ${v21 ? refundCardHtml(store, d) : ''}
+      </div><div class="divide-y divide-line-3">
 
       <section class="py-2">
         <div class="divide-y divide-line-3">${members.map((m) => {
@@ -173,7 +174,8 @@ export function mount(root, store) {
         ${d.mode === 'charged' && d.pool ? d.wallets.map((w) => html`<div class="flex justify-between gap-2 text-label2 text-text-2"><span class="truncate">${w.name}</span>
           <span class="tabular-nums whitespace-nowrap">${base.toLocaleString('ko-KR')}${unitOf(L) ?? L} = ${money(conv.rateOf(w.id) * base, H)}</span></div>`) : ''}
         <p class="text-label2 text-text-2 break-keep">${d.mode === 'charged' ? `지갑마다 실제로 낸 원화의 평균이에요. 개인 현금 · 카드로 낸 ${unitOf(L) ?? L}는 설정 환율(${rateText(b)})이에요.` : `모든 금액을 ${rateText(b)} 로 계산해요.`} 원화로 낸 돈은 그대로예요.</p>
-      </section>` : ''}`;
+      </section>` : ''}
+      </div></div>`;
   }
 
   function walletLeft(d, w) {

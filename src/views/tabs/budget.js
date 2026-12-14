@@ -1,5 +1,5 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
-import { bottomNavHeight } from '../../lib/screen.js';
+import { bottomNavHeight, isPcWidth } from '../../lib/screen.js';
 import { openSheet, closeSheet, toast, emptyCard, ask, segment, removeWithUndo } from '../../components/ui.js';
 import { money, todayIn, shortTime, dotDate } from '../../lib/format.js';
 import { ic, faIc } from '../../lib/icon-html.js';
@@ -81,7 +81,7 @@ export function mount(root, store) {
   const headH = () => $('#bd-grip', root).offsetHeight + $('#bd-head', root).offsetHeight;
   const slide = attachSlideSheet({
     sheet: sheetEl, scroller,
-    maxOff: () => sheetMaxOff({ mapPx: topH(), compact: COMPACT_PX, rootH: rootH(), headerH: headH(), contentH: scroller.firstElementChild?.offsetHeight + 20 || 0 }),
+    maxOff: () => isPcWidth() ? 0 : sheetMaxOff({ mapPx: topH(), compact: COMPACT_PX, rootH: rootH(), headerH: headH(), contentH: scroller.firstElementChild?.offsetHeight + 20 || 0 }),
     skip: (t) => !!t.closest('#bd-grip'),
   });
   function layout() {
