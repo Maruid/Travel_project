@@ -93,9 +93,10 @@
   #app > #tab-root:has(> :is(#guides-wrap, #todos-wrap, #more-wrap)) { max-width: var(--wide-w); }
   #app:has(:is(#guides-wrap, #todos-wrap, #more-wrap)) > header { padding-inline: max(var(--page-x), calc((100% - var(--wide-w)) / 2)); }
   :root:has(:is(#guides-wrap, #todos-wrap)) .add-fab-box { right: max(var(--sp-16), calc((100% - var(--menu-off) - var(--wide-w)) / 2 + var(--sp-16))); }
-  #guides-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-16); align-items: start; }
-  #guides-wrap > * { margin: 0; min-width: 0; }
-  #guides-wrap > :not(article) { grid-column: 1 / -1; }
+  /* 가이드: 벽돌 쌓기 — 길이가 달라도 각 칸 바로 아래에 붙임 (순서는 위→아래, 다음 칸) */
+  #guides-wrap { columns: 320px; column-gap: var(--sp-16); }
+  #guides-wrap > * { margin: 0 0 var(--sp-16); min-width: 0; break-inside: avoid; }
+  #guides-wrap > :not(article) { column-span: all; }
   #todo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-12); }
   #todo-list > * { margin: 0; min-width: 0; grid-column: 1 / -1; }
   #todo-list > [data-action="toggle"] { grid-column: auto; padding: var(--sp-12); border: 1px solid var(--line-2); border-radius: var(--r-16); }
