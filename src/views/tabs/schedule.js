@@ -183,12 +183,17 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
       const prev = box.querySelector('.day-strip')?.scrollLeft || 0;
       lastTabsKey = key;
       setHTML(box, html`
+        <div class="relative">
         <div class="day-strip flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           ${all.map((d, i) => html`
             <button data-action="day" data-day="${d}" class="day-chip touch-area flex-shrink-0 h-10 px-3 rounded-full text-label1 whitespace-nowrap tabular-nums">${i + 1}일 · ${dotDate(d)}</button>`)}
           ${readOnly ? '' : html`<button data-action="add-day" class="touch-area flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full border border-line text-text-2" aria-label="날짜 추가">${ic('plus', 20)}</button>`}
+        </div>
+        ${[[-1, 'left-0', 'chevL', '이전 날짜 보기'], [1, 'right-0', 'chevR', '다음 날짜 보기']].map(([step, side, name, label]) => html`
+          <button type="button" data-strip="${step}" class="strip-arrow hidden ${side} absolute top-1/2 -translate-y-1/2 w-9 h-9 items-center justify-center rounded-full bg-surface border border-line shadow-float text-text" aria-label="${label}" title="${label}">${ic(name, 20)}</button>`)}
         </div>`);
       box.querySelector('.day-strip').scrollLeft = prev;
+      watchStrip(box);
     }
     // 선택 표시만 바꿈 (줄을 다시 만들지 않음)
     box.querySelectorAll('.day-chip').forEach((b) => {
@@ -208,6 +213,22 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
         if (!visible || first) strip.scrollTo({ left: Math.max(0, left - (strip.clientWidth - chip.offsetWidth) / 2), behavior: first ? 'auto' : 'smooth' });
       }
     }
+  }
+
+  // 마우스용 ‹ › : 넘어갈 곳이 있는 쪽만 보임 (터치 화면에서는 CSS 로 숨김)
+  let stripWatch = null;
+  function watchStrip(box) {
+    const strip = box.querySelector('.day-strip');
+    const arrows = [...box.querySelectorAll('[data-strip]')];
+    const sync = () => {
+      const max = strip.scrollWidth - strip.clientWidth;
+      arrows.forEach((a) => a.classList.toggle('hidden', a.dataset.strip === '-1' ? strip.scrollLeft <= 1 : strip.scrollLeft >= max - 1));
+    };
+    arrows.forEach((a) => a.addEventListener('click', () => strip.scrollBy({ left: Number(a.dataset.strip) * strip.clientWidth * 0.7, behavior: 'smooth' })));
+    strip.addEventListener('scroll', sync, { passive: true });
+    stripWatch?.disconnect();
+    stripWatch = new ResizeObserver(sync);   // 처음 그릴 때 + 창 폭이 바뀔 때
+    stripWatch.observe(strip);
   }
 
   // ---------- 좌우로 밀어서 날짜 넘기기 ----------
@@ -444,6 +465,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
       fab?.destroy();
       pcQuery.removeEventListener('change', onPcChange);
       off(); route.destroyed = true; route.map?.remove(); route.map = null;
+      stripWatch?.disconnect();
       root.removeEventListener('touchstart', onTouchStart); root.removeEventListener('touchend', onTouchEnd);
     },
   };

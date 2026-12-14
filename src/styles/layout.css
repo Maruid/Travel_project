@@ -142,3 +142,7 @@
   #admin-info-wrap > :is(section:first-child, p, button) { grid-column: 1 / -1; }
   #admin-info-wrap > button { max-width: var(--list-w); }
 }
+
+/* 날짜 줄의 ‹ › : 마우스를 쓰는 기기에서만 */
+.strip-arrow { display: none; }
+@media (hover: hover) and (pointer: fine) { .strip-arrow:not(.hidden) { display: flex; } }
