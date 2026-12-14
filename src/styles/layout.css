@@ -114,4 +114,12 @@
   #bd-grip { display: none !important; }
   #st-cols { display: grid; grid-template-columns: minmax(0, var(--list-w)) minmax(0, 1fr); column-gap: var(--page-x); align-items: start; }
   #st-cols > * { border-width: 0; min-width: 0; }
+
+  /* 홈: 여행 카드 여러 칸, 1440px 까지. 버튼 · 안내는 한 칸 폭 */
+  #app > #home-wrap { max-width: var(--wide-w); }
+  #app:has(> #home-wrap) > header { padding-inline: max(var(--page-x), calc((100% - var(--wide-w)) / 2)); }
+  #home-wrap > :not(#list-slot) { max-width: var(--list-w); }
+  #list-slot > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-16); border: 0; background: none; overflow: visible; }
+  #list-slot > ul > li { margin: 0; min-width: 0; border: 1px solid var(--line-3); border-radius: var(--r-16); background: var(--surface); overflow: hidden; }
+  #list-slot > ul > li > button { height: 100%; }
 }

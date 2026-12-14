@@ -42,7 +42,7 @@ export async function render(app) {
     </header>
 
     <!-- 빈 안내 칸(empty:hidden)은 간격을 차지하지 않음 -->
-    <main class="flex-1 px-4 pt-4 pb-6 space-y-3">
+    <main id="home-wrap" class="flex-1 px-4 pt-4 pb-6 space-y-3">
       <div id="net-slot" class="empty:hidden"></div>
       <div id="welcome-slot" class="empty:hidden"></div>
       <div id="install-slot" class="empty:hidden">${installBannerHtml()}</div>
