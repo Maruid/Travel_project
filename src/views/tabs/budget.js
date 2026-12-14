@@ -1,4 +1,5 @@
 import { html, setHTML, delegate, formValues, $ } from '../../lib/dom.js';
+import { bottomNavHeight } from '../../lib/screen.js';
 import { openSheet, closeSheet, toast, emptyCard, ask, segment, removeWithUndo } from '../../components/ui.js';
 import { money, todayIn, shortTime, dotDate } from '../../lib/format.js';
 import { ic, faIc } from '../../lib/icon-html.js';
@@ -56,7 +57,7 @@ export function mount(root, store) {
   const prevStyle = { height: root.style.height, paddingBottom: root.style.paddingBottom, flex: root.style.flex, position: root.style.position, overflow: root.style.overflow };
   const fitHeight = () => {
     const headerH = document.querySelector('header')?.offsetHeight || 44;
-    const navH = document.querySelector('nav')?.offsetHeight || 56;
+    const navH = bottomNavHeight();   // 하단 탭바 (PC 는 0)
     root.style.height = `calc(100dvh - ${headerH}px - ${navH}px)`;
     root.style.paddingBottom = '0';
     root.style.flex = 'none';

@@ -63,22 +63,27 @@ export async function render(app, params) {
   setHTML(app, html`
     <!-- 한 줄 헤더: ← 이름 · D-18      [환율] ● -->
     <header class="px-2 flex items-center glass-nav !border-t-0 !border-b !border-b-line-3 sticky top-0 z-40" style="height:calc(var(--h-topbar) + var(--sat)); padding-top:var(--sat)">
-      <button data-action="home" class="icon-btn" aria-label="뒤로">${ic('chevL', 24)}</button>
+      <button data-action="home" class="to-menu icon-btn" aria-label="뒤로">${ic('chevL', 24)}</button>
       <h1 class="flex-1 min-w-0 truncate text-headline font-semibold text-text">
         ${admin ? html`<span class="mr-1 align-middle text-caption1 px-2 py-0.5 rounded-full bg-caution-soft text-caution-text font-semibold">관리자 보기</span>` : ''}
         <span id="trip-title"></span><span id="trip-sub" class="ml-1.5 text-label2 font-semibold text-brand-text tabular-nums"></span></h1>
-      <button data-action="fx" id="btn-fx" class="hidden icon-btn" aria-label="환율 계산" title="환율 계산">${ic('calculator', 24)}</button>
-      <button data-action="sync-info" id="sync-dot" class="h-11 min-w-11 px-1.5 flex items-center justify-center gap-1 flex-shrink-0" aria-label="동기화 상태" title="동기화 상태">
-        <span id="sync-dot-c" class="w-2.5 h-2.5 rounded-full"></span><span id="sync-count" class="text-caption1 font-semibold text-caution-text tabular-nums"></span>
+      <button data-action="fx" id="btn-fx" class="to-menu hidden icon-btn" aria-label="환율 계산" title="환율 계산">${ic('calculator', 24)}</button>
+      <button data-action="sync-info" id="sync-dot" class="to-menu h-11 min-w-11 px-1.5 flex items-center justify-center gap-1 flex-shrink-0" aria-label="동기화 상태" title="동기화 상태">
+        <span class="js-sync-dot w-2.5 h-2.5 rounded-full"></span><span class="js-sync-count text-caption1 font-semibold text-caution-text tabular-nums"></span>
       </button>
     </header>
     <div id="photo-notice"></div>
     <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(var(--h-tabbar) + var(--sab))"></section>
-    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
+    <nav class="side-nav glass-nav fixed bottom-0 left-0 right-0 app-col mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
+      <p class="side-only px-3 py-2 text-headline font-bold text-text">Trip Guide</p>
+      <button data-action="home" class="side-only side-item mb-2 text-text-2">${ic('chevL', 24)}<span>${admin ? '관리자 화면' : '내 여행'}</span></button>
       ${tabs.filter((t) => !t.hidden).map((t) => html`
         <button data-action="tab" data-tab="${t.key}" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-text-3 transition">
           ${ic(t.icon, 24)}<span class="text-caption2">${t.label}</span>
         </button>`)}
+      <span class="side-only flex-1"></span>
+      <button data-action="fx" class="js-fx side-only side-item hidden text-text-2">${ic('calculator', 24)}<span>환율 계산</span></button>
+      <button data-action="sync-info" class="side-only side-item text-text-2"><span class="w-6 flex justify-center"><span class="js-sync-dot w-2.5 h-2.5 rounded-full"></span></span><span>동기화 상태</span><span class="js-sync-count text-caption1 font-semibold text-caution-text tabular-nums"></span></button>
     </nav>
   `);
 
@@ -90,12 +95,13 @@ export async function render(app, params) {
     const prog = tripProgress(store.trip, store.trip.timezone);
     $('#trip-sub', app).textContent = prog ? `· ${prog}` : '';
     const b = store.budget || {};
-    $('#btn-fx', app).classList.toggle('hidden', !(b.local_currency && b.home_currency && b.local_currency !== b.home_currency && Number(b.rate) > 0));
+    const noFx = !(b.local_currency && b.home_currency && b.local_currency !== b.home_currency && Number(b.rate) > 0);
+    app.querySelectorAll('#btn-fx, .js-fx').forEach((el) => el.classList.toggle('hidden', noFx));
     // 동기화: 점 하나 (초록 동기화됨 / 파랑 깜빡임 동기화 중 / 주황 오프라인 + 대기 건수 / 빨강 오류)
     const pending = store.pendingCount;
     const dot = { idle: 'bg-positive', syncing: 'bg-brand animate-pulse', offline: 'bg-caution', error: 'bg-negative' };
-    $('#sync-dot-c', app).className = `w-2.5 h-2.5 rounded-full ${dot[store.status] || dot.idle}`;
-    $('#sync-count', app).textContent = pending ? String(pending) : '';
+    app.querySelectorAll('.js-sync-dot').forEach((el) => { el.className = `js-sync-dot w-2.5 h-2.5 rounded-full ${dot[store.status] || dot.idle}`; });
+    app.querySelectorAll('.js-sync-count').forEach((el) => { el.textContent = pending ? String(pending) : ''; });
     // 사진 보관 기간 안내 (삭제 7일 전부터)
     const notice = admin ? null : photoNoticeHtml(store);
     const box = $('#photo-notice', app);

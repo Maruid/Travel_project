@@ -64,14 +64,17 @@ export async function render(app, params) {
       <h1 class="flex-1 min-w-0 truncate text-headline font-semibold text-text">
         ${`${store.trip.cover_emoji || ''} ${store.trip.title}`.trim()}${prog ? html`<span class="ml-1.5 text-label2 font-semibold text-brand-text tabular-nums">· ${prog}</span>` : ''}</h1>
       ${openInAppHtml(`/view/${params.token}`, { compact: true }) || html`<span class="flex-shrink-0 text-label2 text-text-3 whitespace-nowrap">보기 전용</span>`}
-      <button data-action="reload" class="icon-btn" title="새로고침" aria-label="새로고침">${ic('refresh', 22)}</button>
+      <button data-action="reload" class="to-menu icon-btn" title="새로고침" aria-label="새로고침">${ic('refresh', 22)}</button>
     </header>
     <section id="tab-root" class="flex-1 flex flex-col" style="padding-bottom:calc(var(--h-tabbar) + var(--sab))"></section>
-    <nav class="glass-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
+    <nav class="side-nav glass-nav fixed bottom-0 left-0 right-0 app-col mx-auto flex items-stretch justify-around px-1 z-40" style="height:calc(var(--h-tabbar) + var(--sab)); padding-bottom:var(--sab)">
+      <p class="side-only px-3 py-2 mb-2 text-headline font-bold text-text">Trip Guide</p>
       ${TABS.map((t) => html`
         <button data-action="tab" data-tab="${t.key}" class="tab-btn flex-1 flex flex-col items-center justify-center gap-0.5 text-text-3 transition">
           ${ic(t.icon, 24)}<span class="text-caption2">${t.label}</span>
         </button>`)}
+      <span class="side-only flex-1"></span>
+      <button data-action="reload" class="side-only side-item text-text-2">${ic('refresh', 24)}<span>새로고침</span></button>
     </nav>`);
 
   const root = $('#tab-root', app);

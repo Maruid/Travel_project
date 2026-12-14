@@ -43,8 +43,8 @@ export function openPicker({ title, top = [], sections = [], categories = [], se
   let timer = null;
 
   const el = document.createElement('div');
-  el.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-scrim transition-opacity duration-200 opacity-0';
-  el.innerHTML = `<div data-panel class="w-full max-w-md bg-surface rounded-t-24 p-5 max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
+  el.className = 'win-wrap fixed inset-0 z-[70] flex items-end justify-center bg-scrim transition-opacity duration-200 opacity-0';
+  el.innerHTML = `<div data-panel class="win-box w-full app-col bg-surface rounded-t-24 p-5 max-h-[85vh] flex flex-col transition-transform duration-200 translate-y-full"></div>`;
   document.body.appendChild(el);
   const panel = el.querySelector('[data-panel]');
   panel.style.paddingBottom = 'calc(var(--sp-16) + var(--sab))';

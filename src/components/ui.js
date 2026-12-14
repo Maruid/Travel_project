@@ -85,9 +85,9 @@ export function confirmAction(message) {
 export function ask({ title, desc = '', ok, cancel = '그대로 두기', danger = false, input = null }) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
-    el.className = 'fixed inset-0 z-[80] flex items-end justify-center bg-scrim';
+    el.className = 'win-wrap fixed inset-0 z-[80] flex items-end justify-center bg-scrim';
     setHTML(el, html`
-      <div role="alertdialog" aria-modal="true" class="w-full max-w-md bg-surface rounded-t-24 p-5 shadow-float" style="padding-bottom:calc(var(--sp-20) + var(--sab))">
+      <div role="alertdialog" aria-modal="true" class="win-box w-full app-col bg-surface rounded-t-24 p-5 shadow-float" style="padding-bottom:calc(var(--sp-20) + var(--sab))">
         <h3 class="text-headline font-semibold text-text break-keep">${title}</h3>
         ${desc ? html`<p class="text-body2 text-text-2 mt-1 break-keep">${desc}</p>` : ''}
         ${input ? html`<input data-input class="input mt-3" value="${input.value || ''}" placeholder="${input.placeholder || ''}" maxlength="${input.maxlength || 80}" aria-label="${title}" autocomplete="off">` : ''}

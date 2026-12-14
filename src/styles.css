@@ -3,6 +3,7 @@
 @import "./styles/brand.css";
 @import "./styles/tailwind-theme.css";
 @import "./theme.css";           /* 여행 전용 색 */
+@import "./styles/layout.css";   /* 화면 폭: 태블릿 · PC */
 /* 지도 CSS(leaflet, maplibre)는 components/map.js 에서 장소 탭을 열 때만 불러옴 */
 
 /* 글꼴 내장: Pretendard 가변 글꼴 하나 (SIL OFL, fonts/LICENSE-Pretendard.txt) */
@@ -32,9 +33,9 @@
   /* 보이는 크기는 28px, 누르는 영역은 44px */
   &::after { content: ""; position: absolute; inset: calc((var(--h-btn-xs) - var(--touch)) / 2); }
 }
-/* 일정 · 가이드의 따라오는 [+]: 하단 탭 위, 앱 폭(max-w-md) 안 오른쪽 */
+/* 일정 · 가이드의 따라오는 [+]: 하단 탭 위, 앱 폭(--col-w) 안 오른쪽 */
 .add-fab-box {
-  position: fixed; z-index: 30; right: max(var(--sp-16), calc(50% - 13rem));
+  position: fixed; z-index: 30; right: max(var(--sp-16), calc((100% - var(--menu-off) - var(--col-w)) / 2 + var(--sp-16)));
   bottom: calc(var(--h-tabbar) + var(--sp-12) + var(--sab));
 }
 .add-fab {

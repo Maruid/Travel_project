@@ -1,0 +1,55 @@
+/* =====================================================================
+ * 화면 폭 (DESIGN_RULES 9장)
+ *   600px 미만: 휴대폰 (지금 그대로) · 600~1023px: 본문 640px · 1024px 이상: PC
+ *   PC 규칙은 1024px 이상에서만 덧붙임
+ * ===================================================================== */
+:root { --col-w: 448px; --menu-w: 240px; --menu-off: 0px; --win-w: 480px; }
+@media (min-width: 600px) { :root { --col-w: 640px; } }
+
+/* 앱 폭: 본문 · 아래 탭바 · 시트 · 안내 띠가 같이 씀 */
+@utility app-col { max-width: var(--col-w); }
+/* PC 왼쪽 메뉴에만 있는 것 */
+.side-only { display: none; }
+
+@media (min-width: 1024px) {
+  :root:has(.side-nav) { --menu-off: var(--menu-w); }
+  #app { max-width: none; border: 0; padding-left: var(--menu-off); }
+
+  /* 머리줄은 끝까지, 안의 내용만 본문 줄에 맞춤 */
+  #app > header { padding-inline: max(var(--page-x), calc((100% - var(--col-w)) / 2)); }
+  #app > :not(header, nav) { width: 100%; max-width: var(--col-w); margin-inline: auto; }
+
+  /* 아래 탭바 → 왼쪽 메뉴 */
+  #app > nav.side-nav {
+    top: 0; bottom: 0; left: 0; right: auto; width: var(--menu-w); max-width: none; margin: 0;
+    height: auto !important; padding: calc(var(--sp-16) + var(--sat)) var(--sp-12) var(--sp-16) !important;
+    flex-direction: column; justify-content: flex-start; gap: var(--sp-4);
+    background: var(--bg-2); border-top: 0; border-right: 1px solid var(--line-3); overflow-y: auto;
+  }
+  .side-nav .side-only { display: flex; }
+  .side-nav .side-only.hidden { display: none; }
+  .side-nav .side-item, .side-nav .tab-btn {
+    flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--sp-12);
+    width: 100%; height: var(--touch); padding: 0 var(--sp-12); border-radius: var(--r-12); text-align: left;
+  }
+  .side-nav .side-item > span, .side-nav .tab-btn > span { font-size: var(--fs-label1); line-height: var(--lh-label1); }
+  .side-nav .tab-btn.text-brand-text { background: var(--brand-soft); }
+  /* 머리줄의 아이콘 버튼은 메뉴로 옮겼으므로 숨김 */
+  #app:has(> .side-nav) > header .to-menu { display: none; }
+  #tab-root { padding-bottom: 0 !important; }
+
+  /* 아래 시트 → 가운데 창 */
+  #sheet {
+    top: 50%; bottom: auto; max-width: var(--win-w); max-height: 85vh; border-radius: var(--r-24);
+    translate: 0 -50%; transition: translate .2s, opacity .2s, visibility .2s;
+  }
+  #sheet.translate-y-full { translate: 0 -48%; opacity: 0; visibility: hidden; }
+  #sheet > :first-child:not(#sheet-content) { display: none; }   /* 손잡이 막대 */
+  .win-wrap { align-items: center; padding: var(--sp-20); }
+  .win-box { max-width: var(--win-w); border-radius: var(--r-24); }
+  .win-box.translate-y-full { translate: 0 var(--sp-16); }
+
+  /* 떠 있는 것들: 탭바가 없으니 아래에 붙이고, 왼쪽 메뉴를 빼고 가운데 */
+  .add-fab-box { bottom: var(--sp-24); }
+  #update-banner { left: var(--menu-off); bottom: var(--sp-24) !important; }
+}

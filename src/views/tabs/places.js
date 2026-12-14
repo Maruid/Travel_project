@@ -11,6 +11,7 @@ export function loadMapLib() {
   }
   return mapLibPromise;
 }
+import { bottomNavHeight } from '../../lib/screen.js';
 import { expenseCatOf } from '../../lib/expense-view.js';
 import { openSheet, closeSheet, toast, emptyCard, ask } from '../../components/ui.js';
 import { changedFields, placeLinkFields, fitMapsUrl, isLongMapsUrl, MAPS_URL_MAX } from '../../lib/patch.js';
@@ -194,7 +195,7 @@ export function mount(root, store) {
   const prevStyle = { height: root.style.height, paddingBottom: root.style.paddingBottom, flex: root.style.flex, position: root.style.position, overflow: root.style.overflow };
   const fitHeight = () => {
     const headerH = document.querySelector('header')?.offsetHeight || 44;
-    const navH = document.querySelector('nav')?.offsetHeight || 56;   // 하단 탭바 (아이폰 홈 바 영역 포함)
+    const navH = bottomNavHeight();   // 하단 탭바 (PC 는 0)
     root.style.height = `calc(100dvh - ${headerH}px - ${navH}px)`;
     root.style.paddingBottom = '0';
     root.style.flex = 'none';   // 부모의 flex-1 로 늘어나 하단 탭바 뒤로 리스트가 숨지 않도록

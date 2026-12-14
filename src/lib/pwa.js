@@ -48,7 +48,7 @@ export function showUpdateBar({ text, action, run }) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'update-banner';
-    el.className = 'fixed left-0 right-0 max-w-md mx-auto px-3 z-[55]';
+    el.className = 'fixed left-0 right-0 app-col mx-auto px-3 z-[55]';
     el.style.bottom = 'calc(5rem + var(--sab))';
     document.body.appendChild(el);
   }
