@@ -17,6 +17,7 @@ import { ic, faIc, faName } from '../../lib/icon-html.js';
 import { photoThumbsHtml, hydratePhotos, openPhotoViewer, mountPhotoEditor } from '../../components/photos.js';
 import { toggleTodo } from './todos.js';
 import { addBarHtml, mountAddFab } from '../../components/add-actions.js';
+import { isPcWidth, PC_QUERY } from '../../lib/screen.js';
 
 const ICONS = ['fa-location-dot', 'fa-utensils', 'fa-mug-saucer', 'fa-train-subway', 'fa-taxi', 'fa-plane-departure',
   'fa-plane-arrival', 'fa-hotel', 'fa-bed', 'fa-hot-tub-person', 'fa-camera', 'fa-bag-shopping', 'fa-tree', 'fa-landmark',
@@ -42,11 +43,12 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
 
   // 날짜 탭 · 동선 지도 · 본문을 따로 그림 (지도는 다시 만들지 않도록 자리를 유지)
   setHTML(root, html`
-    <div class="px-5 py-4 space-y-4 ${readOnly ? '' : 'pb-20'}">
+    <div id="sched-wrap" class="px-5 py-4 space-y-4 ${readOnly ? '' : 'pb-20'}">
       <div id="sched-tabs"></div>
       ${readOnly ? '' : addBarHtml({ title: '일정', aiAction: 'ai-plan', aiLabel: 'AI로 짜기', addLabel: '일정 추가' })}
       <div id="route-box" class="hidden bg-surface border border-line-2 rounded-16 overflow-hidden">
         <button data-action="route-toggle" id="route-head" class="w-full min-h-12 py-2 px-4 flex items-center gap-2 text-label1 font-semibold text-text"></button>
+        <p id="route-empty" class="hidden m-auto px-5 text-center text-label1 text-text-2 break-keep">아직 동선이 없어요<span class="block">일정에 장소를 연결해 주세요</span></p>
         <div id="route-panel" class="hidden border-t border-line-3">
           <div class="relative h-56">
             <div id="route-map" class="w-full h-full z-10"></div>
@@ -60,6 +62,9 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
   // hotel: null 이면 그날 숙소를 정했는지에 따라 (정했으면 켬). 버튼을 누르면 이 기기에 기억
   const hotelPref = getPrefStr(PREF_ROUTE_HOTEL);
   const route = { open: getPref(PREF_ROUTE_OPEN), hotel: hotelPref == null ? null : hotelPref === '1', map: null, layer: null, sig: '', lib: null, destroyed: false, focus: null, plan: null };
+
+  // PC 는 오른쪽 칸에 동선 지도를 늘 펼쳐 둠 (styles/layout.css)
+  const routeOpen = () => route.open || isPcWidth();
 
   function days() {
     const fromTrip = dateRange(store.trip.start_date, store.trip.end_date);
@@ -131,7 +136,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
             ${items.length ? items.map((it, idx) => {
               const place = store.get('places', it.place_id);
               const gap = idx ? moveLine(store.get('places', items[idx - 1].place_id), place) : '';
-              const no = route.open ? plan.stops.find((st) => st.itemIds.includes(it.id))?.no : null;
+              const no = routeOpen() ? plan.stops.find((st) => st.itemIds.includes(it.id))?.no : null;
               const closed = place ? hoursIssueAt(place.opening_hours, it.day_date, shortTime(it.start_time)) : null;
               return html`<div>${gap ? html`<div class="pt-3">${gap}</div>` : ''}
               <div class="py-3 flex items-start gap-3">
@@ -268,17 +273,21 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
   function renderRoute(plan) {
     const box = $('#route-box', root);
     // 장소가 연결된 일정이 하나도 없으면 동선 칸을 숨김
-    box.classList.toggle('hidden', !selected || !plan.stops.length);
-    if (!selected || !plan.stops.length) return;
+    const none = !plan.stops.length;
+    box.classList.toggle('hidden', !selected || (none && !isPcWidth()));
+    $('#route-empty', root).classList.toggle('hidden', !none);
+    $('#route-head', root).classList.toggle('hidden', none);
+    if (none) $('#route-panel', root).classList.add('hidden');
+    if (!selected || none) return;
     setHTML($('#route-head', root), html`
       ${ic('route', 20, 'text-text-2')}
       <span class="min-w-0 text-left">
         <span class="block">동선 지도</span>
         <span class="block text-caption1 text-text-2 font-normal break-keep">${plan.stops.length}곳${plan.segments.length ? html` · ${totalText(plan.segments)}` : ''}</span>
       </span>
-      ${ic(route.open ? 'chevU' : 'chevD', 20, 'ml-auto text-text-2')}`);
-    $('#route-panel', root).classList.toggle('hidden', !route.open);
-    if (!route.open) return;
+      ${isPcWidth() ? '' : ic(route.open ? 'chevU' : 'chevD', 20, 'ml-auto text-text-2')}`);
+    $('#route-panel', root).classList.toggle('hidden', !routeOpen());
+    if (!routeOpen()) return;
     if (route.focus != null && !plan.segments[route.focus]) route.focus = null;
 
     const hasAnchor = store.list('places').some((p) => p.is_anchor && p.lat != null) || plan.hotels.length > 0;
@@ -406,7 +415,7 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
       update();
     },
     'ai-undo-close': () => { clearUndo(store.tripId); update(); },
-    'route-toggle': () => { route.open = !route.open; setPref(PREF_ROUTE_OPEN, route.open); update(); },
+    'route-toggle': () => { if (isPcWidth()) return; route.open = !route.open; setPref(PREF_ROUTE_OPEN, route.open); update(); },
     'route-hotel': () => { route.hotel = !(route.plan?.on); setPref(PREF_ROUTE_HOTEL, route.hotel); route.focus = null; update(); },
     seg: (el, e) => { if (e?.target?.closest('a')) return; focusSegment(Number(el.dataset.i)); },
     day: (el) => { selected = el.dataset.day; route.focus = null; update(); },
@@ -425,10 +434,15 @@ export function mount(root, store, { readOnly = false, onPlace = null } = {}) {
     addLabel: '일정 추가', aiLabel: 'AI로 짜기', onAdd: () => openItemEditor(store, null, selected), onAi: openAi,
   });
   update();
+  // 창 폭이 PC 경계를 넘나들면 동선 칸을 다시 그림
+  const pcQuery = window.matchMedia(PC_QUERY);
+  const onPcChange = () => { route.sig = ''; update(); };
+  pcQuery.addEventListener('change', onPcChange);
   return {
     update,
     destroy: () => {
       fab?.destroy();
+      pcQuery.removeEventListener('change', onPcChange);
       off(); route.destroyed = true; route.map?.remove(); route.map = null;
       root.removeEventListener('touchstart', onTouchStart); root.removeEventListener('touchend', onTouchEnd);
     },

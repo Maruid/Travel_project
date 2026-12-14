@@ -64,4 +64,28 @@
   /* 손잡이 줄은 [자세히 · 간단히] 버튼만 남김 */
   #map-handle { cursor: default; }
   #map-handle > span, #map-handle > [data-action="toggle-map"] { display: none; }
+
+  /* 일정: 왼쪽 일정 + 오른쪽 그날 동선 지도 */
+  #app > #tab-root:has(> #sched-wrap) { max-width: none; }
+  #app:has(#sched-wrap) > header { padding-inline: var(--page-x); }
+  #sched-wrap {
+    display: grid; grid-template-columns: minmax(0, var(--list-w)) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
+    column-gap: var(--page-x); padding-block: 0; padding-right: 0;
+  }
+  #sched-wrap > #sched-tabs { grid-area: 1 / 1; padding-top: var(--sp-16); }
+  #sched-wrap > [data-add-bar] { grid-area: 2 / 1; }
+  #sched-wrap > #sched-body { grid-area: 3 / 1; padding-bottom: calc(var(--h-btn-l) + var(--sp-40)); }
+  #sched-wrap > #route-box {
+    grid-area: 1 / 2 / 4 / 3; align-self: start; position: sticky; margin: 0;
+    top: calc(var(--h-topbar) + var(--sat)); height: calc(100dvh - var(--h-topbar) - var(--sat));
+    display: flex; flex-direction: column; border-radius: 0; border-width: 0 0 0 1px;
+  }
+  #sched-wrap > #route-box.hidden { display: none; }
+  #route-box > #route-head { cursor: default; }
+  #route-box > #route-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #route-box > #route-panel.hidden { display: none; }
+  #route-panel > .relative { flex: 1; height: auto; min-height: 0; }
+  #route-panel > #route-list { max-height: 40%; overflow-y: auto; border-top: 1px solid var(--line-3); }
+  /* 따라오는 [+] 는 일정 칸 오른쪽 아래 */
+  :root:has(#sched-wrap) .add-fab-box { right: auto; left: calc(var(--menu-off) + var(--list-w) - var(--h-btn-l) + var(--sp-16)); }
 }
